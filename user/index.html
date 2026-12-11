@@ -1228,7 +1228,7 @@ function displayUserCode(raw){
   return s;
 }
 
-function ensureOwnReferralCode(){
+async function ensureOwnReferralCode(){
   if(!me)return;
   try{
     let code=String(state.user?.userCode||'').trim().toUpperCase();
