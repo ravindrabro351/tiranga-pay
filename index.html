@@ -4,144 +4,125 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FF9933">
-  <title>Tiranga Pay • VIP Portal</title>
-  <meta name="description" content="Tiranga Pay VIP Account & Payment Portal">
-  <link rel="stylesheet" href="./theme/tiranga-vip.css">
-  <script defer src="./theme/tiranga-vip.js"></script>
+  <title>Tiranga Pay • Royal VIP Edition</title>
+  <meta name="description" content="Tiranga Pay Royal VIP Gold & Crystal Edition">
+  <link rel="stylesheet" href="./theme/tiranga-royal-vip.css">
+  <script defer src="./theme/tiranga-royal-vip.js"></script>
   <style>
     * { box-sizing: border-box; }
-    body.vip-home {
+    body.royal-home {
       margin: 0;
       min-height: 100vh;
       display: grid;
       place-items: center;
-      padding: 20px;
+      padding: 22px;
     }
-    .vip-shell {
+    .royal-card {
       width: min(460px, 100%);
-      border-radius: 28px;
+      border-radius: 30px;
       padding: 28px 24px 26px;
       text-align: center;
-      position: relative;
-      overflow: hidden;
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.97), rgba(255, 249, 234, 0.92));
+      border: 2px solid #D4A32A;
+      box-shadow: 0 20px 52px rgba(145, 96, 8, 0.16), inset 0 1px 0 #FFFFFF;
+      backdrop-filter: blur(16px);
     }
-    .tiranga-bar {
+    .tiranga-ribbon {
       display: grid;
       grid-template-columns: 1fr 1fr 1fr;
       height: 7px;
       border-radius: 999px;
       overflow: hidden;
       margin-bottom: 18px;
-      box-shadow: 0 2px 8px rgba(11, 31, 91, 0.14);
+      border: 1px solid rgba(212, 163, 42, 0.45);
     }
-    .tiranga-bar i:nth-child(1) { background: #FF9933; display: block; }
-    .tiranga-bar i:nth-child(2) { background: #FFFFFF; display: block; border-top: 1px solid #e5e7eb; border-bottom: 1px solid #e5e7eb; }
-    .tiranga-bar i:nth-child(3) { background: #138808; display: block; }
-    .logo-wrap {
+    .tiranga-ribbon i:nth-child(1) { background: #FF9933; display: block; }
+    .tiranga-ribbon i:nth-child(2) { background: #FFFFFF; display: block; }
+    .tiranga-ribbon i:nth-child(3) { background: #138808; display: block; }
+    .crest-wrap {
       position: relative;
-      width: 112px;
-      height: 112px;
+      width: 114px;
+      height: 114px;
       margin: 0 auto 14px;
     }
-    .logo-wrap img {
-      width: 112px;
-      height: 112px;
+    .crest-wrap img {
+      width: 114px;
+      height: 114px;
       border-radius: 28px;
       object-fit: cover;
-      border: 3px solid #FF9933;
-      box-shadow: 0 12px 28px rgba(11, 31, 91, 0.18);
+      border: 3px solid #D4A32A;
+      box-shadow: 0 12px 28px rgba(145, 96, 8, 0.22);
     }
-    .chakra-badge {
-      position: absolute;
-      right: -6px;
-      bottom: -6px;
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: #FFFFFF;
-      border: 2px solid #000080;
-      display: grid;
-      place-items: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 128, 0.22);
-    }
-    .vip-tag {
+    .vip-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
+      padding: 5px 14px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
-      background: linear-gradient(90deg, rgba(255, 153, 51, 0.18), rgba(19, 136, 8, 0.18));
-      color: #000080;
-      border: 1px solid rgba(0, 0, 128, 0.18);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      background: linear-gradient(90deg, #FFF2D6, #E6F7E9);
+      color: #7A5200;
+      border: 1.5px solid #D4A32A;
       margin-bottom: 10px;
     }
-    h1.vip-brand {
+    h1.royal-title {
       margin: 0 0 6px;
-      font-size: 34px;
+      font-size: 33px;
       font-weight: 900;
-      letter-spacing: 0.4px;
+      letter-spacing: 0.5px;
+      color: #7A5200;
     }
-    h1.vip-brand span.saffron { color: #E66A00; }
-    h1.vip-brand span.navy { color: #000080; }
-    h1.vip-brand span.green { color: #138808; }
-    .vip-sub {
+    h1.royal-title .saffron { color: #D96500; }
+    h1.royal-title .green { color: #138808; }
+    .royal-sub {
       margin: 0 0 20px;
-      font-size: 14px;
-      font-weight: 600;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #6A5838;
       line-height: 1.45;
     }
-    .vip-btn {
+    .royal-btn {
       display: block;
       width: 100%;
       text-decoration: none;
       margin: 12px 0;
       padding: 15px 18px;
       border-radius: 16px;
-      font-weight: 800;
+      font-weight: 900;
       font-size: 15px;
-      letter-spacing: 0.2px;
+      color: #FFFFFF;
+      border: 1.5px solid rgba(212, 163, 42, 0.55);
     }
-    .vip-btn-user {
-      background: linear-gradient(135deg, #159609 0%, #095D1C 100%);
-      color: #FFFFFF !important;
-      box-shadow: 0 8px 20px rgba(19, 136, 8, 0.28);
+    .royal-btn-saffron {
+      background: linear-gradient(135deg, #FFA43E 0%, #E06B00 100%);
+      box-shadow: 0 10px 24px rgba(224, 107, 0, 0.28);
     }
-    .vip-btn-admin {
-      background: linear-gradient(135deg, #FF9933 0%, #E06800 100%);
-      color: #FFFFFF !important;
-      box-shadow: 0 8px 20px rgba(224, 104, 0, 0.28);
+    .royal-btn-green {
+      background: linear-gradient(135deg, #189D0C 0%, #0A611E 100%);
+      box-shadow: 0 10px 24px rgba(19, 136, 8, 0.28);
     }
-    .vip-foot {
+    .royal-foot {
       margin-top: 14px;
-      font-size: 12px;
-      font-weight: 700;
-      color: #000080;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #7A5200;
     }
   </style>
 </head>
-<body class="vip-home">
-  <main class="vip-shell">
-    <div class="tiranga-bar" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="logo-wrap">
-      <img src="./assets/ravan-user-logo.png" alt="Tiranga Pay Logo">
-      <div class="chakra-badge" title="Ashoka Chakra VIP">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#000080" stroke-width="1.8">
-          <circle cx="12" cy="12" r="9.5"/>
-          <circle cx="12" cy="12" r="2.2" fill="#000080"/>
-          <line x1="12" y1="2.5" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="21.5" y2="12"/>
-          <line x1="5.3" y1="5.3" x2="18.7" y2="18.7"/><line x1="18.7" y1="5.3" x2="5.3" y2="18.7"/>
-        </svg>
-      </div>
+<body class="royal-home">
+  <main class="royal-card">
+    <div class="tiranga-ribbon" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="crest-wrap">
+      <img src="./assets/ravan-user-logo.png" alt="Tiranga Pay Royal VIP Logo">
     </div>
-    <div class="vip-tag">🇮🇳 TIRANGA VIP EDITION</div>
-    <h1 class="vip-brand"><span class="saffron">TIR</span><span class="navy">A</span><span class="green">NGA</span> <span class="navy">PAY</span></h1>
-    <p class="vip-sub">Bharat ka Vishwas, Tirange ke Saath • Secure VIP Account &amp; Instant UPI Portal</p>
-    <a class="vip-btn vip-btn-user" href="./user/">Open Tiranga Pay User Panel</a>
-    <a class="vip-btn vip-btn-admin" href="./admin/">Open Tiranga Pay Admin Panel</a>
-    <div class="vip-foot">Saffron • White • Green • Ashoka Chakra VIP UI</div>
+    <div class="vip-pill">🇮🇳 ROYAL VIP GOLD &amp; CRYSTAL EDITION</div>
+    <h1 class="royal-title"><span class="saffron">TIRANGA</span> <span class="green">PAY</span></h1>
+    <p class="royal-sub">Bharat ka Vishwas, Tirange ke Saath • 18K Gold &amp; Crystal VIP Portal</p>
+    <a class="royal-btn royal-btn-saffron" href="./user/">Open Tiranga Pay User Panel</a>
+    <a class="royal-btn royal-btn-green" href="./admin/">Open Tiranga Pay Admin Panel</a>
+    <div class="royal-foot">Saffron • Pure White • Emerald Green • 18K Gold VIP</div>
   </main>
 </body>
 </html>

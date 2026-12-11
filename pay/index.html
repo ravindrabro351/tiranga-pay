@@ -4,129 +4,69 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#FF9933">
-  <title>Tiranga Pay • VIP Payment Request</title>
-  <link rel="stylesheet" href="../theme/tiranga-vip.css">
-  <script defer src="../theme/tiranga-vip.js"></script>
+  <title>Tiranga Pay • Royal VIP Payment</title>
+  <link rel="stylesheet" href="../theme/tiranga-royal-vip.css">
+  <script defer src="../theme/tiranga-royal-vip.js"></script>
   <style>
-    :root {
-      --saffron: #FF9933;
-      --saffron-deep: #E06800;
-      --green: #138808;
-      --green-deep: #095D1C;
-      --navy: #000080;
-      --ink: #0F1C36;
-      --muted: #4C5D7A;
-    }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-      min-height: 100vh;
-      color: var(--ink);
-    }
+    body { margin: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; min-height: 100vh; color: #241908; }
     .wrap { max-width: 520px; margin: auto; padding: 18px; }
     .brand {
-      background: linear-gradient(100deg, #E06800 0%, #FF9933 34%, #FFFFFF 50%, #138808 68%, #095D1C 100%);
-      color: #000080;
-      border-radius: 22px 22px 0 0;
-      padding: 18px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border: 1px solid rgba(0, 0, 128, 0.16);
-      border-bottom: none;
-    }
-    .brand-box {
-      background: rgba(255, 255, 255, 0.92);
-      padding: 8px 14px;
-      border-radius: 14px;
-      box-shadow: 0 4px 14px rgba(0, 0, 128, 0.12);
-    }
-    .brand b { font-size: 24px; font-weight: 900; color: #000080; }
-    .brand b span { color: #E06800; }
-    .brand small { display: block; color: #138808; font-weight: 800; letter-spacing: 1.5px; margin-top: 2px; font-size: 10px; }
-    .lock-pill {
-      background: rgba(255, 255, 255, 0.92);
-      color: #000080;
-      font-weight: 800;
-      font-size: 12px;
-      padding: 8px 12px;
-      border-radius: 999px;
-    }
-    .card {
-      background: rgba(255, 255, 255, 0.95);
-      border-radius: 0 0 22px 22px;
+      background: linear-gradient(100deg, #E06B00 0%, #FF9933 34%, #FFFFFF 50%, #138808 68%, #0A611E 100%);
+      border-radius: 24px 24px 0 0;
       padding: 18px;
-      border: 1px solid rgba(0, 0, 128, 0.14);
-      box-shadow: 0 18px 46px rgba(11, 31, 91, 0.14);
+      display: flex; align-items: center; justify-content: space-between;
+      border: 1.5px solid #D4A32A; border-bottom: none;
+    }
+    .brand-pill { background: rgba(255, 255, 255, 0.95); padding: 8px 14px; border-radius: 14px; border: 1px solid #D4A32A; }
+    .brand b { font-size: 23px; font-weight: 900; color: #7A5200; }
+    .brand b span { color: #138808; }
+    .brand small { display: block; color: #D96500; font-weight: 900; letter-spacing: 1.4px; margin-top: 2px; font-size: 10px; }
+    .vip-tag { background: rgba(255, 255, 255, 0.95); color: #7A5200; font-weight: 900; font-size: 11px; padding: 8px 12px; border-radius: 999px; border: 1px solid #D4A32A; }
+    .card {
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 0 0 24px 24px;
+      padding: 18px;
+      border: 1.5px solid #D4A32A;
+      box-shadow: 0 18px 46px rgba(145, 96, 8, 0.14);
     }
     .amount {
-      background: linear-gradient(135deg, #FFF3E4, #EAF8EC);
-      border: 1.5px solid rgba(224, 104, 0, 0.35);
-      border-radius: 16px;
-      padding: 16px;
-      text-align: center;
+      background: linear-gradient(135deg, #FFF3DF, #E6F7E9);
+      border: 1.5px solid #D4A32A;
+      border-radius: 18px; padding: 16px; text-align: center;
     }
-    .amount small { display: block; color: #000080; font-weight: 800; letter-spacing: 0.8px; }
-    .amount strong { font-size: 38px; color: #095D1C; font-weight: 900; }
-    .timer { font-weight: 800; color: #E06800; margin-top: 4px; }
+    .amount small { display: block; color: #7A5200; font-weight: 900; letter-spacing: 0.8px; }
+    .amount strong { font-size: 38px; color: #095C1C; font-weight: 900; }
+    .timer { font-weight: 800; color: #D96500; margin-top: 4px; }
     .qr { display: grid; place-items: center; margin: 18px 0; }
     .qr img {
-      width: min(320px, 82vw);
-      height: min(320px, 82vw);
-      border: 6px solid #FFFFFF;
-      outline: 2px solid #FF9933;
-      border-radius: 16px;
-      box-shadow: 0 10px 24px rgba(11, 31, 91, 0.12);
+      width: min(320px, 82vw); height: min(320px, 82vw);
+      border: 6px solid #FFFFFF; outline: 2.5px solid #D4A32A;
+      border-radius: 18px; box-shadow: 0 12px 26px rgba(145, 96, 8, 0.14);
     }
     .center { text-align: center; }
-    .upi {
-      background: #F7FAFF;
-      border: 1.5px solid rgba(0, 0, 128, 0.16);
-      border-radius: 14px;
-      padding: 12px;
-      margin-top: 14px;
-    }
-    .upi code { font-size: 16px; font-weight: 800; color: #000080; word-break: break-all; display: block; margin-top: 4px; }
-    .btn {
-      display: block;
-      width: 100%;
-      border: 0;
-      border-radius: 13px;
-      padding: 13px;
-      margin-top: 10px;
-      font-weight: 800;
-      font-size: 15px;
-      cursor: pointer;
-    }
-    .primary { background: linear-gradient(135deg, #159609, #095D1C); color: #FFFFFF; }
-    .outline { background: #FFFFFF; color: #000080; border: 1.5px solid rgba(0, 0, 128, 0.25); }
-    .notice {
-      margin-top: 14px;
-      background: #FFF9EE;
-      border-left: 4px solid #FF9933;
-      border-radius: 12px;
-      padding: 12px;
-      font-size: 13px;
-      color: var(--ink);
-      line-height: 1.5;
-    }
+    .upi { background: #FFFBF0; border: 1.5px solid #D4A32A; border-radius: 14px; padding: 12px; margin-top: 14px; }
+    .upi code { font-size: 16px; font-weight: 900; color: #7A5200; word-break: break-all; display: block; margin-top: 4px; }
+    .btn { display: block; width: 100%; border: 0; border-radius: 14px; padding: 14px; margin-top: 10px; font-weight: 900; font-size: 15px; cursor: pointer; }
+    .primary { background: linear-gradient(135deg, #189D0C, #0A611E); color: #FFFFFF; }
+    .outline { background: linear-gradient(135deg, #FFA43E, #E06B00); color: #FFFFFF; }
+    .notice { margin-top: 14px; background: #FFF8E6; border-left: 4px solid #D4A32A; border-radius: 12px; padding: 12px; font-size: 13px; color: #241908; line-height: 1.5; }
     .status { text-align: center; padding: 35px 10px; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .muted { color: #6A5838; font-size: 13px; }
     .expired { color: #C62828; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="brand">
-      <div class="brand-box">
+      <div class="brand-pill">
         <b>TIRANGA <span>PAY</span></b>
-        <small>VIP • FAST • SECURE UPI</small>
+        <small>ROYAL VIP • FAST UPI</small>
       </div>
-      <div class="lock-pill">🇮🇳 VIP UPI</div>
+      <div class="vip-tag">🇮🇳 18K VIP UPI</div>
     </div>
     <main class="card" id="app">
-      <div class="status"><h2>Loading Tiranga Pay request…</h2></div>
+      <div class="status"><h2>Loading Tiranga Pay VIP request…</h2></div>
     </main>
   </div>
   <script>
@@ -151,7 +91,7 @@
       const tn = String(r.note || `Tiranga Pay ${r.id}`).slice(0, 80);
       const upi = `upi://pay?pa=${encodeURIComponent(r.upi)}&pn=${encodeURIComponent(r.payee || 'Tiranga Pay')}&tn=${encodeURIComponent(tn)}&am=${encodeURIComponent(Number(r.amount).toFixed(2))}&cu=INR`;
       const qr = `https://quickchart.io/qr?size=360&margin=2&text=${encodeURIComponent(upi)}`;
-      root.innerHTML = `<div class="amount"><small>TIRANGA PAY VIP AMOUNT</small><strong>₹${Number(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><div class="timer" id="timer"></div></div><div class="qr"><img src="${qr}" alt="UPI QR"></div><div class="center"><b>Scan QR &amp; Pay</b><div class="muted">Use any supported UPI app</div></div><button class="btn primary" id="openUpi">Open UPI App</button><div class="upi"><div class="muted">UPI ID</div><code>${esc(r.upi)}</code><button class="btn outline" id="copyUpi">Copy UPI ID</button></div>${r.note ? `<div class="notice"><b>Note</b><br>${esc(r.note)}</div>` : ''}<div class="notice">• Please pay exactly <b>₹${Number(r.amount).toLocaleString('en-IN')}</b>.<br>• This QR is valid only until the timer ends.<br>• Free mode: payment confirmation is not automatic; received UTR/payment must be verified separately.</div>`;
+      root.innerHTML = `<div class="amount"><small>PAY AMOUNT</small><strong>₹${Number(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><div class="timer" id="timer"></div></div><div class="qr"><img src="${qr}" alt="UPI QR"></div><div class="center"><b>Scan QR &amp; Pay</b><div class="muted">Use any supported UPI app</div></div><button class="btn primary" id="openUpi">Open UPI App</button><div class="upi"><div class="muted">UPI ID</div><code>${esc(r.upi)}</code><button class="btn outline" id="copyUpi">Copy UPI ID</button></div>${r.note ? `<div class="notice"><b>Note</b><br>${esc(r.note)}</div>` : ''}<div class="notice">• Please pay exactly <b>₹${Number(r.amount).toLocaleString('en-IN')}</b>.<br>• This QR is valid only until the timer ends.<br>• Free mode: payment confirmation is not automatic; received UTR/payment must be verified separately.</div>`;
       document.getElementById('openUpi').onclick = () => { try { location.href = upi; } catch (_) { alert('UPI app could not be opened. Please use the QR code or Copy UPI ID.'); } };
       document.getElementById('copyUpi').onclick = async () => { try { await navigator.clipboard.writeText(r.upi); document.getElementById('copyUpi').textContent = 'Copied ✓'; } catch (e) { prompt('Copy UPI ID', r.upi); } };
       const t = document.getElementById('timer');

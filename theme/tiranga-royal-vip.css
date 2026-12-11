@@ -1,0 +1,88 @@
+/* ==========================================================================
+   TIRANGA PAY • ROYAL VIP GOLD & CRYSTAL EDITION
+   Palette: Saffron (#FF9933) • Pure Crystal White (#FFFFFF) • Emerald Green (#138808) • 18K Gold (#D4A32A)
+   STRICT RULE: ZERO BLACK & ZERO BLUE COLORS ANYWHERE
+   ========================================================================== */
+:root {
+  --vip-saffron: #FF9933;
+  --vip-saffron-deep: #D96500;
+  --vip-saffron-soft: #FFF1DF;
+  --vip-white: #FFFFFF;
+  --vip-ivory: #FFFDF7;
+  --vip-cream: #FFF9EC;
+  --vip-green: #138808;
+  --vip-green-deep: #095C1C;
+  --vip-green-soft: #E6F7E9;
+  --vip-gold: #D4A32A;
+  --vip-gold-light: #F6DF96;
+  --vip-gold-dark: #7A5200;
+  --vip-ink: #241908;
+  --vip-muted: #6A5838;
+  --vip-line: rgba(212, 163, 42, 0.36);
+  --vip-glass: linear-gradient(150deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 251, 240, 0.90) 100%);
+  --vip-shadow: 0 14px 34px rgba(145, 96, 8, 0.12), 0 3px 10px rgba(212, 163, 42, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.98);
+  --vip-btn-saffron: linear-gradient(135deg, #FFA43E 0%, #E06B00 100%);
+  --vip-btn-green: linear-gradient(135deg, #189D0C 0%, #0A611E 100%);
+  --vip-btn-gold: linear-gradient(135deg, #F6DF96 0%, #D4A32A 55%, #B88414 100%);
+}
+
+html, body {
+  background: #FFFDF7 !important;
+  color: var(--vip-ink) !important;
+  color-scheme: light !important;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif !important;
+}
+
+body {
+  background:
+    radial-gradient(circle at 10% 4%, rgba(255, 153, 51, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 90% 6%, rgba(19, 136, 8, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 50% 45%, rgba(212, 163, 42, 0.12) 0%, transparent 55%),
+    linear-gradient(180deg, #FFE8C8 0%, #FFFDF8 34%, #FFFFFF 66%, #DCF5E1 100%) !important;
+  background-attachment: fixed !important;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 2147483645;
+  pointer-events: none;
+  background: linear-gradient(90deg, #FF9933 0% 33.33%, #FFFFFF 33.33% 66.66%, #138808 66.66% 100%);
+  border-bottom: 1px solid rgba(212, 163, 42, 0.55);
+  box-shadow: 0 2px 10px rgba(145, 96, 8, 0.16);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 2147483644;
+  pointer-events: none;
+  background: linear-gradient(90deg, #138808 0% 33.33%, #FFFFFF 33.33% 66.66%, #FF9933 66.66% 100%);
+  border-top: 1px solid rgba(212, 163, 42, 0.55);
+}
+
+@keyframes vipRippleWave {
+  0% { transform: scale(0.35); opacity: 0.95; }
+  100% { transform: scale(4.2); opacity: 0; }
+}
+
+.vip-touch-wave {
+  position: fixed;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 2147483646;
+  background: radial-gradient(circle, rgba(212, 163, 42, 0.55) 0%, rgba(255, 153, 51, 0.30) 48%, rgba(19, 136, 8, 0.16) 72%, transparent 85%);
+  animation: vipRippleWave 0.62s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
