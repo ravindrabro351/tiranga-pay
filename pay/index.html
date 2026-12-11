@@ -1,31 +1,164 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff0dc"><title>Tiranga Pay • Payment Request</title><style>:root{--red:#d71920;--muted:#667085}*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:linear-gradient(145deg,#080b10,#1a090a);min-height:100vh;color:#101828}.wrap{max-width:520px;margin:auto;padding:18px}.brand{background:linear-gradient(100deg,#050608,#260607);color:#fff;border-radius:20px 20px 0 0;padding:20px 18px;display:flex;align-items:center;justify-content:space-between}.brand b{font-size:27px}.brand b span{color:#e32128}.brand small{display:block;color:#cbd0d8;letter-spacing:2px;margin-top:3px}.card{background:#fff;border-radius:0 0 20px 20px;padding:18px;box-shadow:0 20px 60px #0007}.amount{background:#fff0f0;border:1px solid #ffc9cc;border-radius:14px;padding:15px;text-align:center}.amount small{display:block;color:#9f1c21}.amount strong{font-size:40px;color:#c71920}.timer{font-weight:800;color:#c71920}.qr{display:grid;place-items:center;margin:18px 0}.qr img{width:min(330px,85vw);height:min(330px,85vw);border:12px solid #fff;border-radius:12px}.center{text-align:center}.upi{background:#f5f7fa;border:1px solid #e4e7ec;border-radius:12px;padding:12px;margin-top:14px}.upi code{font-size:17px;font-weight:800;word-break:break-all}.btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;margin-top:10px;font-weight:800;font-size:15px}.primary{background:#0b8f4b;color:#fff}.outline{background:#fff;border:1px solid #d0d5dd}.notice{margin-top:14px;background:#fff9e6;border:1px solid #f4d77c;border-radius:12px;padding:12px;font-size:13px;line-height:1.5}.status{text-align:center;padding:35px 10px}.muted{color:var(--muted);font-size:13px}.expired{color:#b42318}</style><link rel="stylesheet" href="../theme/tiranga.css">
-<script defer src="../theme/tiranga.js"></script>
-</head><body><div class="wrap"><div class="brand"><div><b>RAVAN <span>PAY</span></b><small>FAST • SIMPLE • UPI</small></div><div>🔒</div></div><main class="card" id="app"><div class="status"><h2>Loading payment request…</h2></div></main></div><script>
-const root=document.getElementById('app');
-const token=decodeURIComponent(location.pathname.split('/').filter(Boolean).pop()||'');
-const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-function show(msg,cls=''){root.innerHTML=`<div class="status"><h2 class="${cls}">${msg}</h2></div>`;}
-function decodePayload(t){
-  if(!t||t==='pay') return null;
-  try{
-    const b64=t.replace(/-/g,'+').replace(/_/g,'/');
-    const pad='='.repeat((4-b64.length%4)%4);
-    const binary=atob(b64+pad);
-    const bytes=Uint8Array.from(binary,c=>c.charCodeAt(0));
-    return JSON.parse(new TextDecoder().decode(bytes));
-  }catch(_){return null;}
-}
-function load(){
-  const r=decodePayload(token);
-  if(!r||!r.id||!r.upi||!Number.isFinite(Number(r.amount))||!Number(r.expiresAt)) return show('Invalid payment request','expired');
-  if(Number(r.expiresAt)<=Date.now()) return show('This payment request has expired.','expired');
-  const tn=String(r.note||`Tiranga Pay ${r.id}`).slice(0,80); const upi=`upi://pay?pa=${encodeURIComponent(r.upi)}&pn=${encodeURIComponent(r.payee||'Tiranga Pay')}&tn=${encodeURIComponent(tn)}&am=${encodeURIComponent(Number(r.amount).toFixed(2))}&cu=INR`;
-  const qr=`https://quickchart.io/qr?size=360&margin=2&text=${encodeURIComponent(upi)}`;
-  root.innerHTML=`<div class="amount"><small>PAY AMOUNT</small><strong>₹${Number(r.amount).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><div class="timer" id="timer"></div></div><div class="qr"><img src="${qr}" alt="UPI QR"></div><div class="center"><b>Scan QR & Pay</b><div class="muted">Use any supported UPI app</div></div><button class="btn primary" id="openUpi">Open UPI App</button><div class="upi"><div class="muted">UPI ID</div><code>${esc(r.upi)}</code><button class="btn outline" id="copyUpi">Copy UPI ID</button></div>${r.note?`<div class="notice"><b>Note</b><br>${esc(r.note)}</div>`:''}<div class="notice">• Please pay exactly <b>₹${Number(r.amount).toLocaleString('en-IN')}</b>.<br>• This QR is valid only until the timer ends.<br>• Free mode: payment confirmation is not automatic; received UTR/payment must be verified separately.</div>`;
-  document.getElementById('openUpi').onclick=()=>{ try{ location.href=upi; }catch(_){ alert('UPI app could not be opened. Please use the QR code or Copy UPI ID.'); } };
-  document.getElementById('copyUpi').onclick=async()=>{try{await navigator.clipboard.writeText(r.upi);document.getElementById('copyUpi').textContent='Copied ✓';}catch(e){prompt('Copy UPI ID',r.upi)}};
-  const t=document.getElementById('timer');
-  const tick=()=>{const left=Math.max(0,Number(r.expiresAt)-Date.now());if(left<=0){show('This payment request has expired.','expired');return}t.textContent='QR expires in '+Math.ceil(left/1000)+' seconds';setTimeout(tick,1000)};tick();
-}
-load();
-</script></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#FF9933">
+  <title>Tiranga Pay • VIP Payment Request</title>
+  <link rel="stylesheet" href="../theme/tiranga-vip.css">
+  <script defer src="../theme/tiranga-vip.js"></script>
+  <style>
+    :root {
+      --saffron: #FF9933;
+      --saffron-deep: #E06800;
+      --green: #138808;
+      --green-deep: #095D1C;
+      --navy: #000080;
+      --ink: #0F1C36;
+      --muted: #4C5D7A;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      color: var(--ink);
+    }
+    .wrap { max-width: 520px; margin: auto; padding: 18px; }
+    .brand {
+      background: linear-gradient(100deg, #E06800 0%, #FF9933 34%, #FFFFFF 50%, #138808 68%, #095D1C 100%);
+      color: #000080;
+      border-radius: 22px 22px 0 0;
+      padding: 18px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid rgba(0, 0, 128, 0.16);
+      border-bottom: none;
+    }
+    .brand-box {
+      background: rgba(255, 255, 255, 0.92);
+      padding: 8px 14px;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(0, 0, 128, 0.12);
+    }
+    .brand b { font-size: 24px; font-weight: 900; color: #000080; }
+    .brand b span { color: #E06800; }
+    .brand small { display: block; color: #138808; font-weight: 800; letter-spacing: 1.5px; margin-top: 2px; font-size: 10px; }
+    .lock-pill {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000080;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 0 0 22px 22px;
+      padding: 18px;
+      border: 1px solid rgba(0, 0, 128, 0.14);
+      box-shadow: 0 18px 46px rgba(11, 31, 91, 0.14);
+    }
+    .amount {
+      background: linear-gradient(135deg, #FFF3E4, #EAF8EC);
+      border: 1.5px solid rgba(224, 104, 0, 0.35);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+    .amount small { display: block; color: #000080; font-weight: 800; letter-spacing: 0.8px; }
+    .amount strong { font-size: 38px; color: #095D1C; font-weight: 900; }
+    .timer { font-weight: 800; color: #E06800; margin-top: 4px; }
+    .qr { display: grid; place-items: center; margin: 18px 0; }
+    .qr img {
+      width: min(320px, 82vw);
+      height: min(320px, 82vw);
+      border: 6px solid #FFFFFF;
+      outline: 2px solid #FF9933;
+      border-radius: 16px;
+      box-shadow: 0 10px 24px rgba(11, 31, 91, 0.12);
+    }
+    .center { text-align: center; }
+    .upi {
+      background: #F7FAFF;
+      border: 1.5px solid rgba(0, 0, 128, 0.16);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+    .upi code { font-size: 16px; font-weight: 800; color: #000080; word-break: break-all; display: block; margin-top: 4px; }
+    .btn {
+      display: block;
+      width: 100%;
+      border: 0;
+      border-radius: 13px;
+      padding: 13px;
+      margin-top: 10px;
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .primary { background: linear-gradient(135deg, #159609, #095D1C); color: #FFFFFF; }
+    .outline { background: #FFFFFF; color: #000080; border: 1.5px solid rgba(0, 0, 128, 0.25); }
+    .notice {
+      margin-top: 14px;
+      background: #FFF9EE;
+      border-left: 4px solid #FF9933;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    .status { text-align: center; padding: 35px 10px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .expired { color: #C62828; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="brand">
+      <div class="brand-box">
+        <b>TIRANGA <span>PAY</span></b>
+        <small>VIP • FAST • SECURE UPI</small>
+      </div>
+      <div class="lock-pill">🇮🇳 VIP UPI</div>
+    </div>
+    <main class="card" id="app">
+      <div class="status"><h2>Loading Tiranga Pay request…</h2></div>
+    </main>
+  </div>
+  <script>
+    const root = document.getElementById('app');
+    const token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    function show(msg, cls = '') { root.innerHTML = `<div class="status"><h2 class="${cls}">${msg}</h2></div>`; }
+    function decodePayload(t) {
+      if (!t || t === 'pay') return null;
+      try {
+        const b64 = t.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = '='.repeat((4 - b64.length % 4) % 4);
+        const binary = atob(b64 + pad);
+        const bytes = Uint8Array.from(binary, c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (_) { return null; }
+    }
+    function load() {
+      const r = decodePayload(token);
+      if (!r || !r.id || !r.upi || !Number.isFinite(Number(r.amount)) || !Number(r.expiresAt)) return show('Invalid payment request', 'expired');
+      if (Number(r.expiresAt) <= Date.now()) return show('This payment request has expired.', 'expired');
+      const tn = String(r.note || `Tiranga Pay ${r.id}`).slice(0, 80);
+      const upi = `upi://pay?pa=${encodeURIComponent(r.upi)}&pn=${encodeURIComponent(r.payee || 'Tiranga Pay')}&tn=${encodeURIComponent(tn)}&am=${encodeURIComponent(Number(r.amount).toFixed(2))}&cu=INR`;
+      const qr = `https://quickchart.io/qr?size=360&margin=2&text=${encodeURIComponent(upi)}`;
+      root.innerHTML = `<div class="amount"><small>TIRANGA PAY VIP AMOUNT</small><strong>₹${Number(r.amount).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong><div class="timer" id="timer"></div></div><div class="qr"><img src="${qr}" alt="UPI QR"></div><div class="center"><b>Scan QR &amp; Pay</b><div class="muted">Use any supported UPI app</div></div><button class="btn primary" id="openUpi">Open UPI App</button><div class="upi"><div class="muted">UPI ID</div><code>${esc(r.upi)}</code><button class="btn outline" id="copyUpi">Copy UPI ID</button></div>${r.note ? `<div class="notice"><b>Note</b><br>${esc(r.note)}</div>` : ''}<div class="notice">• Please pay exactly <b>₹${Number(r.amount).toLocaleString('en-IN')}</b>.<br>• This QR is valid only until the timer ends.<br>• Free mode: payment confirmation is not automatic; received UTR/payment must be verified separately.</div>`;
+      document.getElementById('openUpi').onclick = () => { try { location.href = upi; } catch (_) { alert('UPI app could not be opened. Please use the QR code or Copy UPI ID.'); } };
+      document.getElementById('copyUpi').onclick = async () => { try { await navigator.clipboard.writeText(r.upi); document.getElementById('copyUpi').textContent = 'Copied ✓'; } catch (e) { prompt('Copy UPI ID', r.upi); } };
+      const t = document.getElementById('timer');
+      const tick = () => { const left = Math.max(0, Number(r.expiresAt) - Date.now()); if (left <= 0) { show('This payment request has expired.', 'expired'); return; } t.textContent = 'QR expires in ' + Math.ceil(left / 1000) + ' seconds'; setTimeout(tick, 1000); };
+      tick();
+    }
+    load();
+  </script>
+</body>
+</html>

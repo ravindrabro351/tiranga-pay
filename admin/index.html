@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#fff0dc">
+  <meta name="theme-color" content="#0a0d12">
   <title>Tiranga Pay Admin</title>
   <style>:root{--black:#0b0e13;--black2:#141922;--green:#0c8a47;--orange:#f58220;--red:#d92d20;--purple:#6b5fd4;--blue:#2e7bd9;--line:#e5e8ee;--bg:#f5f7fa;--muted:#667085;--shadow:0 8px 28px rgba(16,24,40,.07)}*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:#121826}button,input,select,textarea{font:inherit}button{cursor:pointer}.hidden{display:none!important}.wide{width:100%}.btn{border:0;border-radius:10px;padding:10px 14px;font-weight:800}.btn.green{background:var(--green);color:#fff}.btn.red{background:var(--red);color:#fff}.btn.orange{background:var(--orange);color:#fff}.btn.outline{background:#fff;border:1px solid #cfd5dd;color:#344054}.login-wrap{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at top right,#183327 0,#0d1117 36%,#06080b 100%)}.login-card{width:min(430px,100%);background:#fff;border-radius:22px;padding:26px;box-shadow:0 22px 70px #0008}.login-logo{width:70px;height:70px}.login-card h1{margin:7px 0 0;color:var(--green)}.login-card h1 span{color:var(--orange)}.login-card p{margin-top:2px;color:var(--muted)}label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#344054;margin:10px 0}input,select,textarea{width:100%;border:1px solid #d4d9e1;border-radius:10px;padding:10px 11px;background:#fff;outline:none}textarea{min-height:100px;resize:vertical}input:focus,select:focus,textarea:focus{border-color:#72b38f;box-shadow:0 0 0 3px rgba(12,138,71,.08)}.msg{min-height:18px;color:var(--red);font-size:12px;margin-top:8px}.shell{display:grid;grid-template-columns:270px 1fr;min-height:100vh}.sidebar{background:linear-gradient(180deg,#080b10,#0f141c);color:#fff;height:100vh;position:sticky;top:0;overflow:auto;padding:16px 13px}.sidebar-brand{display:flex;align-items:center;gap:10px;padding:6px 6px 18px;border-bottom:1px solid #202733}.sidebar-brand img{width:44px;height:44px}.sidebar-brand b{display:block;font-size:17px;color:#28a763}.sidebar-brand b span{color:var(--orange)}.sidebar-brand small{font-size:9px;color:#9ba5b3;letter-spacing:1.5px}.sidebar nav{display:grid;gap:4px;margin-top:14px}.sidebar nav button{width:100%;border:0;background:transparent;color:#cdd4de;text-align:left;padding:10px 11px;border-radius:9px;font-size:12px}.sidebar nav button:hover,.sidebar nav button.active{background:#113224;color:#fff;border-left:3px solid #29b269}.side-logout{width:100%;margin-top:14px;background:#281417;color:#ffb6b1;border:1px solid #4a2026;border-radius:9px;padding:10px;text-align:left}.content{min-width:0;padding:16px}.topbar{height:62px;position:sticky;top:0;z-index:12;background:rgba(255,255,255,.95);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:13px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 4px 18px #00000008}.topbar b{display:block}.topbar small{display:block;color:var(--muted);font-size:10px}.top-actions{display:flex;gap:14px;align-items:center;font-size:11px}.top-actions #syncState{color:var(--green);font-weight:800}.panel{display:none;padding-top:13px}.panel.active{display:block}.kpi-grid{display:grid;grid-template-columns:repeat(5,minmax(135px,1fr));gap:10px}.kpi{background:#0c1016;color:#fff;border-radius:14px;padding:14px;min-height:84px;box-shadow:var(--shadow);border:1px solid #1b222d}.kpi small{display:block;color:#aeb8c6;font-size:9px;text-transform:uppercase;letter-spacing:.5px}.kpi b{display:block;font-size:20px;margin-top:8px}.kpi.green b{color:#4bd180}.kpi.orange b{color:#ffaf60}.kpi.red b{color:#ff796f}.dash-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;margin-top:12px}.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;box-shadow:var(--shadow);margin-bottom:12px}.box-title{display:flex;justify-content:space-between;align-items:center}.box-title h3,.box h3{margin:2px 0 10px}.box-title button{border:0;background:none;color:var(--green);font-weight:700;font-size:11px}.feed{display:grid;gap:8px}.feed-item{border:1px solid #e8ebef;border-radius:11px;padding:10px;background:#fff}.feed-item .line{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.feed-item b{font-size:12px}.feed-item p{margin:3px 0;color:var(--muted);font-size:10px}.feed-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.action{border:0;border-radius:7px;padding:6px 8px;color:#fff;background:var(--green);font-size:10px;font-weight:800}.action.red{background:var(--red)}.action.orange{background:var(--orange)}.action.dark{background:#273142}.badge{display:inline-flex;align-items:center;padding:4px 7px;border-radius:999px;font-size:9px;font-weight:800;background:#e9f7ef;color:#08753d}.badge.red{background:#feeceb;color:#b42318}.badge.orange{background:#fff3df;color:#9d5f00}.badge.gray{background:#f0f2f5;color:#667085}.section-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:10px}.section-head h2{margin:0}.section-head p{margin:2px 0 0;font-size:11px;color:var(--muted)}.search{max-width:340px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th,td{padding:9px;border-bottom:1px solid #eceff3;text-align:left;white-space:nowrap}th{font-size:9px;color:#667085;text-transform:uppercase;background:#fafbfc;position:sticky;top:0}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.two-col{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}.form-stack{display:grid;gap:4px}.actions{display:flex;gap:8px;flex-wrap:wrap}.plan-admin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.plan-config{border:1px solid #e5e8ed;border-radius:13px;padding:12px;background:#fbfcfd}.plan-config h4{margin:0 0 8px}.plan-config .qr-mini{display:block;max-width:120px;max-height:120px;border:1px solid #eee;border-radius:9px;margin-top:7px}.toggle-row{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11px}.toggle-row input{width:auto}.preview-box{background:#f3faf6;border:1px solid #cce8d7;border-radius:12px;padding:11px;margin:10px 0;font-size:12px;color:#075c33}.mini-kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}.mini-kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px}.mini-kpi small{display:block;color:var(--muted);font-size:9px}.mini-kpi b{display:block;margin-top:5px}.filters{display:flex;gap:8px;align-items:center}.filters>*{max-width:280px}.bank-row{display:flex;justify-content:space-between;gap:12px;align-items:center}.bank-row small{color:var(--muted)}.bank-row .actions{justify-content:flex-end}.toast{position:fixed;z-index:100;left:50%;bottom:24px;transform:translateX(-50%);background:#111b16;color:#fff;border-radius:10px;padding:10px 14px;font-size:12px;box-shadow:0 8px 28px #0005}.loading{position:fixed;inset:0;z-index:110;background:#ffffffdd;display:grid;place-items:center;align-content:center}.spinner{width:38px;height:38px;border-radius:50%;border:4px solid #dce7df;border-top-color:var(--green);animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:1150px){.kpi-grid{grid-template-columns:repeat(3,1fr)}.dash-grid{grid-template-columns:1fr}.mini-kpis{grid-template-columns:repeat(3,1fr)}}@media(max-width:850px){.shell{display:block}.sidebar{position:relative;height:auto}.sidebar nav{display:flex;overflow:auto}.sidebar nav button{min-width:170px}.side-logout{max-width:170px}.content{padding:10px}.kpi-grid{grid-template-columns:repeat(2,1fr)}.grid2,.grid3,.two-col,.plan-admin-grid{grid-template-columns:1fr}.section-head{align-items:stretch;flex-direction:column}.search{max-width:none}.mini-kpis{grid-template-columns:repeat(2,1fr)}}
@@ -23,15 +23,49 @@
 :root{--green:#6d28d9;--orange:#06b6d4;--blue:#2563eb;--purple:#8b5cf6}
 .sidebar nav button:hover,.sidebar nav button.active{background:#25134b;border-left-color:#06b6d4}
 .btn.green,.action{background:linear-gradient(135deg,#6d28d9,#2563eb)}
-</style><link rel="stylesheet" href="../theme/tiranga.css">
-<script defer src="../theme/tiranga.js"></script>
+</style>
+<style id="tiranga-vip-master-override">
+  :root {
+    --rp-saffron: #FF9933;
+    --rp-green: #138808;
+    --rp-navy: #000080;
+    --rp-text-dark: #0F1C36;
+  }
+  body {
+    background:
+      radial-gradient(circle at 10% 5%, rgba(255, 153, 51, 0.24) 0%, transparent 40%),
+      radial-gradient(circle at 90% 8%, rgba(19, 136, 8, 0.20) 0%, transparent 42%),
+      linear-gradient(180deg, #FFF1DF 0%, #FFFFFF 45%, #E7F7EB 100%) !important;
+    color: var(--rp-text-dark) !important;
+  }
+  .card, .box, .auth-card, .panel, .modal-card, .stat-card {
+    background: rgba(255, 255, 255, 0.94) !important;
+    color: var(--rp-text-dark) !important;
+    border-color: rgba(0, 0, 128, 0.14) !important;
+    box-shadow: 0 12px 30px rgba(11, 31, 91, 0.10), inset 0 1px 0 #FFFFFF !important;
+  }
+  h1, h2, h3, .title, .cs-brand-title {
+    color: #000080 !important;
+  }
+  .btn-primary, .primary, button.primary, .save-btn, .submit-btn {
+    background: linear-gradient(135deg, #169B0A 0%, #0A6320 100%) !important;
+    color: #FFFFFF !important;
+  }
+  .btn-saffron, .saffron, button.warn, .badge-vip {
+    background: linear-gradient(135deg, #FF9933 0%, #E06800 100%) !important;
+    color: #FFFFFF !important;
+  }
+</style>
+<link rel="stylesheet" href="../theme/tiranga-vip.css">
+<script defer src="../theme/tiranga-vip.js"></script>
+
 </head>
 <body>
 <div id="loading" class="loading hidden"><div class="spinner"></div><p>Please wait...</p></div>
 <section id="loginView" class="login-wrap">
   <div class="login-card">
-    <div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"><b>TIRANGA <em>PAY</em></b></div>
-    <h1><span>TIRANGA</span> PAY</h1><p>Admin Panel</p>
+    <div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"><b><span style="color:#E66A00">TIRANGA</span> <em style="color:#138808">PAY</em></b></div>
+    <h1><span style="color:#E66A00">TIRANGA</span> <span style="color:#138808">PAY</span></h1><p>Admin Panel</p>
     <label>Admin Email<input id="adminEmail" type="email" placeholder="Admin Email"></label>
     <label>Password<input id="adminPass" type="password" placeholder="Password"></label>
     <button id="adminLoginBtn" class="btn green wide">Login</button>
@@ -41,7 +75,7 @@
 
 <div id="panelView" class="shell hidden">
   <aside class="sidebar">
-    <div class="sidebar-brand"><div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"></div><div><b><span>TIRANGA</span> PAY</b><small>ADMIN PANEL</small></div></div>
+    <div class="sidebar-brand"><div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"></div><div><b><span style="color:#E66A00">TIRANGA</span> <span style="color:#138808">PAY</span></b><small>ADMIN PANEL</small></div></div>
     <nav id="menu"></nav>
     <button id="adminLogoutBtn" class="side-logout">⏻ Logout</button>
   </aside>
