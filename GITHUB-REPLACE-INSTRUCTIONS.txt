@@ -1,0 +1,37 @@
+TIRANGA PAY - GITHUB REPLACEMENT
+
+1. DELETE these folders/files from the GitHub repository before uploading this package:
+   - admin/
+   - user/
+   - functions/
+   - app/
+   - .github/workflows/
+   - index.html
+   - build.gradle
+   - settings.gradle
+   - database.rules.json
+   - firestore.rules
+   - firebase.json
+   - .firebaserc
+   - README.txt
+   - GITHUB-FIREBASE-SETUP.md
+   - GITHUB-REPLACE-INSTRUCTIONS.txt
+
+2. Upload the matching files/folders from this package to the repository root.
+
+3. IMPORTANT:
+   - admin/ is the Admin Panel.
+   - user/ is the User Panel. It is NOT the Admin Panel.
+   - Both panels use the Tiranga Pay Firebase project: tirangapayroyalhub.
+   - functions/ is kept for later Cloud Functions deployment. Do not deploy it if you do not want Blaze billing.
+
+4. GitHub Pages paths:
+   - User: /user/
+   - Admin: /admin/
+   - Main landing page: /
+
+5. Admin login:
+   - The Admin Panel now accepts the existing legacy Firebase admin record format /admins/<UID> = true as well as {role:"admin"}.
+   - No Cloud Functions deployment is required for this login fix.
+
+6. This package does NOT change Firebase data. It only fixes/replaces the GitHub project files.
