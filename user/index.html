@@ -482,7 +482,7 @@ button:active, .quick-card:active, .profile-action:active { transform: scale(0.9
   height: 82px !important;
   z-index: 2147483000 !important;
   display: grid !important;
-  grid-template-columns: repeat(5, 1fr) !important;
+  grid-template-columns: repeat(4, 1fr) !important;
   padding: 8px 8px max(8px, env(safe-area-inset-bottom)) !important;
   background: rgba(255, 253, 247, 0.96) !important;
   border-top: 1.5px solid rgba(212, 163, 42, 0.42) !important;
@@ -984,11 +984,7 @@ body.customer-support-open .app { overflow: hidden !important; }
         <article class="metric card"><span class="metric-icon orange">↕</span><small>Transactions</small><strong id="homeTransactions">0</strong></article>
       </div>
 
-      <article class="activation-banner card">
-        <div class="activation-icon">🗂️</div>
-        <div class="grow"><h3 id="activationTitle">Activate Funds</h3><p id="activationSubtitle">Choose the fund you want to activate.</p><div id="activeFundPills" class="pill-row"></div></div>
-        <button id="openActivationBtn" class="orange-btn">Activate</button>
-      </article>
+      
 
       <div class="section-title"><div><h3>Quick Access</h3><p>Fund & account features</p></div><span id="quickState" class="status-badge gray">Locked</span></div>
       <div id="quickGrid" class="quick-grid"></div>
@@ -1061,7 +1057,6 @@ body.customer-support-open .app { overflow: hidden !important; }
       <button class="nav-btn active" data-page="home"><span>⌂</span><small>Home</small></button>
       <button class="nav-btn" data-page="activity"><span>☷</span><small>Activity</small></button>
       <button class="nav-btn" data-page="transactions"><span>▤</span><small>Transaction</small></button>
-      <button class="nav-btn" data-page="runstatus"><span>▣</span><small>Run Status</small></button>
       <button class="nav-btn" data-page="profile"><span>●</span><small>Profile</small></button>
     </nav>
   </main>
@@ -1268,7 +1263,7 @@ const FUND_INFO = {
   mix:{name:'Mix Fund',icon:'♻️',rateKey:'mixFundRate',fallbackRate:25},
   political:{name:'Political Fund',icon:'🗽',rateKey:'politicalFundRate',fallbackRate:30},
   outside:{name:'Outside Fund',icon:'🪐',rateKey:'outsideFundRate',fallbackRate:40},
-  performance:{name:'Performance Bonus',icon:'🧿',rateKey:'performanceBonusRate',fallbackRate:8}
+  performance:{name:'Bonus Pool',icon:'🎁',rateKey:'performanceBonusRate',fallbackRate:8}
 };
 const PLAN_INFO = {
   gaming:{name:'Gaming Fund Activate',icon:'🕹️'},
@@ -1598,27 +1593,23 @@ function renderHome(){
   $('homeVipBadge').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
   $('blockedBanner').classList.toggle('hidden',!isBlocked());
   $('blockedBanner').innerHTML=isBlocked()?'⚠️ Your ID is blocked after repeated invalid payment submissions. Customer Support remains available.':'';
-  $('activationTitle').textContent=unlocked?'Manage Fund Activation':'Activate Funds';
-  $('activationSubtitle').textContent=unlocked?'Activate more funds or view existing fund status.':'Choose one fund or activate all funds together.';
-  $('openActivationBtn').textContent=unlocked?'Manage':'Activate';
-  $('activeFundPills').innerHTML=activeFundNames().map(n=>`<span>✓ ${esc(n)}</span>`).join('');
+  
+  
+  
+  
   $('quickState').textContent=isBlocked()?'Blocked':unlocked?'Common Features Unlocked':'Locked';
   $('quickState').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
 
+  const activeFundCount = FUND_KEYS.filter(k=>isFundActive(k)).length;
   const cards=[
-    ['gaming',FUND_INFO.gaming.name,FUND_INFO.gaming.icon,`${fundRate('gaming')}%`],
-    ['stock',FUND_INFO.stock.name,FUND_INFO.stock.icon,`${fundRate('stock')}%`],
-    ['mix',FUND_INFO.mix.name,FUND_INFO.mix.icon,`${fundRate('mix')}%`],
-    ['political',FUND_INFO.political.name,FUND_INFO.political.icon,`${fundRate('political')}%`],
-    ['outside',FUND_INFO.outside.name,FUND_INFO.outside.icon,`${fundRate('outside')}%`],
-    ['performance',FUND_INFO.performance.name,FUND_INFO.performance.icon,`${fundRate('performance')}%`],
+    ['funds_hub','Fund','🗂️',activeFundCount?`${activeFundCount}/${FUND_KEYS.length} Active`:'5 Funds'],
     ['history','Transaction History','📄','Realtime'],
     ['commission','Commission','💰',money(liveCommission())],
     ['withdrawal','Withdrawal','🏦','Bank / UPI'],
     ['bonus','Bonus Claim','🎁',u.bonusClaimed?'Claimed':money(state.settings?.bonusAmount||0)]
   ];
   $('quickGrid').innerHTML=cards.map(([k,n,i,sub])=>{
-    const allowed = FUND_KEYS.includes(k)?isFundActive(k):(k==='performance'?unlocked:unlocked);
+    const allowed = k==='funds_hub' ? (activeFundCount>0 || unlocked) : unlocked;
     const effective = allowed && !isBlocked();
     return `<button class="quick-card ${effective?'active':''}" data-feature="${k}"><span class="lock-state">${effective?'✓ Active':'🔒 Locked'}</span><span class="qicon">${i}</span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`;
   }).join('');
@@ -1695,6 +1686,7 @@ function renderNotificationsBadge(){
 }
 
 function openFeature(k){
+  if(k==='funds_hub'){ if(isBlocked()) return supportBlocked(); return openActivation(); }
   if(k==='history') return commonGate(()=>goPage('transactions'));
   if(k==='commission') return commonGate(()=>commissionModal());
   if(k==='withdrawal') return commonGate(()=>withdrawalModal());
@@ -2559,7 +2551,7 @@ $('registerBtn').onclick=async()=>{
   }catch(e){$('registerMsg').textContent=e.message||'Registration failed.';}finally{showLoading(false);}
 };
 $('supportBeforeLogin').onclick=supportModal;
-$('openActivationBtn').onclick=()=>openActivation(); $('logoutHome').onclick=()=>signOut(auth); $('notificationBtn').onclick=notificationsModal;
+ $('logoutHome').onclick=()=>signOut(auth); $('notificationBtn').onclick=notificationsModal;
 $('changePhotoBtn').onclick=()=>$('profilePhotoInput').click(); $('profilePhotoInput').onchange=e=>changeProfilePhoto(e.target.files?.[0]).catch(err=>toast(err.message));
 document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>goPage(b.dataset.page));
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeModal()});
