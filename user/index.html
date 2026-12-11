@@ -2679,205 +2679,224 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
 })();
 
 
-/* === TIRANGA PAY STEP-BY-STEP BACK STACK MANAGER === */
-(() => {
-  if (window.__tpBackStackInstalled) return;
-  window.__tpBackStackInstalled = true;
+</script>
+<script>
+(function(){
+  if (window.__tpSolidNavInstalled) return;
+  window.__tpSolidNavInstalled = true;
 
-  const pageStack = ['home'];
-  const stepStack = [];
-  let ignoreNextPop = false;
+  var tabStack = ['home'];
+  var sentinelDepth = 0;
 
-  function pushHistoryStep(entry) {
-    stepStack.push(entry);
+  function pushSentinel(label) {
+    sentinelDepth += 1;
     try {
-      history.pushState({ tpIdx: stepStack.length, kind: entry.kind, ts: Date.now() }, '', location.href.split('#')[0] + '#' + entry.kind);
+      history.pushState({ __tpTrap: true, depth: sentinelDepth, label: label || 'step' }, '', location.href);
     } catch (_) {}
   }
 
+  // Initialize sentinel on load so first Back press is caught cleanly inside the app
   try {
-    history.replaceState({ tpBase: true }, '', location.href.split('#')[0]);
-    history.pushState({ tpIdx: 0, kind: 'home' }, '', location.href.split('#')[0] + '#home');
+    history.replaceState({ __tpTrap: true, depth: 0, label: 'init' }, '', location.href);
+    pushSentinel('base');
   } catch (_) {}
 
-  const origGoPage = window.goPage;
-  if (typeof origGoPage === 'function') {
-    window.goPage = function(page, fromBack = false) {
-      origGoPage(page);
-      if (!fromBack && page && pageStack[pageStack.length - 1] !== page) {
-        pageStack.push(page);
-        pushHistoryStep({ kind: 'page', page });
-      }
-    };
+  function setAuthView(which) {
+    var map = { welcome: 'welcomeBox', login: 'loginBox', register: 'registerBox' };
+    var targetId = map[which] || 'welcomeBox';
+    ['welcomeBox', 'loginBox', 'registerBox'].forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+    var target = document.getElementById(targetId);
+    if (target) target.classList.remove('hidden');
+
+    if (which === 'register') {
+      var codeEl = document.getElementById('captchaCode');
+      var inpEl = document.getElementById('captchaInput');
+      var cap = String(Math.floor(100000 + Math.random() * 900000));
+      window.__tpFallbackCaptcha = cap;
+      if (codeEl) codeEl.textContent = cap.split('').join(' ');
+      if (inpEl) inpEl.value = '';
+    }
+    if (which && which !== 'welcome') {
+      pushSentinel('auth-' + which);
+    }
   }
 
-  const origModal = window.modal;
-  if (typeof origModal === 'function') {
+  function setActiveTab(page, record) {
+    if (!page) return;
+    document.querySelectorAll('.page').forEach(function(p) {
+      p.classList.toggle('active', p.id === 'page-' + page);
+    });
+    document.querySelectorAll('.nav-btn').forEach(function(b) {
+      b.classList.toggle('active', b.dataset.page === page);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (record !== false && tabStack[tabStack.length - 1] !== page) {
+      tabStack.push(page);
+      pushSentinel('page-' + page);
+    }
+  }
+
+  // Wrap global functions if present
+  var prevShowAuth = window.showAuth;
+  window.showAuth = function(which) {
+    if (typeof prevShowAuth === 'function') {
+      try { prevShowAuth(which); } catch (_) {}
+    }
+    setAuthView(which);
+  };
+
+  var prevGoPage = window.goPage;
+  window.goPage = function(page) {
+    if (typeof prevGoPage === 'function') {
+      try { prevGoPage(page); } catch (_) {}
+    }
+    setActiveTab(page, true);
+  };
+
+  var prevModal = window.modal;
+  if (typeof prevModal === 'function') {
     window.modal = function(html) {
-      const wasOpen = !document.getElementById('modal')?.classList.contains('hidden');
-      origModal(html);
-      if (!wasOpen) {
-        pushHistoryStep({ kind: 'modal' });
-      }
+      var m = document.getElementById('modal');
+      var wasOpen = m && !m.classList.contains('hidden');
+      prevModal(html);
+      if (!wasOpen) pushSentinel('modal');
     };
   }
 
-  const origModalFs = window.modalFullscreen;
-  if (typeof origModalFs === 'function') {
+  var prevModalFs = window.modalFullscreen;
+  if (typeof prevModalFs === 'function') {
     window.modalFullscreen = function(html) {
-      const wasOpen = !document.getElementById('modal')?.classList.contains('hidden');
-      origModalFs(html);
-      if (!wasOpen) {
-        pushHistoryStep({ kind: 'modal-fs' });
-      }
+      var m = document.getElementById('modal');
+      var wasOpen = m && !m.classList.contains('hidden');
+      prevModalFs(html);
+      if (!wasOpen) pushSentinel('modal-fs');
     };
   }
 
-  const origShowAuth = window.showAuth;
-  if (typeof origShowAuth === 'function') {
-    window.showAuth = function(which, fromBack = false) {
-      origShowAuth(which);
-      if (!fromBack && which && which !== 'welcome') {
-        pushHistoryStep({ kind: 'auth', view: which });
-      }
-    };
-  }
-
-  window.addEventListener('popstate', () => {
-    if (ignoreNextPop) {
-      ignoreNextPop = false;
+  // Capture-phase click handler for auth buttons, support button, referral launcher, and nav tabs
+  document.addEventListener('click', function(e) {
+    var authBtn = e.target.closest('[data-auth]');
+    if (authBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setAuthView(authBtn.getAttribute('data-auth') || 'welcome');
       return;
     }
 
-    // Pop one top-most step at a time
-    const top = stepStack.pop();
+    var supBtn = e.target.closest('#supportBeforeLogin');
+    if (supBtn) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      pushSentinel('support');
+      if (typeof window.supportModal === 'function') {
+        try { window.supportModal(); return; } catch (_) {}
+      }
+      var sc = document.getElementById('customerSupportScreen');
+      if (sc) {
+        sc.classList.add('is-open');
+        sc.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('customer-support-open');
+      }
+      return;
+    }
 
-    // 1. Notice overlay
-    const noticeOverlay = document.querySelector('.important-notice-overlay');
-    if (noticeOverlay) {
-      noticeOverlay.remove();
+    var refOpen = e.target.closest('#openReferralPage');
+    if (refOpen) {
+      pushSentinel('referral');
+    }
+  }, true);
+
+  // Step-by-step Back button handler
+  window.addEventListener('popstate', function() {
+    // Re-arm sentinel so subsequent Back presses continue stepping cleanly inside the app
+    pushSentinel('trap');
+
+    // 1. Important Notice popup
+    var notice = document.querySelector('.important-notice-overlay');
+    if (notice) {
+      notice.remove();
       return;
     }
 
     // 2. Referral reward popup
-    const refPopup = document.getElementById('tpRefRewardPopup');
+    var refPopup = document.getElementById('tpRefRewardPopup');
     if (refPopup && refPopup.classList.contains('is-open')) {
       refPopup.classList.remove('is-open');
       return;
     }
 
     // 3. Full-screen Customer Support
-    const csScreen = document.getElementById('customerSupportScreen');
+    var csScreen = document.getElementById('customerSupportScreen');
     if (csScreen && csScreen.classList.contains('is-open')) {
-      if (typeof closeCustomerSupport === 'function') closeCustomerSupport(true);
+      if (typeof window.closeCustomerSupport === 'function') {
+        try { window.closeCustomerSupport(true); } catch (_) {}
+      }
+      csScreen.classList.remove('is-open');
+      csScreen.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('customer-support-open');
       return;
     }
 
     // 4. Full-screen Refer & Earn page
-    const refPage = document.getElementById('tp-referral-page');
+    var refPage = document.getElementById('tp-referral-page');
     if (refPage && refPage.classList.contains('is-open')) {
       refPage.classList.remove('is-open');
       refPage.setAttribute('aria-hidden', 'true');
       return;
     }
 
-    // 5. Active modal (UTR entry -> Payment UPI -> Fund Activate -> Fund list)
-    const modalEl = document.getElementById('modal');
+    // 5. Active modal (UTR entry -> Payment Form -> Fund Activate -> Fund Activation List)
+    var modalEl = document.getElementById('modal');
     if (modalEl && !modalEl.classList.contains('hidden')) {
-      // If inside UTR entry page, go back to paymentFormModal for that plan
-      const backBtn = document.getElementById('backToFundPayment');
-      const submitBtn = document.getElementById('submitPayment');
-      const planKey = backBtn?.dataset?.backPlan || submitBtn?.dataset?.submitPlan;
-      if (planKey && typeof paymentFormModal === 'function') {
-        paymentFormModal(planKey, latestPayment(planKey)?.status === 'rejected' ? latestPayment(planKey) : null);
-        return;
+      var backBtn = document.getElementById('backToFundPayment');
+      var submitBtn = document.getElementById('submitPayment');
+      var planKey = (backBtn && backBtn.dataset && backBtn.dataset.backPlan) || (submitBtn && submitBtn.dataset && submitBtn.dataset.submitPlan);
+      if (planKey && typeof window.paymentFormModal === 'function') {
+        try {
+          window.paymentFormModal(planKey, (typeof window.latestPayment === 'function' && window.latestPayment(planKey)?.status === 'rejected') ? window.latestPayment(planKey) : null);
+          return;
+        } catch (_) {}
       }
-      if (typeof closeModal === 'function') closeModal();
+      if (typeof window.closeModal === 'function') {
+        try { window.closeModal(); } catch (_) {}
+      }
+      modalEl.classList.add('hidden');
+      modalEl.classList.remove('rp-fullscreen');
+      var mb = document.getElementById('modalBody');
+      if (mb) mb.innerHTML = '';
       return;
     }
 
-    // 6. Auth sub-screen (Login / Register -> Welcome)
-    const authView = document.getElementById('authView');
+    // 6. Auth sub-screens (Login / Register -> Welcome)
+    var authView = document.getElementById('authView');
     if (authView && !authView.classList.contains('hidden')) {
-      const loginHidden = document.getElementById('loginBox')?.classList.contains('hidden');
-      const regHidden = document.getElementById('registerBox')?.classList.contains('hidden');
+      var loginHidden = document.getElementById('loginBox')?.classList.contains('hidden');
+      var regHidden = document.getElementById('registerBox')?.classList.contains('hidden');
       if (!loginHidden || !regHidden) {
-        if (typeof origShowAuth === 'function') origShowAuth('welcome');
+        setAuthView('welcome');
         return;
       }
       return;
     }
 
-    // 7. Step back through pageStack one page at a time
-    if (top && top.kind === 'page' && pageStack.length > 1) {
-      pageStack.pop();
-      const prev = pageStack[pageStack.length - 1] || 'home';
-      if (typeof origGoPage === 'function') origGoPage(prev);
+    // 7. Step back through visited pages one by one
+    if (tabStack.length > 1) {
+      tabStack.pop();
+      var prevTab = tabStack[tabStack.length - 1] || 'home';
+      setActiveTab(prevTab, false);
       return;
     }
 
-    if (pageStack.length > 1) {
-      pageStack.pop();
-      const prev = pageStack[pageStack.length - 1] || 'home';
-      if (typeof origGoPage === 'function') origGoPage(prev);
-      return;
-    }
-
-    // 8. If on any non-home tab, return to Home first
-    const homeActive = document.getElementById('page-home')?.classList.contains('active');
-    if (!homeActive && typeof origGoPage === 'function') {
-      pageStack.length = 0;
-      pageStack.push('home');
-      origGoPage('home');
+    // 8. If on any non-home tab, go back to Home tab
+    var homePage = document.getElementById('page-home');
+    if (homePage && !homePage.classList.contains('active')) {
+      tabStack = ['home'];
+      setActiveTab('home', false);
     }
   });
-})();
-</script>
-<script>
-(function(){
-  function forceShowAuth(which){
-    var map = {welcome:"welcomeBox", login:"loginBox", register:"registerBox"};
-    var targetId = map[which] || "welcomeBox";
-    ["welcomeBox","loginBox","registerBox"].forEach(function(id){
-      var el = document.getElementById(id);
-      if(el) el.classList.add("hidden");
-    });
-    var target = document.getElementById(targetId);
-    if(target) target.classList.remove("hidden");
-    if(which === "register"){
-      var codeEl = document.getElementById("captchaCode");
-      var inpEl = document.getElementById("captchaInput");
-      if(codeEl && (!codeEl.textContent || !codeEl.textContent.trim())){
-        var cap = String(Math.floor(100000 + Math.random()*900000));
-        window.__tpFallbackCaptcha = cap;
-        codeEl.textContent = cap.split("").join(" ");
-        if(inpEl) inpEl.value = "";
-      }
-    }
-  }
-  window.showAuth = forceShowAuth;
-  document.addEventListener("click", function(e){
-    var authBtn = e.target.closest("[data-auth]");
-    if(authBtn){
-      e.preventDefault();
-      forceShowAuth(authBtn.getAttribute("data-auth") || "welcome");
-      return;
-    }
-    var supBtn = e.target.closest("#supportBeforeLogin");
-    if(supBtn){
-      e.preventDefault();
-      if(typeof window.supportModal === "function"){
-        window.supportModal();
-      }else{
-        var sc = document.getElementById("customerSupportScreen");
-        if(sc){
-          sc.classList.add("is-open");
-          sc.setAttribute("aria-hidden", "false");
-          document.body.classList.add("customer-support-open");
-        }
-      }
-    }
-  }, true);
 })();
 </script>
 
