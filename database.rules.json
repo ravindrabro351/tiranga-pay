@@ -28,7 +28,7 @@
           ".write": "auth != null && auth.uid == $uid && newData.isString()"
         },
         "userCode": {
-          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.isString() && newData.val().matches(/^RAVAN[0-9]{5}$/)"
+          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.isString() && newData.val().matches(/^(TIRANGA|RAVAN)[0-9]{5}$/)"
         },
         "profilePhoto": {
           ".write": "auth != null && auth.uid == $uid && newData.isString()"

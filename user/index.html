@@ -1220,13 +1220,21 @@ async function refreshReferralLive(){
   }catch(e){console.error('Referral live refresh failed:',e);}
 }
 
-async function ensureOwnReferralCode(){
+async 
+function displayUserCode(raw){
+  const s=String(raw||'').trim().toUpperCase();
+  if(!s) return '—';
+  if(s.startsWith('RAVAN')) return 'TIRANGA'+s.slice(5);
+  return s;
+}
+
+function ensureOwnReferralCode(){
   if(!me)return;
   try{
     let code=String(state.user?.userCode||'').trim().toUpperCase();
     if(!code){
       for(let i=0;i<30;i++){
-        const candidate=`RAVAN${Math.floor(10000+Math.random()*90000)}`;
+        const candidate=`TIRANGA${Math.floor(10000+Math.random()*90000)}`;
         const snap=await get(ref(db,`referralCodes/${candidate}`));
         if(!snap.exists()){code=candidate;break;}
       }
@@ -1585,7 +1593,7 @@ function setAvatar(el){
 
 function renderHome(){
   const u=state.user||{};
-  $('homeName').textContent=u.username||'User'; $('homeUserCode').textContent=u.userCode||'—';
+  $('homeName').textContent=u.username||'User'; $('homeUserCode').textContent=displayUserCode(u.userCode);
   setAvatar($('homeAvatar'));
   $('homeBalance').textContent=money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())); $('homeCommission').textContent=money(liveCommission()); $('homeTransactions').textContent=txArray().length.toLocaleString('en-IN');
   const unlocked=commonUnlocked();
@@ -1603,7 +1611,6 @@ function renderHome(){
   const activeFundCount = FUND_KEYS.filter(k=>isFundActive(k)).length;
   const cards=[
     ['funds_hub','Fund','🗂️',activeFundCount?`${activeFundCount}/${FUND_KEYS.length} Active`:'5 Funds'],
-    ['history','Transaction History','📄','Realtime'],
     ['commission','Commission','💰',money(liveCommission())],
     ['withdrawal','Withdrawal','🏦','Bank / UPI'],
     ['bonus','Bonus Claim','🎁',u.bonusClaimed?'Claimed':money(state.settings?.bonusAmount||0)]
@@ -1645,7 +1652,7 @@ function renderRunStatus(){
 }
 
 function renderReferral(){
-  const code=state.user?.userCode||'—';
+  const code=displayUserCode(state.user?.userCode);
   const link=`${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}`;
   const stats=state.referralStats||{};
   const total=Number(stats.total||0),active=Number(stats.active||0);
@@ -1663,7 +1670,7 @@ function renderReferral(){
 
 function renderProfile(){
   const u=state.user||{}, unlocked=commonUnlocked(), bonus=Number(state.settings?.bonusAmount||0);
-  setAvatar($('profileAvatar')); $('profileName').textContent=u.username||'User'; $('profileUserCode').textContent=u.userCode||me.uid.slice(0,10).toUpperCase();
+  setAvatar($('profileAvatar')); $('profileName').textContent=u.username||'User'; $('profileUserCode').textContent=displayUserCode(u.userCode)||me.uid.slice(0,10).toUpperCase();
   $('profileRegistered').textContent=u.registeredAt?new Date(u.registeredAt).toLocaleDateString('en-IN'):'—';
   $('profileStatus').textContent=isBlocked()?'Blocked':unlocked?'Active':'Not Active';
   $('profileVip').textContent=unlocked?'VIP Verified User':'Activation Required'; $('profileVerified').style.display=unlocked?'grid':'none';
@@ -2470,7 +2477,18 @@ function subscribe(path,cb){ const off=onValue(ref(db,path),s=>cb(s.val()||{}));
 onValue(ref(db,'settings'),s=>{state.settings=s.val()||{}; if(!me){} else render();});
 onValue(ref(db,'bankDirectory'),s=>{state.banks=s.val()||{}; if(me)render();});
 
+// Cache login flag in localStorage so refresh stays logged in without logged-out flash
+try{
+  if(localStorage.getItem('tpLoggedInFlag')==='1'){
+    document.getElementById('authView')?.classList.add('hidden');
+    document.getElementById('appView')?.classList.remove('hidden');
+  }
+}catch(_){}
 onAuthStateChanged(auth,async user=>{
+  try{
+    if(user) localStorage.setItem('tpLoggedInFlag','1');
+    else localStorage.removeItem('tpLoggedInFlag');
+  }catch(_){}
   clearUserListeners(); me=user||null; if(me) setTimeout(()=>refreshReferralRewardState(),500);
   clearTimeout(autoLogoutTimer); autoLogoutTimer=null;
   if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();$('authView').classList.remove('hidden');$('appView').classList.add('hidden');showAuth('welcome');return;}
@@ -2533,7 +2551,7 @@ $('registerBtn').onclick=async()=>{
     const cred=await createUserWithEmailAndPassword(auth,email,pass);
     let userCode='';
     for(let i=0;i<10;i++){
-      const candidate='RAVAN'+String(Math.floor(10000+Math.random()*90000));
+      const candidate='TIRANGA'+String(Math.floor(10000+Math.random()*90000));
       const existingCode=await get(ref(db,`referralCodes/${candidate}`));
       if(!existingCode.exists()){ userCode=candidate; break; }
     }
@@ -2577,7 +2595,7 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
 (function(){
   function refresh(){
     const u=state.user||{};
-    const code=String(u.userCode||'').trim().toUpperCase()||'—';
+    const code=displayUserCode(u.userCode);
     const link=code==='—'?'':location.origin+location.pathname+'?ref='+encodeURIComponent(code);
     const set=(id,v)=>{const x=document.getElementById(id);if(x)x.textContent=v};
     set('tpRefCode',code); set('tpRefUrl',link);
@@ -2615,88 +2633,96 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
   if (window.__tpBackStackInstalled) return;
   window.__tpBackStackInstalled = true;
 
-  const pageHistory = ['home'];
-  let internalPop = false;
+  const pageStack = ['home'];
+  const stepStack = [];
+  let ignoreNextPop = false;
 
-  function pushStep(tag) {
+  function pushHistoryStep(entry) {
+    stepStack.push(entry);
     try {
-      history.pushState({ tpStep: tag, ts: Date.now() }, '', location.href.split('#')[0] + '#' + tag);
+      history.pushState({ tpIdx: stepStack.length, kind: entry.kind, ts: Date.now() }, '', location.href.split('#')[0] + '#' + entry.kind);
     } catch (_) {}
   }
 
-  // Seed initial base state so first Back press never immediately exits the app
   try {
     history.replaceState({ tpBase: true }, '', location.href.split('#')[0]);
-    pushStep('home');
+    history.pushState({ tpIdx: 0, kind: 'home' }, '', location.href.split('#')[0] + '#home');
   } catch (_) {}
 
-  // Wrap goPage to record page history stack
   const origGoPage = window.goPage;
   if (typeof origGoPage === 'function') {
     window.goPage = function(page, fromBack = false) {
       origGoPage(page);
-      if (!fromBack && page && pageHistory[pageHistory.length - 1] !== page) {
-        pageHistory.push(page);
-        pushStep('page-' + page);
+      if (!fromBack && page && pageStack[pageStack.length - 1] !== page) {
+        pageStack.push(page);
+        pushHistoryStep({ kind: 'page', page });
       }
     };
   }
 
-  // Wrap modal & modalFullscreen to push a history step when opened
   const origModal = window.modal;
   if (typeof origModal === 'function') {
     window.modal = function(html) {
-      const wasHidden = document.getElementById('modal')?.classList.contains('hidden');
+      const wasOpen = !document.getElementById('modal')?.classList.contains('hidden');
       origModal(html);
-      if (wasHidden) pushStep('modal');
-    };
-  }
-  const origModalFs = window.modalFullscreen;
-  if (typeof origModalFs === 'function') {
-    window.modalFullscreen = function(html) {
-      const wasHidden = document.getElementById('modal')?.classList.contains('hidden');
-      origModalFs(html);
-      if (wasHidden) pushStep('modal-fs');
+      if (!wasOpen) {
+        pushHistoryStep({ kind: 'modal' });
+      }
     };
   }
 
-  // Wrap showAuth so Login / Register sub-views step back to Welcome screen
+  const origModalFs = window.modalFullscreen;
+  if (typeof origModalFs === 'function') {
+    window.modalFullscreen = function(html) {
+      const wasOpen = !document.getElementById('modal')?.classList.contains('hidden');
+      origModalFs(html);
+      if (!wasOpen) {
+        pushHistoryStep({ kind: 'modal-fs' });
+      }
+    };
+  }
+
   const origShowAuth = window.showAuth;
   if (typeof origShowAuth === 'function') {
     window.showAuth = function(which, fromBack = false) {
       origShowAuth(which);
       if (!fromBack && which && which !== 'welcome') {
-        pushStep('auth-' + which);
+        pushHistoryStep({ kind: 'auth', view: which });
       }
     };
   }
 
-  // Handle Android / Browser Back button step-by-step (topmost layer closes first)
   window.addEventListener('popstate', () => {
-    if (internalPop) { internalPop = false; return; }
+    if (ignoreNextPop) {
+      ignoreNextPop = false;
+      return;
+    }
 
-    // 1. Important Notice overlay if open
+    // Pop one top-most step at a time
+    const top = stepStack.pop();
+
+    // 1. Notice overlay
     const noticeOverlay = document.querySelector('.important-notice-overlay');
     if (noticeOverlay) {
       noticeOverlay.remove();
       return;
     }
 
-    // 2. Referral reward popup if open
+    // 2. Referral reward popup
     const refPopup = document.getElementById('tpRefRewardPopup');
     if (refPopup && refPopup.classList.contains('is-open')) {
       refPopup.classList.remove('is-open');
       return;
     }
 
-    // 3. Full-screen Customer Support screen if open
+    // 3. Full-screen Customer Support
     const csScreen = document.getElementById('customerSupportScreen');
     if (csScreen && csScreen.classList.contains('is-open')) {
       if (typeof closeCustomerSupport === 'function') closeCustomerSupport(true);
       return;
     }
 
-    // 4. Full-screen Refer & Earn page if open
+    // 4. Full-screen Refer & Earn page
     const refPage = document.getElementById('tp-referral-page');
     if (refPage && refPage.classList.contains('is-open')) {
       refPage.classList.remove('is-open');
@@ -2704,14 +2730,22 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       return;
     }
 
-    // 5. Any active Modal (Fund Activation, Payment UPI, UTR Entry, Withdraw, Commission, etc.)
+    // 5. Active modal (UTR entry -> Payment UPI -> Fund Activate -> Fund list)
     const modalEl = document.getElementById('modal');
     if (modalEl && !modalEl.classList.contains('hidden')) {
+      // If inside UTR entry page, go back to paymentFormModal for that plan
+      const backBtn = document.getElementById('backToFundPayment');
+      const submitBtn = document.getElementById('submitPayment');
+      const planKey = backBtn?.dataset?.backPlan || submitBtn?.dataset?.submitPlan;
+      if (planKey && typeof paymentFormModal === 'function') {
+        paymentFormModal(planKey, latestPayment(planKey)?.status === 'rejected' ? latestPayment(planKey) : null);
+        return;
+      }
       if (typeof closeModal === 'function') closeModal();
       return;
     }
 
-    // 6. Auth sub-screens (Login / Register -> back to Welcome screen)
+    // 6. Auth sub-screen (Login / Register -> Welcome)
     const authView = document.getElementById('authView');
     if (authView && !authView.classList.contains('hidden')) {
       const loginHidden = document.getElementById('loginBox')?.classList.contains('hidden');
@@ -2723,24 +2757,29 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       return;
     }
 
-    // 7. Page navigation stack (step back through visited tabs before returning to Home)
-    if (pageHistory.length > 1) {
-      pageHistory.pop();
-      const prevPage = pageHistory[pageHistory.length - 1] || 'home';
-      if (typeof origGoPage === 'function') origGoPage(prevPage);
+    // 7. Step back through pageStack one page at a time
+    if (top && top.kind === 'page' && pageStack.length > 1) {
+      pageStack.pop();
+      const prev = pageStack[pageStack.length - 1] || 'home';
+      if (typeof origGoPage === 'function') origGoPage(prev);
       return;
     }
 
-    // 8. If currently on a non-home tab, switch to Home first instead of closing the app
+    if (pageStack.length > 1) {
+      pageStack.pop();
+      const prev = pageStack[pageStack.length - 1] || 'home';
+      if (typeof origGoPage === 'function') origGoPage(prev);
+      return;
+    }
+
+    // 8. If on any non-home tab, return to Home first
     const homeActive = document.getElementById('page-home')?.classList.contains('active');
     if (!homeActive && typeof origGoPage === 'function') {
-      pageHistory.length = 0;
-      pageHistory.push('home');
+      pageStack.length = 0;
+      pageStack.push('home');
       origGoPage('home');
-      pushStep('home');
     }
   });
 })();
-
 </script></body>
 </html>
