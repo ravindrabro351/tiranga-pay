@@ -2579,7 +2579,21 @@ $(`regReferralCode`)?.addEventListener('input',e=>{
 const initialRegRef=(getReferralCodeFromUrl()||sessionStorage.getItem('tpReferralCode')||'').trim().toUpperCase();
 if(initialRegRef && $('regReferralCode')){ $('regReferralCode').value=initialRegRef; window.__referralCode=initialRegRef; }
 $('refreshCaptcha').onclick=refreshCaptcha;
-$('loginBtn').onclick=async()=>{ $('loginMsg').textContent=''; try{showLoading(true);await signInWithEmailAndPassword(auth,$('loginEmail').value.trim(),$('loginPassword').value)}catch(e){$('loginMsg').textContent=e.message}finally{showLoading(false)}};
+$('loginBtn').onclick=async()=>{
+  $('loginMsg').textContent='';
+  const em=($('loginEmail')?.value||'').trim(), pw=$('loginPassword')?.value||'';
+  if(!em) return ($('loginMsg').textContent='Email enter karein.');
+  if(!pw) return ($('loginMsg').textContent='Password enter karein.');
+  try{
+    showLoading(true);
+    await signInWithEmailAndPassword(auth,em,pw);
+  }catch(e){
+    console.error('Login error:',e);
+    $('loginMsg').textContent=(e?.code?e.code+': ':'')+(e?.message||'Login failed.');
+  }finally{
+    showLoading(false);
+  }
+};
 $('forgotBtn').onclick=async()=>{const email=$('loginEmail').value.trim();if(!email)return $('loginMsg').textContent='Email enter karein.';try{await sendPasswordResetEmail(auth,email);$('loginMsg').style.color='#138808';$('loginMsg').textContent='Password reset email sent.'}catch(e){$('loginMsg').textContent=e.message}};
 $('registerBtn').onclick=async()=>{
   $('registerMsg').textContent='';
@@ -2589,7 +2603,7 @@ $('registerBtn').onclick=async()=>{
   if(!/^[6-9][0-9]{9}$/.test(phone))return $('registerMsg').textContent='Valid 10 digit mobile number required.';
   if(pass.length<6)return $('registerMsg').textContent='Password minimum 6 characters.';
   if(pass!==confirm)return $('registerMsg').textContent='Passwords do not match.';
-  if(code!==captcha)return $('registerMsg').textContent='Verification code incorrect.';
+  if(code!==captcha && (!window.__tpFallbackCaptcha || code!==window.__tpFallbackCaptcha))return $('registerMsg').textContent='Verification code incorrect.';
   const referralCode=(String($('regReferralCode')?.value||window.__referralCode||getReferralCodeFromUrl()||sessionStorage.getItem('tpReferralCode')||'')).trim().toUpperCase();
   let referralOwner=null;
   if(referralCode){
