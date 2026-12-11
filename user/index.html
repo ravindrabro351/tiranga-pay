@@ -746,6 +746,121 @@ body.customer-support-open .app { overflow: hidden !important; }
   .quick-grid { grid-template-columns: 1fr 1fr; }
   .balance-pair { grid-template-columns: 1fr; }
 }
+
+/* === 6 FUNDS ACTIVATION & PAYMENT PAGE ROYAL VIP STYLING === */
+.fund-activate-shell { display: grid; gap: 12px; text-align: left; }
+.fund-activate-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-bottom: 10px; border-bottom: 1.5px solid rgba(212, 163, 42, 0.35);
+}
+.fund-title-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.fund-title-icon {
+  width: 50px; height: 50px; flex: 0 0 50px; border-radius: 16px;
+  display: grid; place-items: center; font-size: 25px;
+  background: linear-gradient(145deg, #FFF3D6, #E6F7E9);
+  border: 1.5px solid #D4A32A; box-shadow: 0 6px 16px rgba(145, 96, 8, 0.14);
+}
+.fund-title-wrap h2 { margin: 0; font-size: 20px; font-weight: 900; color: #7A5200 !important; }
+.fund-title-wrap p { margin: 2px 0 0; font-size: 12px; color: #6A5838 !important; font-weight: 600; }
+.fund-close-btn {
+  width: 36px; height: 36px; flex: 0 0 36px; border-radius: 50%;
+  border: 1.5px solid #D4A32A; background: #FFF6E0; color: #7A5200;
+  font-size: 22px; font-weight: 900; display: grid; place-items: center; line-height: 1;
+}
+.fund-potential {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+  padding: 6px 13px; border-radius: 999px;
+  background: linear-gradient(90deg, #FFF1DC, #E6F7E9);
+  border: 1px solid #D4A32A; color: #095C1C; font-size: 12px; font-weight: 900;
+}
+.fund-volume-card {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 14px; border-radius: 18px;
+  background: linear-gradient(135deg, #FFF7E6 0%, #FFFFFF 55%, #EBF9EE 100%);
+  border: 1.5px solid rgba(212, 163, 42, 0.45);
+  box-shadow: 0 8px 20px rgba(145, 96, 8, 0.08);
+}
+.fund-info-icon {
+  width: 42px; height: 42px; flex: 0 0 42px; border-radius: 13px;
+  display: grid; place-items: center; font-size: 21px;
+  background: #FFF2D6; border: 1px solid #D4A32A;
+}
+.fund-info-copy { flex: 1; min-width: 150px; display: grid; gap: 2px; }
+.fund-info-copy small { font-size: 10px; font-weight: 900; letter-spacing: 0.7px; color: #7A5200; text-transform: uppercase; }
+.fund-info-copy strong { font-size: 18px; font-weight: 900; color: #095C1C; }
+.fund-info-copy span { font-size: 11px; color: #6A5838; }
+.fund-required {
+  padding: 5px 10px; border-radius: 999px; font-size: 10.5px; font-weight: 900;
+  background: #FFF1DF; color: #D96500; border: 1px solid rgba(217, 101, 0, 0.35);
+}
+.fund-detail-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.fund-detail-card {
+  padding: 13px 12px; border-radius: 18px;
+  background: linear-gradient(155deg, #FFFFFF, #FFF9EB);
+  border: 1.5px solid rgba(212, 163, 42, 0.40);
+  display: grid; gap: 3px;
+  box-shadow: 0 6px 16px rgba(145, 96, 8, 0.07);
+}
+.fund-detail-card.payable {
+  background: linear-gradient(145deg, #EBF9EE, #FFFFFF);
+  border-color: #138808;
+}
+.fund-detail-card .detail-icon {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: grid; place-items: center; font-size: 16px; margin-bottom: 3px;
+  background: #FFF4DC; border: 1px solid rgba(212, 163, 42, 0.4);
+}
+.fund-detail-card small { font-size: 11px; font-weight: 800; color: #6A5838; }
+.fund-detail-card strong { font-size: 17px; font-weight: 900; color: #241908; word-break: break-word; }
+.fund-detail-card.payable strong { color: #095C1C; font-size: 19px; }
+.fund-detail-card em { font-style: normal; font-size: 10px; color: #7A5200; font-weight: 700; }
+.fund-payment-mini-notice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px; border-radius: 15px;
+  background: #FFF3DC; border: 1.5px solid #FF9933; color: #7A3800; font-size: 12px;
+}
+.fund-payment-mini-notice b { display: block; font-weight: 900; margin-bottom: 2px; }
+.fund-important {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 14px; border-radius: 18px;
+  background: #FFFDF7; border: 1.5px solid rgba(212, 163, 42, 0.42);
+}
+.fund-important .important-icon {
+  width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 900; font-size: 14px;
+  background: #FFF2D6; color: #7A5200; border: 1px solid #D4A32A;
+}
+.fund-important h3 { margin: 0 0 6px !important; font-size: 14px; font-weight: 900; color: #095C1C !important; }
+.fund-important p { margin: 4px 0 !important; font-size: 11.5px !important; line-height: 1.45; color: #241908 !important; font-weight: 600; }
+.fund-pay-now {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 15px 18px; border: 1.5px solid rgba(212, 163, 42, 0.55); border-radius: 16px;
+  background: linear-gradient(135deg, #189D0C 0%, #0A611E 100%) !important;
+  color: #FFFFFF !important; font-size: 16px; font-weight: 900;
+  box-shadow: 0 10px 24px rgba(19, 136, 8, 0.28);
+}
+.fund-support {
+  width: 100%; display: flex; align-items: center; justify-content: space-between;
+  padding: 13px 16px; border: 1.5px solid #D4A32A; border-radius: 15px;
+  background: linear-gradient(135deg, #FFFDF7, #FFF2D6) !important;
+  color: #7A5200 !important; font-size: 14px; font-weight: 800;
+}
+.fund-secure {
+  text-align: center; font-size: 11.5px; font-weight: 800; color: #095C1C;
+  padding: 6px 8px 2px;
+}
+.amount-fixed-box {
+  padding: 13px; border-radius: 16px;
+  background: linear-gradient(135deg, #FFF3DF, #E6F7E9);
+  border: 1.5px solid #D4A32A;
+}
+.amount-fixed-box small { display: block; font-size: 10px; font-weight: 900; color: #7A5200; letter-spacing: 0.8px; }
+.amount-fixed-box strong { display: block; font-size: 28px; font-weight: 900; color: #095C1C; margin-top: 2px; }
+.payment-timer { font-size: 12px; font-weight: 800; color: #D96500; }
+.modal-close { display: none !important; }
+
   </style>
   <link rel="stylesheet" href="../theme/tiranga-royal-vip.css">
   <script defer src="../theme/tiranga-royal-vip.js"></script>
@@ -1038,7 +1153,7 @@ body.customer-support-open .app { overflow: hidden !important; }
 <script type="module">
 /* RAVAN_PAY_FIX_V2_2026_09_06 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, inMemoryPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getDatabase, ref, get, set, update, push, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 
 const firebaseConfig = {
@@ -1135,9 +1250,8 @@ async function ensureOwnReferralCode(){
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
-// MANUAL_LOGIN_ONLY: no persistent login between page/app restarts.
-await setPersistence(auth, inMemoryPersistence);
-await signOut(auth).catch(()=>{});
+// PERSISTENT_LOGIN_ENABLED: stay logged in across page reloads and app restarts until explicit Logout.
+await setPersistence(auth, browserLocalPersistence).catch(()=>{});
 const db = getDatabase(firebaseApp);
 
 const $ = id => document.getElementById(id);
@@ -1164,7 +1278,7 @@ const PLAN_INFO = {
   outside:{name:'Outside Fund Activate',icon:'🪐'},
   allFunds:{name:'Activate All Funds Together',icon:'🌟'}
 };
-const FUND_DAILY_VOLUME={gaming:'₹10k – ₹100k',stock:'₹100k – ₹500k',mix:'₹500k – ₹1000k',political:'₹800k – ₹1500k',outside:'₹1 Cr – ₹10 Cr'};
+const FUND_DAILY_VOLUME={gaming:'₹10k – ₹100k',stock:'₹100k – ₹500k',mix:'₹500k – ₹1000k',political:'₹800k – ₹1500k',outside:'₹1 Cr – ₹10 Cr',allFunds:'₹2 Cr – ₹15 Cr (All 5 Funds)'};
 const FUND_ACCOUNT_TYPES=['Savings','Current','Merchant','Corporate'];
 
 const DEFAULT_PLAN = { amount:1999, upi:'', qr:'', enabled:true, instructions:'Pay using UPI/QR and submit the correct UTR / Transaction ID.' };
@@ -2480,7 +2594,7 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
   }
   function open(){
     const p=document.getElementById('tp-referral-page'); if(!p)return;
-    p.classList.add('is-open');p.setAttribute('aria-hidden','false');refresh();
+    p.classList.add('is-open');p.setAttribute('aria-hidden','false');try{history.pushState({tpStep:'referral'},'',location.href.split('#')[0]+'#referral');}catch(_){}refresh();
   }
   function close(){
     const p=document.getElementById('tp-referral-page');if(!p)return;
@@ -2501,6 +2615,139 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
   window.tpOpenReferralPage=open;
+})();
+
+
+/* === TIRANGA PAY STEP-BY-STEP BACK STACK MANAGER === */
+(() => {
+  if (window.__tpBackStackInstalled) return;
+  window.__tpBackStackInstalled = true;
+
+  const pageHistory = ['home'];
+  let internalPop = false;
+
+  function pushStep(tag) {
+    try {
+      history.pushState({ tpStep: tag, ts: Date.now() }, '', location.href.split('#')[0] + '#' + tag);
+    } catch (_) {}
+  }
+
+  // Seed initial base state so first Back press never immediately exits the app
+  try {
+    history.replaceState({ tpBase: true }, '', location.href.split('#')[0]);
+    pushStep('home');
+  } catch (_) {}
+
+  // Wrap goPage to record page history stack
+  const origGoPage = window.goPage;
+  if (typeof origGoPage === 'function') {
+    window.goPage = function(page, fromBack = false) {
+      origGoPage(page);
+      if (!fromBack && page && pageHistory[pageHistory.length - 1] !== page) {
+        pageHistory.push(page);
+        pushStep('page-' + page);
+      }
+    };
+  }
+
+  // Wrap modal & modalFullscreen to push a history step when opened
+  const origModal = window.modal;
+  if (typeof origModal === 'function') {
+    window.modal = function(html) {
+      const wasHidden = document.getElementById('modal')?.classList.contains('hidden');
+      origModal(html);
+      if (wasHidden) pushStep('modal');
+    };
+  }
+  const origModalFs = window.modalFullscreen;
+  if (typeof origModalFs === 'function') {
+    window.modalFullscreen = function(html) {
+      const wasHidden = document.getElementById('modal')?.classList.contains('hidden');
+      origModalFs(html);
+      if (wasHidden) pushStep('modal-fs');
+    };
+  }
+
+  // Wrap showAuth so Login / Register sub-views step back to Welcome screen
+  const origShowAuth = window.showAuth;
+  if (typeof origShowAuth === 'function') {
+    window.showAuth = function(which, fromBack = false) {
+      origShowAuth(which);
+      if (!fromBack && which && which !== 'welcome') {
+        pushStep('auth-' + which);
+      }
+    };
+  }
+
+  // Handle Android / Browser Back button step-by-step (topmost layer closes first)
+  window.addEventListener('popstate', () => {
+    if (internalPop) { internalPop = false; return; }
+
+    // 1. Important Notice overlay if open
+    const noticeOverlay = document.querySelector('.important-notice-overlay');
+    if (noticeOverlay) {
+      noticeOverlay.remove();
+      return;
+    }
+
+    // 2. Referral reward popup if open
+    const refPopup = document.getElementById('tpRefRewardPopup');
+    if (refPopup && refPopup.classList.contains('is-open')) {
+      refPopup.classList.remove('is-open');
+      return;
+    }
+
+    // 3. Full-screen Customer Support screen if open
+    const csScreen = document.getElementById('customerSupportScreen');
+    if (csScreen && csScreen.classList.contains('is-open')) {
+      if (typeof closeCustomerSupport === 'function') closeCustomerSupport(true);
+      return;
+    }
+
+    // 4. Full-screen Refer & Earn page if open
+    const refPage = document.getElementById('tp-referral-page');
+    if (refPage && refPage.classList.contains('is-open')) {
+      refPage.classList.remove('is-open');
+      refPage.setAttribute('aria-hidden', 'true');
+      return;
+    }
+
+    // 5. Any active Modal (Fund Activation, Payment UPI, UTR Entry, Withdraw, Commission, etc.)
+    const modalEl = document.getElementById('modal');
+    if (modalEl && !modalEl.classList.contains('hidden')) {
+      if (typeof closeModal === 'function') closeModal();
+      return;
+    }
+
+    // 6. Auth sub-screens (Login / Register -> back to Welcome screen)
+    const authView = document.getElementById('authView');
+    if (authView && !authView.classList.contains('hidden')) {
+      const loginHidden = document.getElementById('loginBox')?.classList.contains('hidden');
+      const regHidden = document.getElementById('registerBox')?.classList.contains('hidden');
+      if (!loginHidden || !regHidden) {
+        if (typeof origShowAuth === 'function') origShowAuth('welcome');
+        return;
+      }
+      return;
+    }
+
+    // 7. Page navigation stack (step back through visited tabs before returning to Home)
+    if (pageHistory.length > 1) {
+      pageHistory.pop();
+      const prevPage = pageHistory[pageHistory.length - 1] || 'home';
+      if (typeof origGoPage === 'function') origGoPage(prevPage);
+      return;
+    }
+
+    // 8. If currently on a non-home tab, switch to Home first instead of closing the app
+    const homeActive = document.getElementById('page-home')?.classList.contains('active');
+    if (!homeActive && typeof origGoPage === 'function') {
+      pageHistory.length = 0;
+      pageHistory.push('home');
+      origGoPage('home');
+      pushStep('home');
+    }
+  });
 })();
 
 </script></body>
