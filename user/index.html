@@ -1311,6 +1311,57 @@ function showAuth(which){
   $({welcome:'welcomeBox',login:'loginBox',register:'registerBox'}[which]||'welcomeBox').classList.remove('hidden');
   if(which==='register') refreshCaptcha();
 }
+
+window.showAuth = function(which){
+  ['welcomeBox','loginBox','registerBox'].forEach(id=>{const el=$(id); if(el) el.classList.add('hidden');});
+  const target=$({welcome:'welcomeBox',login:'loginBox',register:'registerBox'}[which]||'welcomeBox');
+  if(target) target.classList.remove('hidden');
+  if(which==='register' && typeof refreshCaptcha==='function') refreshCaptcha();
+};
+window.goPage = function(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+window.modal = function(html){
+  const mb=$('modalBody'), m=$('modal');
+  if(mb) mb.innerHTML=html;
+  if(m) m.classList.remove('hidden');
+  if(typeof bindModal==='function') bindModal();
+};
+window.modalFullscreen = function(html){
+  window.modal(html);
+  $('modal')?.classList.add('rp-fullscreen');
+};
+
+if (!window.__tpAuthDelegateBound) {
+  window.__tpAuthDelegateBound = true;
+  document.addEventListener('click', (e) => {
+    const authBtn = e.target.closest('[data-auth]');
+    if (authBtn) {
+      e.preventDefault();
+      const targetView = authBtn.getAttribute('data-auth') || 'welcome';
+      if (typeof window.showAuth === 'function') window.showAuth(targetView);
+      return;
+    }
+    const supBtn = e.target.closest('#supportBeforeLogin');
+    if (supBtn) {
+      e.preventDefault();
+      if (typeof supportModal === 'function') {
+        supportModal();
+      } else {
+        const sc = document.getElementById('customerSupportScreen');
+        if (sc) {
+          sc.classList.add('is-open');
+          sc.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('customer-support-open');
+        }
+      }
+      return;
+    }
+  });
+}
+
 function refreshCaptcha(){ captcha=String(Math.floor(100000+Math.random()*900000)); $('captchaCode').textContent=captcha.split('').join(' '); $('captchaInput').value=''; }
 function modal(html){ $('modalBody').innerHTML=html; $('modal').classList.remove('hidden'); bindModal(); }
 function modalFullscreen(html){modal(html);$('modal').classList.add('rp-fullscreen');}
