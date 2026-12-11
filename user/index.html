@@ -2832,5 +2832,54 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
     }
   });
 })();
-</script></body>
+</script>
+<script>
+(function(){
+  function forceShowAuth(which){
+    var map = {welcome:"welcomeBox", login:"loginBox", register:"registerBox"};
+    var targetId = map[which] || "welcomeBox";
+    ["welcomeBox","loginBox","registerBox"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.classList.add("hidden");
+    });
+    var target = document.getElementById(targetId);
+    if(target) target.classList.remove("hidden");
+    if(which === "register"){
+      var codeEl = document.getElementById("captchaCode");
+      var inpEl = document.getElementById("captchaInput");
+      if(codeEl && (!codeEl.textContent || !codeEl.textContent.trim())){
+        var cap = String(Math.floor(100000 + Math.random()*900000));
+        window.__tpFallbackCaptcha = cap;
+        codeEl.textContent = cap.split("").join(" ");
+        if(inpEl) inpEl.value = "";
+      }
+    }
+  }
+  window.showAuth = forceShowAuth;
+  document.addEventListener("click", function(e){
+    var authBtn = e.target.closest("[data-auth]");
+    if(authBtn){
+      e.preventDefault();
+      forceShowAuth(authBtn.getAttribute("data-auth") || "welcome");
+      return;
+    }
+    var supBtn = e.target.closest("#supportBeforeLogin");
+    if(supBtn){
+      e.preventDefault();
+      if(typeof window.supportModal === "function"){
+        window.supportModal();
+      }else{
+        var sc = document.getElementById("customerSupportScreen");
+        if(sc){
+          sc.classList.add("is-open");
+          sc.setAttribute("aria-hidden", "false");
+          document.body.classList.add("customer-support-open");
+        }
+      }
+    }
+  }, true);
+})();
+</script>
+
+</body>
 </html>
