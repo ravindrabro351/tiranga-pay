@@ -3155,91 +3155,75 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
 
 <script>
 (function(){
-  if (window.__tpUnifiedStepBack) return;
-  window.__tpUnifiedStepBack = true;
+  if (window.__tpProfileStepBack) return;
+  window.__tpProfileStepBack = true;
 
-  var navStack = [];
-  var isPopping = false;
+  var stack = [];
+  var popping = false;
 
-  function recordStep(item) {
-    if (isPopping || !item) return;
-    var top = navStack.length > 0 ? navStack[navStack.length - 1] : null;
-    if (top && top.type === item.type && top.key === item.key) return;
-    navStack.push(item);
+  function pushItem(entry) {
+    if (popping || !entry) return;
+    var last = stack.length > 0 ? stack[stack.length - 1] : null;
+    if (last && last.type === entry.type && last.key === entry.key) return;
+    stack.push(entry);
     try {
-      history.pushState({ tpNavIdx: navStack.length, t: Date.now() }, '', location.href);
+      history.pushState({ tpProfIdx: stack.length, ts: Date.now() }, '', location.href);
     } catch (_) {}
   }
 
   try {
-    history.replaceState({ tpNavIdx: 0, t: 0 }, '', location.href);
-    history.pushState({ tpNavIdx: 1, t: 1 }, '', location.href);
+    history.replaceState({ tpProfIdx: 0, ts: 0 }, '', location.href);
+    history.pushState({ tpProfIdx: 1, ts: 1 }, '', location.href);
   } catch (_) {}
 
-  var baseGoPage = window.goPage;
+  var origGoPage = window.goPage;
   window.goPage = function(page){
     try { if (page) sessionStorage.setItem('tpSavedTab', String(page)); } catch (_) {}
-    if (typeof baseGoPage === 'function') {
-      try { baseGoPage.apply(this, arguments); } catch (_) {}
+    if (typeof origGoPage === 'function') {
+      try { origGoPage.apply(this, arguments); } catch (_) {}
     } else {
       document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('active', p.id === 'page-' + page); });
       document.querySelectorAll('.nav-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.page === page); });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     if (page && page !== 'home') {
-      recordStep({ type: 'tab', key: String(page), page: String(page) });
+      pushItem({ type: 'tab', key: String(page), page: String(page) });
     }
   };
 
-  var basePoliciesModal = window.policiesModal;
-  if (typeof basePoliciesModal === 'function') {
+  var origPoliciesModal = window.policiesModal;
+  if (typeof origPoliciesModal === 'function') {
     window.policiesModal = function(){
-      var r = basePoliciesModal.apply(this, arguments);
-      recordStep({ type: 'policiesList', key: 'policiesList' });
-      return r;
+      var res = origPoliciesModal.apply(this, arguments);
+      pushItem({ type: 'policiesList', key: 'policiesList' });
+      return res;
     };
   }
 
-  var baseOpenSinglePolicy = window.openSinglePolicyPage;
-  if (typeof baseOpenSinglePolicy === 'function') {
+  var origOpenSinglePolicy = window.openSinglePolicyPage;
+  if (typeof origOpenSinglePolicy === 'function') {
     window.openSinglePolicyPage = function(title, content){
-      var r = baseOpenSinglePolicy.apply(this, arguments);
-      recordStep({ type: 'policyDetail', key: String(title || ''), title: title, content: content });
-      return r;
+      var res = origOpenSinglePolicy.apply(this, arguments);
+      pushItem({ type: 'policyDetail', key: String(title || ''), title: title, content: content });
+      return res;
     };
   }
 
-  var basePaymentForm = window.paymentFormModal;
-  if (typeof basePaymentForm === 'function') {
-    window.paymentFormModal = function(planKey, rejectedPayment){
-      var r = basePaymentForm.apply(this, arguments);
-      recordStep({ type: 'fundPayment', key: String(planKey || ''), planKey: planKey, rejectedPayment: rejectedPayment });
-      return r;
-    };
-  }
-
-  var baseOpenUtr = window.openUtrEntryPage;
-  if (typeof baseOpenUtr === 'function') {
-    window.openUtrEntryPage = function(planKey){
-      var r = baseOpenUtr.apply(this, arguments);
-      recordStep({ type: 'utrEntry', key: String(planKey || ''), planKey: planKey });
-      return r;
-    };
-  }
-
-  var baseOpenRef = window.tpOpenReferralPage;
-  if (typeof baseOpenRef === 'function') {
+  var origOpenRef = window.tpOpenReferralPage;
+  if (typeof origOpenRef === 'function') {
     window.tpOpenReferralPage = function(){
-      var r = baseOpenRef.apply(this, arguments);
-      recordStep({ type: 'referralPage', key: 'referralPage' });
-      return r;
+      var res = origOpenRef.apply(this, arguments);
+      pushItem({ type: 'referralPage', key: 'referralPage' });
+      return res;
     };
   }
 
   document.addEventListener('click', function(e){
-    var sup = e.target.closest('#supportBeforeLogin, [data-action="support"]');
-    if (sup) {
-      recordStep({ type: 'support', key: 'support' });
+    if (e.target.closest('#openReferralPage')) {
+      pushItem({ type: 'referralPage', key: 'referralPage' });
+    }
+    if (e.target.closest('#supportBeforeLogin, [data-action="support"]')) {
+      pushItem({ type: 'support', key: 'support' });
     }
   }, true);
 
@@ -3247,14 +3231,14 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
     try {
       var saved = sessionStorage.getItem('tpSavedTab');
       if (saved && saved !== 'home' && document.getElementById('page-' + saved) && typeof window.goPage === 'function') {
-        isPopping = true;
+        popping = true;
         window.goPage(saved);
-        isPopping = false;
+        popping = false;
       }
-    } catch (_) { isPopping = false; }
+    } catch (_) { popping = false; }
   }, 450);
 
-  function closeModalCleanly() {
+  function closeModalOnly() {
     if (typeof window.closeModal === 'function') {
       try { window.closeModal(); } catch (_) {}
     }
@@ -3267,8 +3251,8 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
     if (mb) mb.innerHTML = '';
   }
 
-  function handleStepBack() {
-    isPopping = true;
+  function stepBack() {
+    popping = true;
     try {
       var csScreen = document.getElementById('customerSupportScreen');
       if (csScreen && csScreen.classList.contains('is-open')) {
@@ -3278,9 +3262,6 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
         csScreen.classList.remove('is-open');
         csScreen.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('customer-support-open');
-        if (navStack.length > 0 && navStack[navStack.length - 1].type === 'support') {
-          navStack.pop();
-        }
         return;
       }
 
@@ -3288,47 +3269,35 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       if (refPage && refPage.classList.contains('is-open')) {
         refPage.classList.remove('is-open');
         refPage.setAttribute('aria-hidden', 'true');
-        if (navStack.length > 0 && navStack[navStack.length - 1].type === 'referralPage') {
-          navStack.pop();
-        }
         return;
       }
 
-      if (navStack.length > 0) {
-        var popped = navStack.pop();
-        var prev = navStack.length > 0 ? navStack[navStack.length - 1] : null;
+      if (stack.length > 0) {
+        var top = stack.pop();
+        var prev = stack.length > 0 ? stack[stack.length - 1] : null;
 
-        if (popped.type === 'policyDetail' && typeof basePoliciesModal === 'function') {
+        if (top.type === 'policyDetail' && typeof origPoliciesModal === 'function') {
           window.__tpCurrentPolicyTitle = null;
-          basePoliciesModal();
+          origPoliciesModal();
           return;
         }
 
-        if (popped.type === 'utrEntry' && popped.planKey && typeof basePaymentForm === 'function') {
-          basePaymentForm(popped.planKey);
+        if (top.type === 'policiesList') {
+          closeModalOnly();
           return;
         }
 
-        if (popped.type === 'policiesList' || popped.type === 'fundPayment') {
-          if (prev && prev.type === 'policiesList' && typeof basePoliciesModal === 'function') {
-            basePoliciesModal();
-            return;
-          }
-          closeModalCleanly();
-          return;
-        }
-
-        if (popped.type === 'tab') {
-          var targetTab = (prev && prev.type === 'tab') ? prev.page : 'home';
-          try { sessionStorage.setItem('tpSavedTab', targetTab); } catch (_) {}
-          if (typeof baseGoPage === 'function') baseGoPage(targetTab);
+        if (top.type === 'tab') {
+          var nextTab = (prev && prev.type === 'tab') ? prev.page : 'home';
+          try { sessionStorage.setItem('tpSavedTab', nextTab); } catch (_) {}
+          if (typeof origGoPage === 'function') origGoPage(nextTab);
           return;
         }
       }
 
-      var mEl = document.getElementById('modal');
-      if (mEl && !mEl.classList.contains('hidden')) {
-        closeModalCleanly();
+      var modalEl = document.getElementById('modal');
+      if (modalEl && !modalEl.classList.contains('hidden')) {
+        closeModalOnly();
         return;
       }
 
@@ -3342,22 +3311,22 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
         }
       }
 
-      var activePage = document.querySelector('.page.active');
-      var curPage = activePage ? activePage.id.replace(/^page-/, '') : 'home';
+      var active = document.querySelector('.page.active');
+      var curPage = active ? active.id.replace(/^page-/, '') : 'home';
       if (curPage && curPage !== 'home') {
         try { sessionStorage.setItem('tpSavedTab', 'home'); } catch (_) {}
-        if (typeof baseGoPage === 'function') baseGoPage('home');
+        if (typeof origGoPage === 'function') origGoPage('home');
       }
     } catch (_) {}
     finally {
-      isPopping = false;
+      popping = false;
     }
   }
 
   window.addEventListener('popstate', function(){
-    handleStepBack();
+    stepBack();
     try {
-      history.pushState({ tpNavIdx: navStack.length + 1, t: Date.now() }, '', location.href);
+      history.pushState({ tpProfIdx: stack.length + 1, ts: Date.now() }, '', location.href);
     } catch (_) {}
   });
 })();
