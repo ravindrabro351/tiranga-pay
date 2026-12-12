@@ -885,55 +885,48 @@ body.customer-support-open .app { overflow: hidden !important; }
   grid-template-columns: 1fr !important;
   gap: 10px !important;
 }
-#profileActions.profile-actions {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 6px !important;
-}
 .profile-row-btn {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 11px;
-  min-height: 40px;
-  border-radius: 12px;
-  border: 1.2px solid rgba(212, 163, 42, 0.38);
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 17px;
+  border: 1.5px solid rgba(212, 163, 42, 0.40);
   background: linear-gradient(135deg, #FFFFFF 0%, #FFF9EB 100%);
-  box-shadow: 0 4px 10px rgba(145, 96, 8, 0.06), inset 0 1px 0 #FFFFFF;
+  box-shadow: 0 8px 20px rgba(145, 96, 8, 0.08), inset 0 1px 0 #FFFFFF;
   text-align: left;
   color: #241908;
 }
 .profile-row-btn .prow-icon {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 9px;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 13px;
   display: grid;
   place-items: center;
-  font-size: 15px;
+  font-size: 20px;
   background: linear-gradient(145deg, #FFF3D6, #E6F7E9);
-  border: 1px solid rgba(212, 163, 42, 0.42);
+  border: 1px solid rgba(212, 163, 42, 0.45);
 }
 .profile-row-btn .prow-copy {
   flex: 1;
   min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  display: grid;
+  gap: 2px;
 }
 .profile-row-btn .prow-copy b {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 900;
   color: #241908;
 }
 .profile-row-btn .prow-copy small {
-  display: none;
+  font-size: 11px;
+  font-weight: 600;
+  color: #6A5838;
 }
 .profile-row-btn .prow-arrow {
-  font-size: 18px;
-  line-height: 1;
+  font-size: 22px;
   font-weight: 900;
   color: #D96500;
 }
@@ -2494,33 +2487,7 @@ function notificationsModal(){
   const arr=[...Object.entries(state.notifications||{}).map(([id,n])=>({id,...n})),...Object.entries(state.globalNotifications||{}).map(([id,n])=>({id,...n,global:true}))].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   modal(`<h2>Notifications</h2>${arr.map(n=>`<div class="account-entry"><b>${esc(n.title||'Notification')}</b><br><small>${esc(n.message||'')}<br>${dt(n.createdAt)}</small></div>`).join('')||'<div class="notice-box">No notifications.</div>'}`);
 }
-function openSinglePolicyPage(title, content){
-  window.__tpCurrentPolicyTitle = title;
-  const raw = String(content || '').trim();
-  const bodyHtml = raw
-    ? `<div class="card" style="padding:16px;white-space:pre-line;line-height:1.6;font-size:13px">${esc(raw)}</div>`
-    : `<div class="notice-box">Admin panel se is policy ki detail abhi add nahi ki gayi hai.</div>`;
-  modal(`<div class="page-head"><h2>${esc(title)}</h2></div>${bodyHtml}`);
-}
-function policiesModal(){
-  window.__tpCurrentPolicyTitle = null;
-  const items=[
-    ['Privacy Policy','privacyPolicy'],
-    ['Terms & Conditions','terms'],
-    ['Fund Policy','fundPolicy'],
-    ['Withdrawal Policy','withdrawalPolicy'],
-    ['Bonus Policy','bonusPolicy']
-  ];
-  modal(`<div class="page-head"><h2>Terms &amp; Policies</h2></div><div class="plan-grid">${items.map(([label,key],idx)=>`<button type="button" class="profile-row-btn" data-policy-idx="${idx}"><span class="prow-icon">📄</span><div class="prow-copy"><b>${esc(label)}</b><small></small></div><span class="prow-arrow">›</span></button>`).join('')}</div>`);
-  setTimeout(()=>{
-    document.querySelectorAll('[data-policy-idx]').forEach(btn=>{
-      btn.onclick=()=>{
-        const [label,key]=items[Number(btn.dataset.policyIdx)]||items[0];
-        openSinglePolicyPage(label, state.settings?.[key]);
-      };
-    });
-  },0);
-}
+function policiesModal(){ modal(`<h2>Policies & App Content</h2><h3>Privacy Policy</h3><p>${esc(state.settings?.privacyPolicy||'Not added')}</p><h3>Terms & Conditions</h3><p>${esc(state.settings?.terms||'Not added')}</p><h3>Fund Policy</h3><p>${esc(state.settings?.fundPolicy||'Not added')}</p><h3>Withdrawal Policy</h3><p>${esc(state.settings?.withdrawalPolicy||'Not added')}</p><h3>Bonus Policy</h3><p>${esc(state.settings?.bonusPolicy||'Not added')}</p>`); }
 
 function premiumPopup(icon,title,subtitle,body,nextId,nextText){
   modal(`<div style="text-align:center;padding:4px 0 2px"><div style="width:66px;height:66px;border-radius:22px;margin:0 auto 12px;display:grid;place-items:center;font-size:32px;background:linear-gradient(135deg,#fff3df,#e9fff2);box-shadow:0 10px 28px rgba(0,0,0,.08)">${icon}</div><h2 style="margin:0;color:#172033">${title}</h2><p style="margin:6px 0 14px;color:#667085">${subtitle}</p><div style="height:4px;border-radius:99px;background:linear-gradient(90deg,#ff8a00 0 33%,#fff 33% 66%,#079447 66%);border:1px solid #eee;margin-bottom:16px"></div></div>${body}${nextId?`<button class="primary wide" id="${nextId}" style="margin-top:14px">${nextText}</button>`:''}`);
@@ -3151,55 +3118,6 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       }
     }, 350);
   }, true);
-})();
-</script>
-
-
-<script>
-(function(){
-  if (window.__tpStepBackEnhanced) return;
-  window.__tpStepBackEnhanced = true;
-
-  function stepBackOnce() {
-    try {
-      var csPage = document.getElementById('customerSupportPage');
-      if (csPage && csPage.classList.contains('active') && typeof window.closeCustomerSupport === 'function') {
-        window.closeCustomerSupport(true);
-        return true;
-      }
-      var m = document.getElementById('modal');
-      if (m && !m.classList.contains('hidden')) {
-        if (window.__tpCurrentPolicyTitle && typeof window.policiesModal === 'function') {
-          window.__tpCurrentPolicyTitle = null;
-          window.policiesModal();
-          return true;
-        }
-        if (typeof window.closeModal === 'function') {
-          window.closeModal();
-          return true;
-        }
-      }
-      var activePage = document.querySelector('.page.active');
-      var curTab = activePage ? activePage.id.replace(/^page-/, '') : 'home';
-      if (curTab && curTab !== 'home' && typeof window.goPage === 'function') {
-        window.goPage('home');
-        return true;
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  try {
-    history.replaceState({ tpStep: 1 }, '', location.href);
-    history.pushState({ tpStep: 2 }, '', location.href);
-  } catch (_) {}
-
-  window.addEventListener('popstate', function() {
-    stepBackOnce();
-    try {
-      history.pushState({ tpStep: Date.now() }, '', location.href);
-    } catch (_) {}
-  });
 })();
 </script>
 
