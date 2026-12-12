@@ -2470,5 +2470,128 @@ onAuthStateChanged(auth,async user=>{
 
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
-</script></body>
+</script>
+<script>
+(function(){
+  if (window.__tpErrorDiagInstalled) return;
+  window.__tpErrorDiagInstalled = true;
+
+  function explainErrorReason(rawMsg, rawCode) {
+    var m = String(rawMsg || '').toLowerCase();
+    var c = String(rawCode || '').toLowerCase();
+
+    if (c.indexOf('invalid-credential') !== -1 || c.indexOf('wrong-password') !== -1 || m.indexOf('invalid-credential') !== -1 || m.indexOf('wrong password') !== -1) {
+      return 'Kaaran: Email ya Password galat hai, ya yeh account is Firebase project mein bana hi nahi hai.';
+    }
+    if (c.indexOf('user-not-found') !== -1 || m.indexOf('user-not-found') !== -1 || m.indexOf('no user record') !== -1) {
+      return 'Kaaran: Is email se koi account registered nahi mila (shayd purane project mein bana tha). Pehle Register karein ya email check karein.';
+    }
+    if (c.indexOf('email-already-in-use') !== -1 || m.indexOf('email-already-in-use') !== -1) {
+      return 'Kaaran: Yeh email ID pehle se register ho chuki hai. Login screen se login karein ya doosra email use karein.';
+    }
+    if (c.indexOf('operation-not-allowed') !== -1 || m.indexOf('operation-not-allowed') !== -1) {
+      return 'Kaaran: Firebase Console mein Email/Password sign-in method abhi Enable nahi hai.';
+    }
+    if (c.indexOf('too-many-requests') !== -1 || m.indexOf('too-many-requests') !== -1) {
+      return 'Kaaran: Baar-baar galat koshish ki wajah se temporary block laga hai. Thodi der baad try karein.';
+    }
+    if (c.indexOf('network-request-failed') !== -1 || m.indexOf('network') !== -1 || m.indexOf('failed to fetch') !== -1) {
+      return 'Kaaran: Internet connection ya Firebase server tak request pahunchne mein dikkat aa rahi hai.';
+    }
+    if (m.indexOf('permission_denied') !== -1 || m.indexOf('permission denied') !== -1 || c.indexOf('permission-denied') !== -1) {
+      return 'Kaaran: Firebase Database/Firestore rules ne is action ko block kiya hai (permission_denied).';
+    }
+    if (m.indexOf('syntaxerror') !== -1 || m.indexOf('referenceerror') !== -1 || m.indexOf('typeerror') !== -1) {
+      return 'Kaaran: JavaScript code mein runtime/syntax error aaya hai jisse function execution ruk gaya.';
+    }
+    return 'Kaaran: App ya Firebase service se unexpected response aaya hai. Neeche diya gaya exact error detail dekhein.';
+  }
+
+  function ensureDiagBox() {
+    var box = document.getElementById('tpGlobalErrorDiag');
+    if (box) return box;
+    box = document.createElement('div');
+    box.id = 'tpGlobalErrorDiag';
+    box.style.cssText = [
+      'position:fixed',
+      'left:12px',
+      'right:12px',
+      'bottom:90px',
+      'z-index:2147483647',
+      'max-width:616px',
+      'margin:0 auto',
+      'padding:14px 15px',
+      'border-radius:18px',
+      'background:linear-gradient(145deg,#FFF6F5,#FFFFFF)',
+      'border:2px solid #D92D20',
+      'box-shadow:0 16px 40px rgba(157,31,24,0.25)',
+      'color:#241908',
+      'font-size:12.5px',
+      'line-height:1.45',
+      'display:none'
+    ].join(';');
+    document.body.appendChild(box);
+    return box;
+  }
+
+  window.tpShowErrorReason = function(title, errOrMsg) {
+    try {
+      var code = (errOrMsg && errOrMsg.code) ? String(errOrMsg.code) : '';
+      var detail = (errOrMsg && errOrMsg.message) ? String(errOrMsg.message) : String(errOrMsg || 'Unknown error');
+      var reason = explainErrorReason(detail, code);
+      var box = ensureDiagBox();
+      var safeTitle = String(title || 'Error Detected').replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+      var safeReason = reason.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+      var safeDetail = (code ? ('[' + code + '] ') : '') + detail;
+      safeDetail = safeDetail.replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+
+      box.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">' +
+          '<b style="color:#B42318;font-size:13.5px">⚠️ ' + safeTitle + '</b>' +
+          '<button type="button" id="tpCloseErrorDiag" style="border:1px solid #D92D20;background:#FEECEB;color:#B42318;border-radius:8px;padding:3px 9px;font-weight:800;font-size:11px;cursor:pointer">Band Karein</button>' +
+        '</div>' +
+        '<div style="font-weight:800;color:#7A3800;margin-bottom:6px">' + safeReason + '</div>' +
+        '<div style="background:#FFF8E6;border:1px solid #E5C17A;border-radius:10px;padding:8px 10px;font-family:monospace;font-size:11px;color:#241908;word-break:break-all">' + safeDetail + '</div>';
+      box.style.display = 'block';
+
+      var closeBtn = document.getElementById('tpCloseErrorDiag');
+      if (closeBtn) closeBtn.onclick = function(){ box.style.display = 'none'; };
+
+      // Also mirror into loginMsg or registerMsg if visible
+      var loginBox = document.getElementById('loginBox');
+      var regBox = document.getElementById('registerBox');
+      if (loginBox && !loginBox.classList.contains('hidden')) {
+        var lm = document.getElementById('loginMsg');
+        if (lm) lm.innerHTML = '<b>' + safeReason + '</b><br><small>' + safeDetail + '</small>';
+      } else if (regBox && !regBox.classList.contains('hidden')) {
+        var rm = document.getElementById('registerMsg');
+        if (rm) rm.innerHTML = '<b>' + safeReason + '</b><br><small>' + safeDetail + '</small>';
+      }
+    } catch (_) {}
+  };
+
+  window.addEventListener('error', function(e) {
+    window.tpShowErrorReason('App Script / Runtime Error', e && (e.error || e.message || 'Unknown error'));
+  });
+
+  window.addEventListener('unhandledrejection', function(e) {
+    window.tpShowErrorReason('Async / Firebase Error', e && (e.reason || 'Unhandled promise rejection'));
+  });
+
+  // Also hook login button click so if login takes too long or fails silently, user gets clear feedback
+  document.addEventListener('click', function(e) {
+    var lb = e.target.closest('#loginBtn');
+    if (!lb) return;
+    setTimeout(function() {
+      var lm = document.getElementById('loginMsg');
+      if (lm && lm.textContent && lm.textContent.trim() && !lm.dataset.diagShown) {
+        lm.dataset.diagShown = '1';
+        window.tpShowErrorReason('Login Problem', lm.textContent.trim());
+      }
+    }, 350);
+  }, true);
+})();
+</script>
+
+</body>
 </html>
