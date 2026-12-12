@@ -861,6 +861,69 @@ body.customer-support-open .app { overflow: hidden !important; }
 .payment-timer { font-size: 12px; font-weight: 800; color: #D96500; }
 .modal-close { display: none !important; }
 
+  
+/* Profile Line-Wise Rows (4 Clean Options — No Grid Boxes) */
+#profileActions.profile-actions {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+.profile-row-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 17px;
+  border: 1.5px solid rgba(212, 163, 42, 0.40);
+  background: linear-gradient(135deg, #FFFFFF 0%, #FFF9EB 100%);
+  box-shadow: 0 8px 20px rgba(145, 96, 8, 0.08), inset 0 1px 0 #FFFFFF;
+  text-align: left;
+  color: #241908;
+}
+.profile-row-btn .prow-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  background: linear-gradient(145deg, #FFF3D6, #E6F7E9);
+  border: 1px solid rgba(212, 163, 42, 0.45);
+}
+.profile-row-btn .prow-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.profile-row-btn .prow-copy b {
+  font-size: 14px;
+  font-weight: 900;
+  color: #241908;
+}
+.profile-row-btn .prow-copy small {
+  font-size: 11px;
+  font-weight: 600;
+  color: #6A5838;
+}
+.profile-row-btn .prow-arrow {
+  font-size: 22px;
+  font-weight: 900;
+  color: #D96500;
+}
+.profile-row-btn.is-logout {
+  border-color: rgba(198, 40, 40, 0.35);
+  background: linear-gradient(135deg, #FFFFFF 0%, #FFF3F2 100%);
+}
+.profile-row-btn.is-logout .prow-copy b {
+  color: #B42318;
+}
+.profile-row-btn.is-logout .prow-arrow {
+  color: #C62828;
+}
+
   </style>
   <link rel="stylesheet" href="../theme/tiranga-royal-vip.css">
   <script defer src="../theme/tiranga-royal-vip.js"></script>
@@ -1726,10 +1789,12 @@ function renderProfile(){
   $('profileBalance').textContent=money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())); $('profileCommission').textContent=money(liveCommission()); $('profileTransactions').textContent=txArray().length.toLocaleString('en-IN'); $('profileBonus').textContent=u.bonusClaimed?'₹0':money(bonus);
   $('lastLogin').textContent=dt(u.lastLoginAt); $('lastDevice').textContent=u.lastDevice||currentDevice();
   const actions=[
-    ['bank','🏦','My Bank Details'],['funds','💳','Fund Accounts'],['password','🔐','Change Password'],['verification','🛡️','KYC & Verification'],
-    ['personal','👤','Personal Info'],['notifications','🔔','Notifications'],['support','👩🏻‍💻','Support'],['logout','🚪','Logout']
+    ['password','🔐','Change Password','Update your account password'],
+    ['support','🎧','Customer Support','Official help & Telegram support'],
+    ['terms','📜','Terms & Conditions','App terms, privacy & rules'],
+    ['logout','🚪','Logout','Sign out of your account']
   ];
-  $('profileActions').innerHTML=actions.map(([k,i,n])=>`<button class="profile-action" data-profile-action="${k}"><span>${i}</span><small>${esc(n)}</small></button>`).join('');
+  $('profileActions').innerHTML=actions.map(([k,i,n,sub])=>`<button type="button" class="profile-row-btn ${k==='logout'?'is-logout':''}" data-profile-action="${k}"><span class="prow-icon">${i}</span><div class="prow-copy"><b>${esc(n)}</b><small>${esc(sub)}</small></div><span class="prow-arrow">›</span></button>`).join('');
   document.querySelectorAll('[data-profile-action]').forEach(b=>b.onclick=()=>profileAction(b.dataset.profileAction));
   const hasAccount=Object.values(state.fundAccounts||{}).some(x=>Object.keys(x||{}).length>0);
   const pct=hasAccount?100:unlocked?75:25; $('progressPercent').textContent=pct+'%'; $('progressBar').style.width=pct+'%'; $('progressText').textContent=`Your account is ${pct}% complete`;
@@ -2358,11 +2423,7 @@ function profileAction(k){
   if(k==='logout')return signOut(auth);
   if(k==='support')return supportModal();
   if(k==='password')return sendPasswordResetEmail(auth,me.email).then(()=>toast('Password reset email sent.')).catch(e=>toast(e.message));
-  if(k==='notifications')return notificationsModal();
-  if(k==='verification')return openActivation();
-  if(k==='funds')return fundAccountsSummary();
-  if(k==='bank')return fundAccountsSummary();
-  if(k==='personal')return personalInfoModal();
+  if(k==='terms')return policiesModal();
 }
 function personalInfoModal(){ modal(`<h2>Personal Information</h2><div class="account-entry"><b>Username</b><br><small>${esc(state.user?.username||'')}</small></div><div class="account-entry"><b>Email</b><br><small>${esc(me.email||'')}</small></div><div class="account-entry"><b>Mobile</b><br><small>${esc(state.user?.phone||'')}</small></div><div class="account-entry"><b>User ID</b><br><small>${esc(state.user?.userCode||'')}</small></div><button class="soft wide" id="policiesBtn">Privacy / Terms / Policies</button>`); }
 function fundAccountsSummary(){ const html=[...FUND_KEYS,'performance'].map(k=>`<div class="account-entry"><b>${FUND_INFO[k].icon} ${FUND_INFO[k].name}</b><br><small>${accountArray(k).length}/10 accounts • ${k==='performance'?commonUnlocked():isFundActive(k)?'Active':'Locked'}</small></div>`).join('');modal(`<h2>Fund Bank Accounts</h2>${html}`); }
