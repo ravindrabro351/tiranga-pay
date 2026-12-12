@@ -1220,7 +1220,6 @@ async function refreshReferralLive(){
   }catch(e){console.error('Referral live refresh failed:',e);}
 }
 
-async 
 function displayUserCode(raw){
   const s=String(raw||'').trim().toUpperCase();
   if(!s) return '—';
@@ -2946,7 +2945,7 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       return 'Kaaran: Firebase Database/Firestore rules ne is action ko block kiya hai (permission_denied).';
     }
     if (m.indexOf('syntaxerror') !== -1 || m.indexOf('referenceerror') !== -1 || m.indexOf('typeerror') !== -1) {
-      return 'Kaaran: JavaScript code mein runtime/syntax error aaya hai jisse function execution ruk gaya.';
+      return 'Kaaran: JavaScript code mein stray/undeclared keyword ya syntax error aaya hai jisse function execution ruk gaya.';
     }
     return 'Kaaran: App ya Firebase service se unexpected response aaya hai. Neeche diya gaya exact error detail dekhein.';
   }

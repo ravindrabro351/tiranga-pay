@@ -2502,7 +2502,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.se
       return 'Kaaran: Firebase Database/Firestore rules ne is action ko block kiya hai (permission_denied).';
     }
     if (m.indexOf('syntaxerror') !== -1 || m.indexOf('referenceerror') !== -1 || m.indexOf('typeerror') !== -1) {
-      return 'Kaaran: JavaScript code mein runtime/syntax error aaya hai jisse function execution ruk gaya.';
+      return 'Kaaran: JavaScript code mein stray/undeclared keyword ya syntax error aaya hai jisse function execution ruk gaya.';
     }
     return 'Kaaran: App ya Firebase service se unexpected response aaya hai. Neeche diya gaya exact error detail dekhein.';
   }
