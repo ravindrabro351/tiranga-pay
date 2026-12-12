@@ -1666,9 +1666,9 @@ function renderHome(){
     ['bonus','Bonus Claim','🎁',u.bonusClaimed?'Claimed':money(state.settings?.bonusAmount||0)]
   ];
   $('quickGrid').innerHTML=cards.map(([k,n,i,sub])=>{
-    const allowed = k==='funds_hub' ? (activeFundCount>0 || unlocked) : unlocked;
-    const effective = allowed && !isBlocked();
-    return `<button class="quick-card ${effective?'active':''}" data-feature="${k}"><span class="lock-state">${effective?'✓ Active':'🔒 Locked'}</span><span class="qicon">${i}</span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`;
+    const effective = !isBlocked();
+    const badgeText = k==='funds_hub' ? (activeFundCount>0 ? `✓ ${activeFundCount}/5 Active` : '✓ Open') : (k==='withdrawal' ? '✓ Unlocked' : '✓ Ready');
+    return `<button class="quick-card active" data-feature="${k}"><span class="lock-state">${badgeText}</span><span class="qicon">${i}</span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`;
   }).join('');
   document.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>openFeature(b.dataset.feature));
 }
@@ -1746,7 +1746,7 @@ function openFeature(k){
   if(k==='funds_hub'){ if(isBlocked()) return supportBlocked(); return openActivation(); }
   if(k==='history') return commonGate(()=>goPage('transactions'));
   if(k==='commission') return commonGate(()=>commissionModal());
-  if(k==='withdrawal') return commonGate(()=>withdrawalModal());
+  if(k==='withdrawal'){ if(isBlocked()) return supportBlocked(); return withdrawalModal(); }
   if(k==='bonus') return commonGate(()=>bonusModal());
   if(k==='performance') return commonGate(()=>openFund('performance'));
   if(FUND_KEYS.includes(k)){
@@ -2225,8 +2225,10 @@ function cryptoBalanceHtml(available){
 }
 function withdrawalModal(){
   const arr=withdrawalArray(), available=withdrawableBalance(), total=Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld());
+  const anyFundActive = FUND_KEYS.some(isFundActive) || state.user?.fundActivations?.allFunds?.active === true;
+  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Admin panel se configurable).${!anyFundActive ? '<br><span style="color:#B42318;font-weight:900">⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span>' : ''}</div>`;
   loadCryptoQuote().then(()=>{const el=$('cryptoBalancePair');if(el)el.innerHTML=cryptoBalanceHtml(available);});
-  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div><div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${money(total)}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
+  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${money(total)}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
 }
 function withdrawStatusHtml(w){
   const status=String(w.status||'pending').toLowerCase(), cls=status==='success'||status==='paid'?'success':status==='rejected'?'rejected':status==='processing'?'processing':'pending';
@@ -2620,11 +2622,17 @@ $('registerBtn').onclick=async()=>{
       if(!existingCode.exists()){ userCode=candidate; break; }
     }
     if(!userCode) throw new Error('Unable to generate a unique Tiranga ID. Please try again.');
-    const userData={uid:cred.user.uid,userCode,username,phone,email,registeredAt:now(),accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:0,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
+    const rawRegBonus = state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 100;
+    const regBonus = Math.max(0, Number(rawRegBonus));
+    const stampNow = now();
+    const userData={uid:cred.user.uid,userCode,username,phone,email,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
     await set(ref(db,`users/${cred.user.uid}`),userData);
+    if(regBonus>0){
+      await set(ref(db,`transactions/${cred.user.uid}/register-bonus`),{transactionId:'REGBONUS-'+String(stampNow).slice(-8),title:'Register Bonus',type:'bonus',amount:regBonus,status:'completed',source:'registration_bonus',createdAt:stampNow}).catch(()=>{});
+    }
     if(referralOwner) await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode);
     const ar=push(ref(db,`activityLogs/${cred.user.uid}`));
-    await set(ar,{id:ar.key,type:'account',title:'Registration Completed',message:'Welcome to Tiranga Pay.',createdAt:now()});
+    await set(ar,{id:ar.key,type:'account',title:'Registration Completed',message:regBonus>0?`Welcome to Tiranga Pay! Register bonus ${money(regBonus)} credited.`:'Welcome to Tiranga Pay.',createdAt:stampNow});
     toast('Registration successful.');
     const apkUrl=state.settings?.githubApkUrl||state.settings?.apkDownloadUrl||'./app.apk';
     const msg=$('registerMsg');
