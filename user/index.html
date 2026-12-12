@@ -2676,7 +2676,7 @@ onAuthStateChanged(auth,async user=>{
   
   clearUserListeners(); me=user||null; if(me) setTimeout(()=>refreshReferralRewardState(),500);
   clearTimeout(autoLogoutTimer); autoLogoutTimer=null;
-  if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();$('authView').classList.remove('hidden');$('appView').classList.add('hidden');showAuth('welcome');return;}
+  if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();showLoading(false);$('authView').classList.remove('hidden');$('appView').classList.add('hidden');showAuth('welcome');return;}
   noticeDismissed=false;
   $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); showLoading(true);
   try{
