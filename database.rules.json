@@ -99,7 +99,10 @@
         "balance": {
           ".write": "auth != null && auth.uid == $uid && root.child('users').child($uid).child('bonusClaimed').val() == false && newData.val() == data.val() + root.child('settings').child('bonusAmount').val() && (root.child('users').child($uid).child('fundActivations').child('political').child('active').val() == true || root.child('users').child($uid).child('fundActivations').child('outside').child('active').val() == true)"
         }
-      }
+      },
+      ".indexOn": [
+        "userCode"
+      ]
     },
     "referralCodes": {
       ".read": true,
