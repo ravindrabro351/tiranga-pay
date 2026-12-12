@@ -2494,25 +2494,29 @@ function notificationsModal(){
   const arr=[...Object.entries(state.notifications||{}).map(([id,n])=>({id,...n})),...Object.entries(state.globalNotifications||{}).map(([id,n])=>({id,...n,global:true}))].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   modal(`<h2>Notifications</h2>${arr.map(n=>`<div class="account-entry"><b>${esc(n.title||'Notification')}</b><br><small>${esc(n.message||'')}<br>${dt(n.createdAt)}</small></div>`).join('')||'<div class="notice-box">No notifications.</div>'}`);
 }
-function openSinglePolicyPage(title, content, fallbackText){
-  const bodyText = String(content || '').trim() || fallbackText;
-  modal(`<div class="page-head"><h2>${esc(title)}</h2><p>Tiranga Pay Royal VIP Official Policy</p></div><div class="card" style="padding:16px;white-space:pre-line;line-height:1.6;font-size:13px">${esc(bodyText)}</div><div class="modal-actions"><button type="button" class="secondary" id="backToPoliciesList">← All Policies</button><button type="button" class="primary" onclick="closeModal()">Done</button></div>`);
-  setTimeout(()=>{ const b=$('backToPoliciesList'); if(b) b.onclick=policiesModal; },0);
+function openSinglePolicyPage(title, content){
+  window.__tpCurrentPolicyTitle = title;
+  const raw = String(content || '').trim();
+  const bodyHtml = raw
+    ? `<div class="card" style="padding:16px;white-space:pre-line;line-height:1.6;font-size:13px">${esc(raw)}</div>`
+    : `<div class="notice-box">Admin panel se is policy ki detail abhi add nahi ki gayi hai.</div>`;
+  modal(`<div class="page-head"><h2>${esc(title)}</h2></div>${bodyHtml}`);
 }
 function policiesModal(){
+  window.__tpCurrentPolicyTitle = null;
   const items=[
-    ['Privacy Policy','privacyPolicy','Your account details, phone, email, and payment submissions are handled securely for Tiranga Pay services.'],
-    ['Terms & Conditions','terms','By using Tiranga Pay, users agree to abide by platform rules, fund activation terms, and authentic transaction submission.'],
-    ['Fund Policy','fundPolicy','Select and activate fund(s) carefully. Submitted payments and UTRs are verified before unlocking fund features.'],
-    ['Withdrawal Policy','withdrawalPolicy','Activate at least one fund first and follow withdrawal balance and VIP processing / tax rules.'],
-    ['Bonus Policy','bonusPolicy','Registration and claim bonuses are credited as configured in settings and subject to eligibility rules.']
+    ['Privacy Policy','privacyPolicy'],
+    ['Terms & Conditions','terms'],
+    ['Fund Policy','fundPolicy'],
+    ['Withdrawal Policy','withdrawalPolicy'],
+    ['Bonus Policy','bonusPolicy']
   ];
-  modal(`<div class="page-head"><h2>Terms &amp; Policies</h2><p>Tap any policy to open its full page</p></div><div class="plan-grid">${items.map(([label,key,fb],idx)=>`<button type="button" class="profile-row-btn" data-policy-idx="${idx}"><span class="prow-icon">📄</span><div class="prow-copy"><b>${esc(label)}</b><small></small></div><span class="prow-arrow">›</span></button>`).join('')}</div>`);
+  modal(`<div class="page-head"><h2>Terms &amp; Policies</h2></div><div class="plan-grid">${items.map(([label,key],idx)=>`<button type="button" class="profile-row-btn" data-policy-idx="${idx}"><span class="prow-icon">📄</span><div class="prow-copy"><b>${esc(label)}</b><small></small></div><span class="prow-arrow">›</span></button>`).join('')}</div>`);
   setTimeout(()=>{
     document.querySelectorAll('[data-policy-idx]').forEach(btn=>{
       btn.onclick=()=>{
-        const [label,key,fb]=items[Number(btn.dataset.policyIdx)]||items[0];
-        openSinglePolicyPage(label, state.settings?.[key], fb);
+        const [label,key]=items[Number(btn.dataset.policyIdx)]||items[0];
+        openSinglePolicyPage(label, state.settings?.[key]);
       };
     });
   },0);
@@ -3147,6 +3151,55 @@ setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
       }
     }, 350);
   }, true);
+})();
+</script>
+
+
+<script>
+(function(){
+  if (window.__tpStepBackEnhanced) return;
+  window.__tpStepBackEnhanced = true;
+
+  function stepBackOnce() {
+    try {
+      var csPage = document.getElementById('customerSupportPage');
+      if (csPage && csPage.classList.contains('active') && typeof window.closeCustomerSupport === 'function') {
+        window.closeCustomerSupport(true);
+        return true;
+      }
+      var m = document.getElementById('modal');
+      if (m && !m.classList.contains('hidden')) {
+        if (window.__tpCurrentPolicyTitle && typeof window.policiesModal === 'function') {
+          window.__tpCurrentPolicyTitle = null;
+          window.policiesModal();
+          return true;
+        }
+        if (typeof window.closeModal === 'function') {
+          window.closeModal();
+          return true;
+        }
+      }
+      var activePage = document.querySelector('.page.active');
+      var curTab = activePage ? activePage.id.replace(/^page-/, '') : 'home';
+      if (curTab && curTab !== 'home' && typeof window.goPage === 'function') {
+        window.goPage('home');
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  try {
+    history.replaceState({ tpStep: 1 }, '', location.href);
+    history.pushState({ tpStep: 2 }, '', location.href);
+  } catch (_) {}
+
+  window.addEventListener('popstate', function() {
+    stepBackOnce();
+    try {
+      history.pushState({ tpStep: Date.now() }, '', location.href);
+    } catch (_) {}
+  });
 })();
 </script>
 
