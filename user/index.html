@@ -1087,7 +1087,11 @@ html body #modal:has(.v12-ledger) #modalBody{background:transparent!important;}
 .v21-hero{padding:12px 8px 4px!important;background:radial-gradient(ellipse at 50% 25%,#ffe9a9aa,transparent 72%);flex:0 0 auto!important}.v21-hero h2{color:#780e12!important;font-size:clamp(22px,5.8vw,32px)!important}.v21-hero p{margin:8px auto!important}.v21-card{padding:clamp(12px,3vw,20px)!important;flex:0 0 auto!important}.v21-doc{color:#b87a10!important;width:76px!important;height:76px!important;animation:v21-in .45s ease-out both}.v21-result{position:relative;width:112px!important;height:112px!important;border:5px solid #dca72c!important;background:radial-gradient(circle at 35% 25%,#77e944,#087a21 75%)!important;color:white!important;box-shadow:0 0 0 6px #ffdf8166,0 10px 25px #b88a3433!important;animation:v21-in .5s ease-out both}.v21-result.failed{background:radial-gradient(circle at 35% 25%,#ff7770,#b41414 75%)!important;animation:v21-in .35s ease-out both,v21-shake .4s .35s both}.v21-result.pending{background:#fff4d2!important;color:#a66a00!important;animation:v21-in .4s both}.v21-mark{stroke-dasharray:120;stroke-dashoffset:120;animation:v21-draw .65s .2s ease forwards}.v21-result:not(.failed):not(.pending)::after{content:'';position:absolute;inset:-17px;border:2px solid #e9b52b;border-radius:50%;animation:v21-ring .9s .25s ease-out both;pointer-events:none}.v21-card .rp-utr-submit{background:linear-gradient(105deg,#ffb600,#ff8500 35%,#07832b 85%)!important}.v21-card #closePaymentResult{background:linear-gradient(100deg,#eef9e9,#fff8df)!important;color:#075d29!important}.v21-card .status-detail{gap:8px!important}.v21-card .status-detail>div{min-width:0;overflow-wrap:anywhere}.v21-card input{font-size:16px!important}@keyframes v21-in{from{opacity:0;transform:scale(.65)}to{opacity:1;transform:scale(1)}}@keyframes v21-draw{to{stroke-dashoffset:0}}@keyframes v21-ring{from{transform:scale(.75);opacity:1}to{transform:scale(1.35);opacity:0}}@keyframes v21-shake{0%,100%{transform:translateX(0)}25%,75%{transform:translateX(-5px)}50%{transform:translateX(5px)}}@media(prefers-reduced-motion:reduce){.v21-hero *,.v21-result::after{animation:none!important;stroke-dashoffset:0!important}}
 </style>
 <style id="v22-support">html body #customerSupportScreen.is-open{z-index:2147483500!important;touch-action:auto!important}html body #modal .plan-card button[data-plan]{background:transparent!important;color:#a87516!important;border:0!important;box-shadow:none!important;width:44px!important;height:44px!important;display:grid!important;place-items:center!important;flex-shrink:0}html body #modal .v22-result-support{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin-top:10px;border:1px solid #d6b66b;border-radius:16px;background:#fff9e9;color:#17663a;font-weight:700;font-size:15px} </style>
-<style id="v24-registration-photo">.reg-photo-box{display:flex;align-items:center;gap:10px;min-width:0;margin:4px 0}.reg-photo-box input{min-width:0;flex:1;width:0;font-size:12px!important}#regPhotoPreview{width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:1px solid #d4ae55;background:#fff8df center/cover no-repeat;display:grid;place-items:center;color:#a77515}#regPhotoPreview.has-photo svg{visibility:hidden}#regPhotoNote{display:block;font-size:11px;margin-bottom:8px}</style></head>
+<style id="v24-registration-photo">.reg-photo-box{display:flex;align-items:center;gap:10px;min-width:0;margin:4px 0}.reg-photo-box input{min-width:0;flex:1;width:0;font-size:12px!important}#regPhotoPreview{width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:1px solid #d4ae55;background:#fff8df center/cover no-repeat;display:grid;place-items:center;color:#a77515}#regPhotoPreview.has-photo svg{visibility:hidden}#regPhotoNote{display:block;font-size:11px;margin-bottom:8px}</style><style id="v25-history-fix">
+html body #transactionList,html body #activityList{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:0!important;overflow-y:auto!important}
+html body #transactionList > .list-card,html body #activityList > .list-card{flex:0 0 auto!important;height:auto!important;max-height:none!important;min-height:min-content!important;overflow:visible!important}
+</style>
+</head>
 <body>
 
 <!-- ===== TIRANGA PAY FULL-SCREEN CUSTOMER SUPPORT PAGE ===== -->
@@ -1936,7 +1940,17 @@ function liveLedgerBalance(){
   balance=balance-futureCombinedCredits-visibleCombinedDebits+commission;
   return Math.max(0,Number(balance.toFixed(2)));
 }
-function activityArray(){ return Object.entries(state.activities||{}).map(([id,a])=>({id,...a})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
+function activityArray(){
+  const rows=Object.entries(state.activities||{}).map(([id,a])=>({id,...a}));
+  for(const key of [...FUND_KEYS,'allFunds']){
+    const fund=state.user?.fundActivations?.[key];
+    if(fund?.active!==true)continue;
+    const name=PLAN_INFO[key]?.name||key;
+    if(rows.some(a=>a.type==='activation' && a.fundKey===key))continue;
+    rows.push({id:'active-'+key,type:'activation',title:'Fund Activated',message:name+' • Active',createdAt:Number(fund.activatedAt)||0});
+  }
+  return rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
 let activationPopupBusy=false;
 let fundPaymentNoticeBusy=false;
 function pendingActivationNotices(){
@@ -2030,12 +2044,7 @@ function totalWithdrawnOrHeld(){return withdrawalArray().filter(w=>['pending','p
 function withdrawableBalance(){
   const held=totalWithdrawnOrHeld();
   const raw=Number(state.user?.withdrawableBalance);
-  const commission=Number(liveCommission()||0);
-  const bonus=state.user?.bonusClaimed?Number(state.settings?.bonusAmount||0):0;
-  const earned=Number.isFinite(raw)&&raw>=0
-    ? Math.max(raw, commission+bonus)
-    : commission+bonus;
-  return Math.max(0,earned-held);
+  return Math.max(0,(Number.isFinite(raw)&&raw>=0?raw:0)-held);
 }
 function accountArray(fund){ return Object.entries(state.fundAccounts?.[fund]||{}).map(([id,a])=>({id,...a})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)); }
 function commissionRunActive(){ return !!(state.user?.commissionRunStartedAt && Number(state.user.commissionRunStartedAt)>0 && liveCommission()>0); }
@@ -2778,6 +2787,7 @@ function withdrawalPermissionError(e,type,amountInr){
 
 async function requestWithdrawal(type){
   if(!withdrawalEligible())throw Error('Withdrawal locked. Pehle kam se kam ek Fund activate karein.');
+  if(state.user?.accountStatus!=='running')throw Error('Account status running nahi hai. Company se account status verify karwayein.');
   if(type==='crypto'){
     const asset=$('wdCryptoAsset')?.value||'usdt', amount=Number($('wdAmount')?.value||0), selectedNetwork=($('wdCryptoNetwork')?.value||'').trim(), network=(selectedNetwork==='OTHER'?($('wdCryptoOther')?.value||'').trim():selectedNetwork), wallet=($('wdWallet')?.value||'').trim(), available=withdrawableBalance();
     if(!Number.isFinite(amount)||amount<=0)throw Error('Valid crypto amount enter karein.');
