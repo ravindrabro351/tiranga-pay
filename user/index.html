@@ -1944,7 +1944,7 @@ function activityArray(){
   const rows=Object.entries(state.activities||{}).map(([id,a])=>({id,...a}));
   for(const [id,t] of Object.entries(state.transactions||{})){
     const type=String(t.type||'').toLowerCase();
-    if(!['bonus','commission'].includes(type))continue;
+    if(type!=='bonus')continue;
     if(String(t.status||'').toLowerCase()!=='completed')continue;
     if(t.availableAt && Number(t.availableAt)>now())continue;
     rows.push({
@@ -2115,7 +2115,11 @@ function renderGlobalSettings(){
   const w=$('globalPaymentWarning');
   if(w){w.textContent=warning;w.classList.toggle('hidden',!warning);}
 }
-function render(){renderReferral();
+let balanceReady = new Set();
+
+function render(){
+  if(!me || balanceReady.size < 3)return;
+  renderReferral();
   if(!me) return;
   renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
@@ -2175,10 +2179,10 @@ let activityFilter="all";
 function renderActivity(){
   const hiddenAdminTxTitles=new Set(['Credit Transactions Added','Debit Transactions Added','Commission Transactions Added','Combined Transactions Added']);
   const category=a=>{const t=(String(a.type||'')+' '+String(a.title||'')).toLowerCase();return t.includes('bonus')?'bonus':t.includes('withdraw')?'withdrawal':t.includes('commission')?'commission':t.includes('activat')?'activation':t.includes('regist')?'registration':'update';};
-  const filters=['all','registration','activation','bonus','commission','withdrawal'];
+  const filters=['all','registration','activation','bonus','withdrawal'];
   $('activityFilters').innerHTML=filters.map(f=>`<button data-af="${f}" class="${activityFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
   $('activityFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>{activityFilter=b.dataset.af;renderActivity()});
-  const arr=activityArray().filter(a=>a.type!=='transaction'&&!hiddenAdminTxTitles.has(a.title)&&(activityFilter==='all'||category(a)===activityFilter));
+  const arr=activityArray().filter(a=>category(a)!=='commission'&&a.type!=='transaction'&&!hiddenAdminTxTitles.has(a.title)&&(activityFilter==='all'||category(a)===activityFilter));
   const activityMarkup=arr.length?arr.map(a=>`<article class="list-card activity-entry"><div class="activity-icon">${ledgerIcon(category(a))}</div><div class="activity-copy"><div class="topline"><h4>${esc(a.title||'Activity')}</h4><span class="status-badge gray">${esc(a.type||'update')}</span></div><p>${esc(a.message||'')}</p><p>${dt(a.createdAt)}</p></div></article>`).join(''):'<div class="list-card"><b>No activity yet</b></div>'; if($('activityList').dataset.markup!==activityMarkup){$('activityList').innerHTML=activityMarkup;$('activityList').dataset.markup=activityMarkup;}
 }
 
@@ -3038,7 +3042,7 @@ onAuthStateChanged(auth,async user=>{
     if(user) localStorage.setItem('tpLoggedInFlag','1');
     else localStorage.removeItem('tpLoggedInFlag');
   }catch(_){}
-  clearUserListeners(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
+  clearUserListeners(); balanceReady.clear(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
   __tpAuthKnown = true; __tpAuthLoggedIn = !!me;
   if (!__tpAuthLoggedIn && __tpRouteStack.length > 0) {
     __tpRouteStack = [{ kind: 'auth', which: __tpGetAuthSub() }];
@@ -3062,13 +3066,13 @@ onAuthStateChanged(auth,async user=>{
     const deviceId=getDeviceLockId();
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
-    subscribe(`users/${user.uid}`,v=>{state.user=v;ensureOwnReferralCode();render()});
+    subscribe(`users/${user.uid}`,v=>{state.user=v;balanceReady.add('user');ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{state.payments=v;render()});
-    subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;render()});
+    subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;balanceReady.add('transactions');render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
     subscribe(`fundAccounts/${user.uid}`,v=>{state.fundAccounts=v;render()});
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
-    subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
+    subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
     subscribe(`notifications/${user.uid}`,v=>{state.notifications=v;render()});
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
@@ -3079,7 +3083,7 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`referralStats/${user.uid}`,v=>{refreshReferralRewardState(v)});
     subscribe(`referralRewardClaims/${user.uid}`,v=>{state.referralRewardClaim=v; if(v?.status==='approved' || v?.status==='rejected') render();});
     if (__tpRefreshSaved && __tpRefreshSaved.uid === user.uid) {
-      if(profileSnap.exists()) state.user=profileSnap.val();
+      
       const settingsSnap=await get(ref(db,'settings')).catch(()=>null);
       if(settingsSnap) state.settings=settingsSnap.val()||{};
       render();
@@ -3182,7 +3186,7 @@ bindCustomerSupportPage();
 if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
 refreshCaptcha();
 
-setInterval(()=>{if(me){renderTransactions();renderHome();}},10000);
+setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome();}},10000);
 
 
 // Dedicated referral page launcher (isolated; existing referral logic remains intact)
