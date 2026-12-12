@@ -1667,8 +1667,7 @@ function renderHome(){
   ];
   $('quickGrid').innerHTML=cards.map(([k,n,i,sub])=>{
     const effective = !isBlocked();
-    const badgeText = k==='funds_hub' ? (activeFundCount>0 ? `✓ ${activeFundCount}/5 Active` : '✓ Open') : (k==='withdrawal' ? '✓ Unlocked' : '✓ Ready');
-    return `<button class="quick-card active" data-feature="${k}"><span class="lock-state">${badgeText}</span><span class="qicon">${i}</span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`;
+    return `<button class="quick-card active" data-feature="${k}"><span class="qicon">${i}</span><b>${esc(n)}</b><small>${esc(sub)}</small></button>`;
   }).join('');
   document.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>openFeature(b.dataset.feature));
 }
