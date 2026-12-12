@@ -1942,6 +1942,29 @@ function liveLedgerBalance(){
 }
 function activityArray(){
   const rows=Object.entries(state.activities||{}).map(([id,a])=>({id,...a}));
+  for(const [id,t] of Object.entries(state.transactions||{})){
+    const type=String(t.type||'').toLowerCase();
+    if(!['bonus','commission'].includes(type))continue;
+    if(String(t.status||'').toLowerCase()!=='completed')continue;
+    if(t.availableAt && Number(t.availableAt)>now())continue;
+    rows.push({
+      id:'ledger-'+id,
+      type,
+      title:type==='bonus'?'Bonus Received':'Commission Received',
+      message:money(Number(t.amount||0)),
+      createdAt:Number(t.availableAt||t.createdAt)||0
+    });
+  }
+  for(const w of withdrawalArray()){
+    rows.push({
+      id:'withdrawal-'+w.id,
+      type:'withdrawal',
+      title:'Withdrawal '+String(w.status||'pending'),
+      message:money(withdrawalValueInr(w)),
+      createdAt:Number(w.createdAt)||0
+    });
+  }
+
   for(const key of [...FUND_KEYS,'allFunds']){
     const fund=state.user?.fundActivations?.[key];
     if(fund?.active!==true)continue;
