@@ -1743,10 +1743,10 @@ function renderNotificationsBadge(){
 
 function openFeature(k){
   if(k==='funds_hub'){ if(isBlocked()) return supportBlocked(); return openActivation(); }
-  if(k==='history') return commonGate(()=>goPage('transactions'));
-  if(k==='commission') return commonGate(()=>commissionModal());
+  if(k==='history') return goPage('transactions');
+  if(k==='commission'){ if(isBlocked()) return supportBlocked(); return commissionModal(); }
   if(k==='withdrawal'){ if(isBlocked()) return supportBlocked(); return withdrawalModal(); }
-  if(k==='bonus') return commonGate(()=>bonusModal());
+  if(k==='bonus'){ if(isBlocked()) return supportBlocked(); return bonusModal(); }
   if(k==='performance') return commonGate(()=>openFund('performance'));
   if(FUND_KEYS.includes(k)){
     if(isBlocked()) return supportBlocked();
