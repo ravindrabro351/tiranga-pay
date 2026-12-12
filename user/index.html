@@ -521,19 +521,39 @@ button:active, .quick-card:active, .profile-action:active { transform: scale(0.9
 }
 
 .modal {
-  position: fixed; z-index: 2147483001 !important; inset: 0;
-  background: rgba(68, 45, 8, 0.42) !important;
-  backdrop-filter: blur(7px) !important;
-  display: flex; align-items: flex-end; justify-content: center; padding-top: 30px;
+  position: fixed !important;
+  z-index: 2147483001 !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: center !important;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255, 153, 51, 0.24), transparent 38%),
+    radial-gradient(circle at 88% 88%, rgba(19, 136, 8, 0.20), transparent 40%),
+    linear-gradient(180deg, #FFE8C8 0%, #FFFDF8 48%, #DCF5E1 100%) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
 }
 .modal-card {
-  position: relative; width: min(620px, 100%); max-height: 88vh; overflow: auto;
-  background: linear-gradient(165deg, #FFFFFF 0%, #FFFBF0 100%) !important;
-  border: 1.5px solid rgba(212, 163, 42, 0.48) !important;
-  border-radius: 26px 26px 0 0 !important;
-  padding: 22px 17px calc(24px + env(safe-area-inset-bottom));
+  position: relative !important;
+  width: 100% !important;
+  max-width: 640px !important;
+  height: 100dvh !important;
+  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  overflow-y: auto !important;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 250, 238, 0.94) 100%) !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(212, 163, 42, 0.28) !important;
+  border-right: 1px solid rgba(212, 163, 42, 0.28) !important;
+  border-radius: 0 !important;
+  padding: 20px 16px calc(28px + env(safe-area-inset-bottom)) !important;
   color: var(--ink) !important;
-  box-shadow: 0 -14px 50px rgba(145, 96, 8, 0.20) !important;
+  box-shadow: none !important;
 }
 .modal-close {
   position: sticky; float: right; top: 0; z-index: 3;
@@ -922,6 +942,41 @@ body.customer-support-open .app { overflow: hidden !important; }
 }
 .profile-row-btn.is-logout .prow-arrow {
   color: #C62828;
+}
+
+  
+.tp-fs-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 0 12px;
+  margin-bottom: 10px;
+  border-bottom: 1.5px solid rgba(212, 163, 42, 0.34);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: linear-gradient(180deg, rgba(255, 252, 244, 0.98), rgba(255, 252, 244, 0.90));
+}
+.tp-fs-back-btn {
+  border: 1.5px solid rgba(212, 163, 42, 0.55);
+  background: linear-gradient(135deg, #FFFDF7, #FFF2D6);
+  color: #7A5200;
+  border-radius: 12px;
+  padding: 8px 13px;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgba(145, 96, 8, 0.10);
+}
+.tp-fs-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #095C1C;
+  background: #E6F7E9;
+  border: 1px solid rgba(19, 136, 8, 0.28);
+  padding: 5px 11px;
+  border-radius: 999px;
 }
 
   </style>
@@ -1425,7 +1480,25 @@ if (!window.__tpAuthDelegateBound) {
 }
 
 function refreshCaptcha(){ captcha=String(Math.floor(100000+Math.random()*900000)); $('captchaCode').textContent=captcha.split('').join(' '); $('captchaInput').value=''; }
-function modal(html){ $('modalBody').innerHTML=html; $('modal').classList.remove('hidden'); bindModal(); }
+function modal(html){
+  const topBar = `<div class="tp-fs-topbar"><button type="button" class="tp-fs-back-btn" id="tpFsModalBack">← Back</button><span class="tp-fs-badge">🇮🇳 TIRANGA PAY VIP</span></div>`;
+  $('modalBody').innerHTML = topBar + html;
+  $('modal').classList.remove('hidden');
+  bindModal();
+  const fsBack = $('tpFsModalBack');
+  if (fsBack) {
+    fsBack.onclick = () => {
+      const backBtn = $('backToFundPayment');
+      const submitBtn = $('submitPayment');
+      const planKey = backBtn?.dataset?.backPlan || submitBtn?.dataset?.submitPlan;
+      if (planKey && typeof paymentFormModal === 'function') {
+        paymentFormModal(planKey, latestPayment(planKey)?.status === 'rejected' ? latestPayment(planKey) : null);
+        return;
+      }
+      closeModal();
+    };
+  }
+}
 function modalFullscreen(html){modal(html);$('modal').classList.add('rp-fullscreen');}
 function closeModal(){ stopPaymentQrTimer(); $('modal').classList.remove('rp-fullscreen'); $('modal').classList.add('hidden'); $('modalBody').innerHTML=''; }
 function isBlocked(){ return state.user?.blocked === true; }
