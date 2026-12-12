@@ -2672,29 +2672,8 @@ function subscribe(path,cb){ const off=onValue(ref(db,path),s=>cb(s.val()||{}));
 onValue(ref(db,'settings'),s=>{state.settings=s.val()||{}; if(!me){} else render();});
 onValue(ref(db,'bankDirectory'),s=>{state.banks=s.val()||{}; if(me)render();});
 
-// Cache login flag & last profile so refresh never shows a blank/white screen
-try{
-  if(localStorage.getItem('tpLoggedInFlag')==='1'){
-    document.getElementById('authView')?.classList.add('hidden');
-    document.getElementById('appView')?.classList.remove('hidden');
-    document.getElementById('loading')?.classList.add('hidden');
-    var cachedRaw = localStorage.getItem('tpCachedUserProfile');
-    if(cachedRaw){
-      var cp = JSON.parse(cachedRaw);
-      if(cp){
-        if(cp.username && document.getElementById('homeName')) document.getElementById('homeName').textContent = cp.username;
-        if(cp.userCode && document.getElementById('homeUserCode')) document.getElementById('homeUserCode').textContent = cp.userCode;
-        if(cp.username && document.getElementById('profileName')) document.getElementById('profileName').textContent = cp.username;
-        if(cp.userCode && document.getElementById('profileUserCode')) document.getElementById('profileUserCode').textContent = cp.userCode;
-      }
-    }
-  }
-}catch(_){}
 onAuthStateChanged(auth,async user=>{
-  try{
-    if(user) localStorage.setItem('tpLoggedInFlag','1');
-    else { localStorage.removeItem('tpLoggedInFlag'); localStorage.removeItem('tpCachedUserProfile'); }
-  }catch(_){}
+  
   clearUserListeners(); me=user||null; if(me) setTimeout(()=>refreshReferralRewardState(),500);
   clearTimeout(autoLogoutTimer); autoLogoutTimer=null;
   if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();$('authView').classList.remove('hidden');$('appView').classList.add('hidden');showAuth('welcome');return;}
@@ -2705,7 +2684,7 @@ onAuthStateChanged(auth,async user=>{
     const deviceId=getDeviceLockId();
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
-    subscribe(`users/${user.uid}`,v=>{state.user=v;try{if(v)localStorage.setItem('tpCachedUserProfile',JSON.stringify({username:v.username||'',userCode:v.userCode||''}));}catch(_){}ensureOwnReferralCode();render()});
+    subscribe(`users/${user.uid}`,v=>{state.user=v;ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{state.payments=v;render()});
     subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
