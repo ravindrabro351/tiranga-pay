@@ -1421,7 +1421,17 @@ let customerSupportReturnPlan = null;
 window.addEventListener('error', e => console.error('Tiranga Pay:', e.message, e.filename, e.lineno));
 window.addEventListener('unhandledrejection', e => console.error('Tiranga Pay promise:', e.reason));
 
-function showLoading(on){ $('loading').classList.toggle('hidden', !on); }
+function showLoading(on){
+  var el = $('loading');
+  if(!el) return;
+  el.classList.toggle('hidden', !on);
+  clearTimeout(window.__tpLoadSafetyTimer);
+  if(on){
+    window.__tpLoadSafetyTimer = setTimeout(function(){
+      try{ el.classList.add('hidden'); }catch(_){}
+    }, 4000);
+  }
+}
 function toast(message){ const el=$('toast'); el.textContent=message; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.add('hidden'),2800); }
 function showAuth(which){
   ['welcomeBox','loginBox','registerBox'].forEach(id=>$(id).classList.add('hidden'));
