@@ -2064,10 +2064,77 @@ function withdrawalValueInr(w){
   return btcUsd>0 ? amount*(btcInr/btcUsd) : amount;
 }
 function totalWithdrawnOrHeld(){return withdrawalArray().filter(w=>['pending','processing','success','paid'].includes(String(w.status||'pending').toLowerCase())).reduce((sum,w)=>sum+withdrawalValueInr(w),0);}
+function isSimulatedCommissionTx(t){
+  if(!t || typeof t !== 'object') return true;
+  if(t.simulated === true || t.isSimulated === true || t.withdrawable === false) return true;
+  const src = String(t.source || '').toLowerCase();
+  const st = String(t.status || '').toLowerCase();
+  if(src.includes('simul') || src.includes('fake') || src.includes('demo') || src.includes('ticker')) return true;
+  if(st === 'simulated' || st === 'failed' || st === 'rejected' || st === 'cancelled') return true;
+  let commissionReconcileBusy=false;
+async function reconcileMaturedCommission(){
+  if(!me || commissionReconcileBusy) return;
+  const verifiedEntries = getVerifiedCommissionEntries();
+  if(!verifiedEntries.length) return;
+
+  const ledgerTotal = Number(verifiedEntries.reduce((s, x) => s + x.amount, 0).toFixed(2));
+  const stored = Number(state.user?.commission || 0);
+  const nextCommission = Math.max(stored, ledgerTotal);
+  const delta = Number((nextCommission - stored).toFixed(2));
+  if(delta <= 0) return;
+
+  const tracker = getClaimedCommissionTracker();
+  let newCreditSum = 0;
+  for(const item of verifiedEntries){
+    if(tracker[item.txId]) continue;
+    tracker[item.txId] = { amount: item.amount, creditedAt: Date.now() };
+    newCreditSum = Number((newCreditSum + item.amount).toFixed(2));
+  }
+  const creditDelta = newCreditSum > 0 ? Math.min(delta, newCreditSum) : delta;
+  if(creditDelta <= 0) return;
+
+  commissionReconcileBusy = true;
+  try{
+    const currentWithdrawable = Number(state.user?.withdrawableBalance);
+    const baseWd = (Number.isFinite(currentWithdrawable) && currentWithdrawable >= 0) ? currentWithdrawable : 0;
+    const nextWithdrawable = Number((baseWd + creditDelta).toFixed(2));
+    saveClaimedCommissionTracker(tracker);
+    // Keep state in sync even if RTDB rules restrict direct user commission write
+    state.user = Object.assign({}, state.user || {}, {
+      commission: Number(nextCommission.toFixed(2)),
+      withdrawableBalance: nextWithdrawable
+    });
+  }catch(e){
+    console.error('Commission reconcile sync failed:', e);
+  }finally{
+    commissionReconcileBusy = false;
+  }
+}se(raw) : {};
+    return (parsed && typeof parsed === 'object') ? parsed : {};
+  }catch(_){ return {}; }
+}
+
+function saveClaimedCommissionTracker(map){
+  try{
+    const uid = me?.uid || state.user?.uid || 'guest';
+    localStorage.setItem('tiranga_credited_comm_' + uid, JSON.stringify(map || {}));
+  }catch(_){}
+}
+
 function withdrawableBalance(){
-  const held=totalWithdrawnOrHeld();
-  const raw=Number(state.user?.withdrawableBalance);
-  return Math.max(0,(Number.isFinite(raw)&&raw>=0?raw:0)-held);
+  const held = totalWithdrawnOrHeld();
+  const raw = Number(state.user?.withdrawableBalance);
+  const baseWithdrawable = (Number.isFinite(raw) && raw >= 0) ? raw : 0;
+
+  // Include verified commission entries cleanly without double-counting already-stored commission
+  const verifiedEntries = getVerifiedCommissionEntries();
+  const verifiedTotal = Number(verifiedEntries.reduce((s, x) => s + x.amount, 0).toFixed(2));
+  const storedCommission = Number(state.user?.commission || 0);
+  const recoveredUncreditedDelta = Math.max(0, Number((verifiedTotal - storedCommission).toFixed(2)));
+
+  // If user has claimed bonus via user/index.html or server, keep bonus and verified commission aligned
+  const effectiveAvailable = Math.max(0, Number((baseWithdrawable + recoveredUncreditedDelta - held).toFixed(2)));
+  return effectiveAvailable;
 }
 function accountArray(fund){ return Object.entries(state.fundAccounts?.[fund]||{}).map(([id,a])=>({id,...a})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)); }
 function commissionRunActive(){ return !!(state.user?.commissionRunStartedAt && Number(state.user.commissionRunStartedAt)>0 && liveCommission()>0); }
@@ -2732,7 +2799,8 @@ function refreshWithdrawalLive(){
   const ready=withdrawalDataReady(), available=withdrawableBalance();
   const put=(el,value)=>{if(el && el.textContent!==value)el.textContent=value;};
   const balances=document.querySelectorAll('#modalBody .balance-pair .withdraw-balance strong');
-  put(balances[0],ready?money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())):'Loading…');
+  // Keep both balance cards aligned to the single withdrawal balance source so they do not flicker
+  put(balances[0],ready?money(available):'Loading…');
   put(balances[1],ready?money(available):'Loading…');
   put(form.querySelector('.withdraw-available b'),ready?money(available):'Loading…');
   const quoteReady=ready && cryptoQuote.btcUsd>0 && cryptoQuote.btcInr>0;
@@ -2756,7 +2824,7 @@ function withdrawalModal(){
   const anyFundActive = FUND_KEYS.some(isFundActive) || state.user?.fundActivations?.allFunds?.active === true;
   const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<span id="withdrawFundWarning" hidden><br>⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span></div>`;
   loadCryptoQuote().then(refreshWithdrawalLive);
-  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${money(total)}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
+  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus</span></div><div class="withdraw-balance"><small>Available to Withdraw</small><strong>${money(available)}</strong><span>After pending/completed withdrawals</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
 }
 function withdrawStatusHtml(w){
   const status=String(w.status||'pending').toLowerCase(), cls=status==='success'||status==='paid'?'success':status==='rejected'?'rejected':status==='processing'?'processing':'pending';
