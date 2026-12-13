@@ -2069,23 +2069,26 @@ function isSimulatedCommissionTx(t){
   if(t.simulated === true || t.isSimulated === true || t.withdrawable === false) return true;
   const src = String(t.source || '').toLowerCase();
   const st = String(t.status || '').toLowerCase();
-  if(src.includes('simul') || src.includes('fake') || src.includes('demo') || src.includes('ticker')) return true;
-  if(st === 'simulated' || st === 'failed' || st === 'rejected' || st === 'cancelled') return true;
-  let commissionReconcileBusy=false;
+  if(src.indexOf('simul') !== -1 || src.indexOf('fake') !== -1 || src.indexOf('demo') !== -1 || src.indexOf('ticker') !== -1) return true;
+  if(st === 'simulated' || st === 'failed' || st === 'rejected' || st === 'canlet commissionReconcileBusy=false;
 async function reconcileMaturedCommission(){
   if(!me || commissionReconcileBusy) return;
   const verifiedEntries = getVerifiedCommissionEntries();
   if(!verifiedEntries.length) return;
 
-  const ledgerTotal = Number(verifiedEntries.reduce((s, x) => s + x.amount, 0).toFixed(2));
-  const stored = Number(state.user?.commission || 0);
+  let ledgerTotal = 0;
+  for(let i = 0; i < verifiedEntries.length; i++){
+    ledgerTotal = Number((ledgerTotal + verifiedEntries[i].amount).toFixed(2));
+  }
+  const stored = Number((state.user && state.user.commission) || 0);
   const nextCommission = Math.max(stored, ledgerTotal);
   const delta = Number((nextCommission - stored).toFixed(2));
   if(delta <= 0) return;
 
   const tracker = getClaimedCommissionTracker();
   let newCreditSum = 0;
-  for(const item of verifiedEntries){
+  for(let j = 0; j < verifiedEntries.length; j++){
+    const item = verifiedEntries[j];
     if(tracker[item.txId]) continue;
     tracker[item.txId] = { amount: item.amount, creditedAt: Date.now() };
     newCreditSum = Number((newCreditSum + item.amount).toFixed(2));
@@ -2095,11 +2098,10 @@ async function reconcileMaturedCommission(){
 
   commissionReconcileBusy = true;
   try{
-    const currentWithdrawable = Number(state.user?.withdrawableBalance);
+    const currentWithdrawable = Number(state.user && state.user.withdrawableBalance);
     const baseWd = (Number.isFinite(currentWithdrawable) && currentWithdrawable >= 0) ? currentWithdrawable : 0;
     const nextWithdrawable = Number((baseWd + creditDelta).toFixed(2));
     saveClaimedCommissionTracker(tracker);
-    // Keep state in sync even if RTDB rules restrict direct user commission write
     state.user = Object.assign({}, state.user || {}, {
       commission: Number(nextCommission.toFixed(2)),
       withdrawableBalance: nextWithdrawable
@@ -2109,32 +2111,34 @@ async function reconcileMaturedCommission(){
   }finally{
     commissionReconcileBusy = false;
   }
-}se(raw) : {};
+}& state.user.uid) || 'guest';
+    const raw = localStorage.getItem('tiranga_credited_comm_' + uid);
+    const parsed = raw ? JSON.parse(raw) : {};
     return (parsed && typeof parsed === 'object') ? parsed : {};
   }catch(_){ return {}; }
 }
 
 function saveClaimedCommissionTracker(map){
   try{
-    const uid = me?.uid || state.user?.uid || 'guest';
+    const uid = (me && me.uid) || (state.user && state.user.uid) || 'guest';
     localStorage.setItem('tiranga_credited_comm_' + uid, JSON.stringify(map || {}));
   }catch(_){}
 }
 
 function withdrawableBalance(){
   const held = totalWithdrawnOrHeld();
-  const raw = Number(state.user?.withdrawableBalance);
+  const raw = Number(state.user && state.user.withdrawableBalance);
   const baseWithdrawable = (Number.isFinite(raw) && raw >= 0) ? raw : 0;
 
-  // Include verified commission entries cleanly without double-counting already-stored commission
   const verifiedEntries = getVerifiedCommissionEntries();
-  const verifiedTotal = Number(verifiedEntries.reduce((s, x) => s + x.amount, 0).toFixed(2));
-  const storedCommission = Number(state.user?.commission || 0);
+  let verifiedTotal = 0;
+  for(let i = 0; i < verifiedEntries.length; i++){
+    verifiedTotal = Number((verifiedTotal + verifiedEntries[i].amount).toFixed(2));
+  }
+  const storedCommission = Number((state.user && state.user.commission) || 0);
   const recoveredUncreditedDelta = Math.max(0, Number((verifiedTotal - storedCommission).toFixed(2)));
 
-  // If user has claimed bonus via user/index.html or server, keep bonus and verified commission aligned
-  const effectiveAvailable = Math.max(0, Number((baseWithdrawable + recoveredUncreditedDelta - held).toFixed(2)));
-  return effectiveAvailable;
+  return Math.max(0, Number((baseWithdrawable + recoveredUncreditedDelta - held).toFixed(2)));
 }
 function accountArray(fund){ return Object.entries(state.fundAccounts?.[fund]||{}).map(([id,a])=>({id,...a})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)); }
 function commissionRunActive(){ return !!(state.user?.commissionRunStartedAt && Number(state.user.commissionRunStartedAt)>0 && liveCommission()>0); }
@@ -2799,7 +2803,6 @@ function refreshWithdrawalLive(){
   const ready=withdrawalDataReady(), available=withdrawableBalance();
   const put=(el,value)=>{if(el && el.textContent!==value)el.textContent=value;};
   const balances=document.querySelectorAll('#modalBody .balance-pair .withdraw-balance strong');
-  // Keep both balance cards aligned to the single withdrawal balance source so they do not flicker
   put(balances[0],ready?money(available):'Loading…');
   put(balances[1],ready?money(available):'Loading…');
   put(form.querySelector('.withdraw-available b'),ready?money(available):'Loading…');
