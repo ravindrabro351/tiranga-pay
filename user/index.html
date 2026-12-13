@@ -2121,7 +2121,7 @@ function render(){
   if(!me || balanceReady.size < 3)return;
   renderReferral();
   if(!me) return;
-  renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
+  renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
 
 function setAvatar(el){
@@ -2725,11 +2725,37 @@ function cryptoBalanceHtml(available){
   const q=availableUsdBtc(available);
   return `<div class="crypto-balance-grid"><div><small>Available USD</small><b>$${q.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</b></div><div><small>BTC Equivalent</small><b>${q.btc.toFixed(8)} BTC</b></div></div>`;
 }
+let withdrawalReady = {user:false,transactions:false,withdrawals:false};
+function withdrawalDataReady(){return Object.values(withdrawalReady).every(Boolean);}
+function refreshWithdrawalLive(){
+  const form=$('withdrawForm'); if(!form || $('modal').classList.contains('hidden'))return;
+  const ready=withdrawalDataReady(), available=withdrawableBalance();
+  const put=(el,value)=>{if(el && el.textContent!==value)el.textContent=value;};
+  const balances=document.querySelectorAll('#modalBody .balance-pair .withdraw-balance strong');
+  put(balances[0],ready?money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())):'Loading…');
+  put(balances[1],ready?money(available):'Loading…');
+  put(form.querySelector('.withdraw-available b'),ready?money(available):'Loading…');
+  const quoteReady=ready && cryptoQuote.btcUsd>0 && cryptoQuote.btcInr>0;
+  const q=availableUsdBtc(available);
+  for(const grid of document.querySelectorAll('#modalBody .crypto-balance-grid')){
+    const b=grid.querySelectorAll('b');
+    put(b[0],quoteReady?'$'+q.usd.toLocaleString('en-US',{maximumFractionDigits:2}):'Loading…');
+    put(b[1],quoteReady?q.btc.toFixed(8)+' BTC':'Loading…');
+  }
+  const btn=$('submitWithdrawal'), amount=$('wdAmount');
+  const locked=!ready || !withdrawalEligible();
+  if(btn){btn.disabled=locked || (btn.dataset.type==='crypto'&&!quoteReady);btn.style.opacity=btn.disabled?'0.55':'1';}
+  if(amount && btn?.dataset.type!=='crypto')amount.max=String(Math.min(available,10000000));
+  const notice=$('withdrawFundWarning');if(notice)notice.hidden=!ready || withdrawalEligible();
+  const lock=$('withdrawLiveLock');if(lock)lock.hidden=!locked;
+  const history=document.querySelector('#modalBody .withdraw-history');
+  if(history){const html=ready?(withdrawalArray().slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…';if(history.innerHTML!==html)history.innerHTML=html;}
+}
 function withdrawalModal(){
   const arr=withdrawalArray(), available=withdrawableBalance(), total=Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld());
   const anyFundActive = FUND_KEYS.some(isFundActive) || state.user?.fundActivations?.allFunds?.active === true;
-  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).${!anyFundActive ? '<br><span style="color:#B42318;font-weight:900">⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span>' : ''}</div>`;
-  loadCryptoQuote().then(()=>{const el=$('cryptoBalancePair');if(el)el.innerHTML=cryptoBalanceHtml(available);});
+  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<span id="withdrawFundWarning" hidden><br>⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span></div>`;
+  loadCryptoQuote().then(refreshWithdrawalLive);
   modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${money(total)}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
 }
 function withdrawStatusHtml(w){
@@ -2746,7 +2772,7 @@ function renderWithdrawalForm(type){
   ['bankTab','upiTab','cryptoTab'].forEach(id=>$(id)?.classList.toggle('active',(id==='bankTab'&&type==='bank')||(id==='upiTab'&&type==='upi')||(id==='cryptoTab'&&type==='crypto')));
   const opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join(''), available=withdrawableBalance(), q=availableUsdBtc(available);
   const locked=!withdrawalEligible();
-  const lockNotice=locked?`<div class="notice-box"><b>🔒 Withdrawal Locked</b><br>कम से कम एक Fund activate होने के बाद Withdrawal उपलब्ध होगा.</div>`:'';
+  const lockNotice=`<div id="withdrawLiveLock" class="notice-box" hidden><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`;
   $('withdrawForm').innerHTML=lockNotice+`<div id="withdrawError" class="danger-box hidden"></div><div class="withdraw-available">You can withdraw up to <b>${money(available)}</b></div>`+
   (type==='bank'?`<label>Amount<input id="wdAmount" type="number" min="100" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
   type==='upi'?`<label>Amount<input id="wdAmount" type="number" min="100" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
@@ -2770,6 +2796,7 @@ function renderWithdrawalForm(type){
     networkEl?.addEventListener('change',()=>{ $('wdCryptoOtherWrap')?.classList.toggle('hidden',networkEl.value!=='OTHER'); });
     syncCryptoFields();
   }
+  refreshWithdrawalLive();
 }
 function withdrawalPermissionDiagnostic(type, amountInr){
   const u=state.user||{};
@@ -2813,6 +2840,8 @@ function withdrawalPermissionError(e,type,amountInr){
 }
 
 async function requestWithdrawal(type){
+  if(!withdrawalDataReady())throw Error("Balance loading. Try again.");
+  if(type==='crypto' && !(cryptoQuote.btcUsd>0 && cryptoQuote.btcInr>0))throw Error("Crypto rate unavailable. Try again.");
   if(!withdrawalEligible())throw Error('Withdrawal locked. Pehle kam se kam ek Fund activate karein.');
   if(state.user?.accountStatus!=='running')throw Error('Account status running nahi hai. Company se account status verify karwayein.');
   if(type==='crypto'){
@@ -3038,6 +3067,7 @@ onValue(ref(db,'settings'),s=>{state.settings=s.val()||{}; if(!me){} else render
 onValue(ref(db,'bankDirectory'),s=>{state.banks=s.val()||{}; if(me)render();});
 
 onAuthStateChanged(auth,async user=>{
+  withdrawalReady={user:false,transactions:false,withdrawals:false};
   try{
     if(user) localStorage.setItem('tpLoggedInFlag','1');
     else localStorage.removeItem('tpLoggedInFlag');
@@ -3066,13 +3096,13 @@ onAuthStateChanged(auth,async user=>{
     const deviceId=getDeviceLockId();
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
-    subscribe(`users/${user.uid}`,v=>{state.user=v;balanceReady.add('user');ensureOwnReferralCode();render()});
+    subscribe(`users/${user.uid}`,v=>{state.user=v;withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{state.payments=v;render()});
-    subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;balanceReady.add('transactions');render()});
+    subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
     subscribe(`fundAccounts/${user.uid}`,v=>{state.fundAccounts=v;render()});
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
-    subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
+    subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
     subscribe(`notifications/${user.uid}`,v=>{state.notifications=v;render()});
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
@@ -3083,7 +3113,6 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`referralStats/${user.uid}`,v=>{refreshReferralRewardState(v)});
     subscribe(`referralRewardClaims/${user.uid}`,v=>{state.referralRewardClaim=v; if(v?.status==='approved' || v?.status==='rejected') render();});
     if (__tpRefreshSaved && __tpRefreshSaved.uid === user.uid) {
-      
       const settingsSnap=await get(ref(db,'settings')).catch(()=>null);
       if(settingsSnap) state.settings=settingsSnap.val()||{};
       render();
