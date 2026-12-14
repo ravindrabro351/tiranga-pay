@@ -4115,8 +4115,8 @@ function refreshWithdrawalLive(){
     put(b[1],quoteReady?q.btc.toFixed(8)+' BTC':'Loading…');
   }
   const btn=$('submitWithdrawal'), amount=$('wdAmount');
-  const locked=!ready || !withdrawalEligible();
-  if(btn){btn.disabled=locked || (btn.dataset.type==='crypto'&&!quoteReady);btn.style.opacity=btn.disabled?'0.55':'1';}
+  const locked=!ready;
+  if(btn){btn.disabled=locked || withdrawalRequestBusy || (btn.dataset.type==='crypto'&&!quoteReady);btn.style.opacity=btn.disabled?'0.55':'1';}
   if(amount && btn?.dataset.type!=='crypto')amount.max=String(Math.min(available,10000000));
   const notice=$('withdrawFundWarning');if(notice)notice.hidden=!ready || withdrawalEligible();
   const lock=$('withdrawLiveLock');if(lock)lock.hidden=!locked;
@@ -4269,9 +4269,8 @@ function withdrawalModal(){
   const ready=withdrawalDataReady(), arr=withdrawalArray(), available=ready?authoritativeAvailableBalance():0, total=available;
   const balDisplay=ready?money(total):'Loading…';
   const availDisplay=ready?money(available):'Loading…';
-  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<br>• Eligibility लेने के लिए कृपया एक फंड Unlock करें उसके बाद ही Withdrawal ले सकते हैं।</div>`;
   loadCryptoQuote().then(refreshWithdrawalLive);
-  modal(`<div class="withdraw-head"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div><button type="button" class="tp-min-limits-btn" id="tpOpenMinLimitsBtn">Minimum Limits</button></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
+  modal(`<div class="withdraw-head"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div><button type="button" class="tp-min-limits-btn" id="tpOpenMinLimitsBtn">Minimum Limits</button></div><div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
   const minBtn = $('tpOpenMinLimitsBtn');
   if (minBtn) {
     minBtn.onclick = () => {
