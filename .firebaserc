@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "tirangapayroyalhub"
-  }
+  },
+  "targets": {
+    "tirangapayroyalhub": {
+      "hosting": {
+        "main": [
+          "tirangapayroyalhub"
+        ],
+        "admin-portal": [
+          "tirangapay-admin-vault"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

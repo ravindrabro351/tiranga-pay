@@ -98,6 +98,10 @@
         },
         "balance": {
           ".write": "auth != null && auth.uid == $uid && root.child('users').child($uid).child('bonusClaimed').val() == false && newData.val() == data.val() + root.child('settings').child('bonusAmount').val() && (root.child('users').child($uid).child('fundActivations').child('political').child('active').val() == true || root.child('users').child($uid).child('fundActivations').child('outside').child('active').val() == true)"
+        },
+        "fundBonuses": {
+          ".read": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).exists())",
+          ".write": "auth != null && root.child('admins').child(auth.uid).exists()"
         }
       },
       ".indexOn": [
@@ -272,6 +276,15 @@
         ".read": true,
         ".write": "auth != null && root.child('admins').child(auth.uid).exists()",
         ".validate": "newData.hasChildren(['id','amount','upi','payee','createdAt','expiresAt','status','createdBy']) && newData.child('id').isString() && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('upi').isString() && newData.child('payee').isString() && newData.child('createdAt').isNumber() && newData.child('expiresAt').isNumber() && newData.child('status').isString() && newData.child('createdBy').val() == auth.uid"
+      }
+    },
+    "bonusClaimRequests": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).exists()",
+      "$uid": {
+        ".read": "auth != null && (auth.uid == $uid || root.child('admins').child(auth.uid).exists())",
+        "$fund": {
+          ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid == $uid && !data.exists() && newData.child('uid').val() == auth.uid && newData.child('fundKey').val() == $fund && newData.child('status').val() == 'pending' && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && root.child('users').child($uid).child('fundActivations').child($fund).child('active').val() == true))"
+        }
       }
     }
   }

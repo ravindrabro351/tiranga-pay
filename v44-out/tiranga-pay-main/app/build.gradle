@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.ravanpay.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.ravanpay.app'
+        minSdk 23
+        targetSdk 35
+        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+        versionName = System.getenv("VERSION_NAME") ?: "1.0"
+
+        // Inject the repository name in CI so the app can check GitHub Releases for updates.
+        def githubRepository = System.getenv("GITHUB_REPOSITORY") ?: ""
+        buildConfigField "String", "GITHUB_REPOSITORY", '"' + githubRepository + '"'
+    }
+
+    // Generate BuildConfig.java
+    buildFeatures {
+        buildConfig true
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
+
+// Keep all Kotlin artifacts on one version to prevent duplicate-class errors
+// caused by mixed kotlin-stdlib / kotlin-stdlib-jdk7 / kotlin-stdlib-jdk8 versions.
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group == 'org.jetbrains.kotlin') {
+            details.useVersion '1.8.22'
+            details.because 'Align Kotlin dependencies to prevent duplicate classes'
+        }
+    }
+}

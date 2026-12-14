@@ -1091,6 +1091,527 @@ html body #modal:has(.v12-ledger) #modalBody{background:transparent!important;}
 html body #transactionList,html body #activityList{display:flex!important;flex-direction:column!important;justify-content:flex-start!important;min-height:0!important;overflow-y:auto!important}
 html body #transactionList > .list-card,html body #activityList > .list-card{flex:0 0 auto!important;height:auto!important;max-height:none!important;min-height:min-content!important;overflow:visible!important}
 </style>
+
+<style id="tp-bonus-v21-style">.v13-unlock{background:linear-gradient(135deg,#ef4444,#b91c1c)!important;color:#ffffff!important;border:0;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(185,28,28,0.28)!important}.tp-claim-btn{background:linear-gradient(135deg,#22c55e,#15803d)!important;color:#ffffff!important;border:0;border-radius:20px;padding:7px 11px;font-size:11px;font-weight:800;white-space:nowrap;box-shadow:0 3px 8px rgba(21,128,61,0.28)!important;cursor:pointer}.tp-claim-btn:disabled{opacity:0.6;cursor:not-allowed}.v12-status.tp-claimed-badge{background:#dcfce7!important;color:#15803d!important;border:1px solid #86efac!important;font-weight:800!important}.v12-status.tp-active-badge{background:#fff2cd!important;color:#805000!important;font-weight:800!important}.v12-status.tp-pending-approval-badge{background:#fef3c7!important;color:#92400e!important;border:1px solid #fcd34d!important;font-weight:800!important}.v12-bonus-sub{display:block;font-size:10.5px;color:#475569;margin-top:2px;font-weight:600}</style>
+
+
+<style id="tp-v42-3d-liquid-glass-style">
+/* TASK 1 — Activity History Colors & Grey Meta */
+.activity-entry {
+  --act-color: #475569;
+  --act-bg: #f1f5f9;
+}
+.activity-entry.act-registration {
+  --act-color: #2563EB;
+  --act-bg: #DBEAFE;
+}
+.activity-entry.act-activation {
+  --act-color: #7C3AED;
+  --act-bg: #EDE9FE;
+}
+.activity-entry.act-bonus {
+  --act-color: #A16207;
+  --act-bg: #FEF3C7;
+}
+.activity-entry.act-wdr-success {
+  --act-color: #15803D;
+  --act-bg: #DCFCE7;
+}
+.activity-entry.act-wdr-pending {
+  --act-color: #B45309;
+  --act-bg: #FFEDD5;
+}
+.activity-entry.act-wdr-rejected {
+  --act-color: #DC2626;
+  --act-bg: #FEE2E2;
+}
+.activity-entry.act-utr-verified {
+  --act-color: #087F72;
+  --act-bg: #CCFBF1;
+}
+.activity-entry.act-utr-pending {
+  --act-color: #B45309;
+  --act-bg: #FFEDD5;
+}
+.activity-entry.act-utr-rejected {
+  --act-color: #DC2626;
+  --act-bg: #FEE2E2;
+}
+
+#activityList .activity-entry {
+  border-left: 4px solid var(--act-color) !important;
+}
+#activityList .activity-entry::before {
+  display: none !important;
+}
+#activityList .activity-entry h4 {
+  color: var(--act-color) !important;
+}
+#activityList .activity-icon,
+#activityList .activity-entry .status-badge {
+  color: var(--act-color) !important;
+  background: var(--act-bg) !important;
+  border-color: transparent !important;
+}
+#activityList .activity-entry .act-meta-grey,
+#activityList .activity-entry p {
+  color: #64748B !important;
+}
+
+/* TASK 2 — Transaction History Colors */
+.premium-tx {
+  --tx-color: #15803D;
+  --tx-bg: #DCFCE7;
+  border-left: 4px solid var(--tx-color) !important;
+}
+.premium-tx.tx-credit {
+  --tx-color: #15803D;
+  --tx-bg: #DCFCE7;
+}
+.premium-tx.tx-debit {
+  --tx-color: #DC2626;
+  --tx-bg: #FEE2E2;
+}
+.premium-tx.tx-commission {
+  --tx-color: #2563EB;
+  --tx-bg: #DBEAFE;
+}
+.premium-tx.tx-bonus {
+  --tx-color: #A16207;
+  --tx-bg: #FEF3C7;
+}
+.premium-tx.tx-withdrawal {
+  --tx-color: #7C3AED;
+  --tx-bg: #EDE9FE;
+}
+
+#transactionList .premium-tx h4 {
+  color: var(--tx-color) !important;
+}
+#transactionList .premium-tx .tx-icon,
+#transactionList .premium-tx .tx-pill {
+  color: var(--tx-color) !important;
+  background: var(--tx-bg) !important;
+  border-color: transparent !important;
+}
+#transactionList .amount.minus {
+  color: #DC2626 !important;
+}
+#transactionList .amount.plus {
+  color: var(--tx-color) !important;
+}
+#transactionList .done-pill.status-completed {
+  color: #15803D !important;
+  background: #DCFCE7 !important;
+}
+#transactionList .done-pill.status-pending {
+  color: #B45309 !important;
+  background: #FFEDD5 !important;
+}
+#transactionList .done-pill.status-rejected {
+  color: #DC2626 !important;
+  background: #FEE2E2 !important;
+}
+#transactionList .tx-meta-grey,
+#transactionList .premium-tx p,
+#transactionList .tx-meta {
+  color: #64748B !important;
+}
+
+/* Filter active colors matching category while preserving existing filters */
+#txFilters button[data-txf="credit"].active { background: #15803D !important; color: #FFFFFF !important; border-color: #15803D !important; }
+#txFilters button[data-txf="debit"].active { background: #DC2626 !important; color: #FFFFFF !important; border-color: #DC2626 !important; }
+#txFilters button[data-txf="commission"].active { background: #2563EB !important; color: #FFFFFF !important; border-color: #2563EB !important; }
+#txFilters button[data-txf="bonus"].active { background: #A16207 !important; color: #FFFFFF !important; border-color: #A16207 !important; }
+#txFilters button[data-txf="withdrawal"].active { background: #7C3AED !important; color: #FFFFFF !important; border-color: #7C3AED !important; }
+#activityFilters button[data-af="registration"].active { background: #2563EB !important; color: #FFFFFF !important; border-color: #2563EB !important; }
+#activityFilters button[data-af="activation"].active { background: #7C3AED !important; color: #FFFFFF !important; border-color: #7C3AED !important; }
+#activityFilters button[data-af="bonus"].active { background: #A16207 !important; color: #FFFFFF !important; border-color: #A16207 !important; }
+#activityFilters button[data-af="utr"].active { background: #087F72 !important; color: #FFFFFF !important; border-color: #087F72 !important; }
+#activityFilters button[data-af="withdrawal"].active { background: #15803D !important; color: #FFFFFF !important; border-color: #15803D !important; }
+
+/* TASK 5 — Minimum Withdrawal Popup (#tpMinimumPopup, no cross button, no backdrop blur) */
+#tpMinimumPopup {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 420px);
+  max-height: 88dvh;
+  box-sizing: border-box;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 24px 18px 20px;
+  border: 3px solid rgba(255,255,255,.95);
+  border-radius: 32px;
+  background: linear-gradient(
+    145deg,
+    rgba(255,255,255,.92),
+    rgba(237,245,255,.88) 55%,
+    rgba(255,245,238,.90)
+  );
+  box-shadow:
+    0 22px 60px rgba(0,0,0,.24),
+    inset 0 2px 10px #ffffff;
+  color: #14213d;
+  text-align: center;
+  isolation: isolate;
+}
+
+#tpMinimumPopup:not([open]) {
+  display: none;
+}
+
+#tpMinimumPopup[open] {
+  display: block;
+  animation: tpMinEnter .32s ease-out;
+}
+
+#tpMinimumPopup::backdrop {
+  background: rgba(0,0,0,.32);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.tp-min-wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 85px;
+  background: linear-gradient(
+    110deg,
+    #ff9800,
+    #ffffff 50%,
+    #27cf45
+  );
+  clip-path: polygon(
+    0 0,100% 0,100% 85%,
+    70% 30%,50% 8%,0 90%
+  );
+  z-index: -1;
+}
+
+.tp-min-icon {
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 16px;
+  border: 2px solid #7ce13a;
+  border-radius: 50%;
+  background: linear-gradient(
+    145deg,#ffffff,#c5ffae
+  );
+  color: #078521;
+  font-size: 32px;
+  font-weight: 800;
+  box-shadow: 0 5px 18px #a6e8a0;
+}
+.tp-min-icon svg {
+  width: 32px;
+  height: 32px;
+}
+
+#tpMinimumPopup h2 {
+  color: #a30c20;
+  font-size: 28px;
+  margin: 8px 0 4px;
+}
+
+#tpMinimumPopup h3 {
+  color: #087b29;
+  font-size: 17px;
+  margin: 0 0 16px;
+}
+
+.tp-min-notice,
+.tp-min-info {
+  padding: 14px;
+  border-radius: 18px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tp-min-notice {
+  background: #fff8df;
+  color: #795209;
+}
+
+.tp-min-info {
+  background: #e9efff;
+  color: #23449b;
+  margin: 14px 0;
+}
+
+.tp-min-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 20px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 5px 14px rgba(0,0,0,.07);
+}
+
+.tp-min-row small {
+  display: block;
+  margin-top: 4px;
+  color: #64748b;
+}
+
+.tp-min-row b {
+  overflow-wrap: anywhere;
+  font-size: 17px;
+}
+
+.tp-bank {
+  background: #e6f2ff;
+  color: #174eae;
+}
+
+.tp-upi {
+  background: #fff0e2;
+  color: #a94b09;
+}
+
+.tp-crypto {
+  background: #e1f8eb;
+  color: #087d38;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tp-crypto b {
+  display: block;
+  margin-top: 8px;
+}
+
+#tpMinimumOK {
+  width: 100%;
+  padding: 14px;
+  border: 2px solid #ffffff;
+  border-radius: 28px;
+  background: linear-gradient(
+    110deg,#ff9800,#16a334,#006b28
+  );
+  box-shadow:
+    inset 0 3px 5px rgba(255,255,255,.55),
+    0 7px 16px rgba(22,163,52,.22);
+  color: white;
+  font-size: 21px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .18s ease;
+}
+
+#tpMinimumOK:active {
+  transform: scale(.97);
+}
+
+@keyframes tpMinEnter {
+  from {
+    opacity: 0;
+    transform: scale(.90) translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tpMinimumPopup[open] {
+    animation: none;
+  }
+}
+
+/* TASK 6 — Withdrawal Successful 3D Liquid Glass Popup */
+.withdraw-glass-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(15, 23, 42, 0.28);
+    backdrop-filter: blur(7px);
+    -webkit-backdrop-filter: blur(7px);
+    animation: glassFadeIn 0.3s ease;
+}
+
+.withdraw-glass-card {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    max-height: 88dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    box-sizing: border-box;
+    padding: 24px 18px;
+    border-radius: 34px;
+    border: 1.5px solid rgba(255,255,255,.95);
+    background: linear-gradient(
+        145deg,
+        rgba(255,255,255,.94),
+        rgba(240,248,255,.78)
+    );
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+        0 25px 65px rgba(0,0,0,.24),
+        inset 0 2px 4px rgba(255,255,255,.95),
+        inset 0 -3px 8px rgba(0,0,0,.04);
+    text-align: center;
+    animation: glassSpringIn .55s
+        cubic-bezier(.18,.89,.32,1.28);
+}
+
+.withdraw-glass-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 8px;
+    background: linear-gradient(
+        90deg, #ff9800, #ffffff, #138808
+    );
+    border-radius: 34px 34px 0 0;
+    pointer-events: none;
+}
+
+.withdraw-glass-icon {
+    width: 76px;
+    height: 76px;
+    margin: 4px auto 16px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: #087c31;
+    font-size: 42px;
+    background: linear-gradient(
+        145deg, #ffffff, #c5f6d4
+    );
+    box-shadow:
+        0 10px 25px rgba(22,163,74,.22),
+        inset 0 3px 5px #ffffff;
+    animation: glassTick .65s
+        cubic-bezier(.18,.89,.32,1.28);
+}
+
+.withdraw-glass-details {
+    padding: 16px;
+    margin: 16px 0;
+    border-radius: 22px;
+    background: rgba(220,252,231,.65);
+    border: 1px solid rgba(255,255,255,.9);
+    box-shadow:
+        inset 0 2px 5px rgba(255,255,255,.9),
+        0 5px 15px rgba(22,101,52,.08);
+    color: #14532d;
+}
+
+.withdraw-glass-note {
+    padding: 16px;
+    margin: 14px 0;
+    border-radius: 22px;
+    background: rgba(255,248,220,.8);
+    border: 1px solid rgba(255,255,255,.95);
+    color: #805b16;
+    box-shadow: 0 6px 16px rgba(120,85,0,.08);
+}
+
+.withdraw-glass-btn {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 10px;
+    padding: 12px;
+    border-radius: 24px;
+    border: 1px solid rgba(255,255,255,.9);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform .18s ease;
+    box-shadow:
+        0 8px 18px rgba(0,0,0,.12),
+        inset 0 2px 4px rgba(255,255,255,.5);
+}
+
+.withdraw-glass-btn:active {
+    transform: scale(.96);
+}
+
+.withdraw-glass-support {
+    color: #087c31;
+    background: linear-gradient(
+        145deg, #ffffff, #d9f9e3
+    );
+}
+
+.withdraw-glass-ok {
+    color: white;
+    background: linear-gradient(
+        110deg, #ff9800, #168c27
+    );
+}
+
+.withdraw-glass-overlay.is-closing {
+    animation: glassFadeOut .22s ease forwards;
+}
+
+.withdraw-glass-overlay.is-closing
+.withdraw-glass-card {
+    animation: glassClose .22s ease forwards;
+}
+
+@keyframes glassFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes glassSpringIn {
+    from {
+        opacity: 0;
+        transform: scale(.82) translateY(25px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes glassTick {
+    0% { transform: scale(.3); opacity: 0; }
+    65% { transform: scale(1.12); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes glassClose {
+    to {
+        transform: scale(.94) translateY(12px);
+        opacity: 0;
+    }
+}
+
+@keyframes glassFadeOut {
+    to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .withdraw-glass-overlay,
+    .withdraw-glass-card,
+    .withdraw-glass-icon {
+        animation-duration: .01ms !important;
+        transition: none !important;
+    }
+}
+</style>
+
+
 </head>
 <body>
 
@@ -1250,7 +1771,43 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
     </div>
   </div>
   <div id="modal" class="modal hidden"><div class="modal-card"><button id="modalClose" class="modal-close">×</button><div id="modalBody"></div></div></div>
-  <div id="toast" class="toast hidden"></div>
+  <dialog id="tpMinimumPopup" class="tp-min-popup" aria-labelledby="tpMinTitle">
+  <div class="tp-min-wave" aria-hidden="true"></div>
+  <div class="tp-min-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+      <rect x="13" y="10" width="8" height="4" rx="1"/>
+    </svg>
+  </div>
+  <h2 id="tpMinTitle">Withdrawal</h2>
+  <h3>Minimum Amount Information</h3>
+  <p class="tp-min-notice" id="tpMinNotice">Please check the minimum withdrawal amount.</p>
+  <div class="tp-min-row tp-bank">
+    <div>
+      <strong>Bank Withdrawal</strong>
+      <small>Minimum Amount</small>
+    </div>
+    <b id="tpBankMinimum">—</b>
+  </div>
+  <div class="tp-min-row tp-upi">
+    <div>
+      <strong>UPI Withdrawal</strong>
+      <small>Minimum Amount</small>
+    </div>
+    <b id="tpUpiMinimum">—</b>
+  </div>
+  <div class="tp-min-row tp-crypto">
+    <div>
+      <strong>Crypto Withdrawal</strong>
+      <small>Minimum Amount</small>
+      <b id="tpCryptoMinimum">—</b>
+    </div>
+  </div>
+  <div class="tp-min-info">Please enter an amount equal to or greater than the applicable minimum.</div>
+  <button type="button" id="tpMinimumOK">OK</button>
+</dialog>
+
+<div id="toast" class="toast hidden"></div>
 
   
 
@@ -1408,11 +1965,12 @@ async function ensureOwnReferralCode(){
   }catch(e){console.error('Referral code self-heal failed:',e);}
 }
 
-const firebaseApp = initializeApp(firebaseConfig);
+const firebaseApp = initializeApp(firebaseConfig, 'TIRANGA_USER_APP');
 const auth = getAuth(firebaseApp);
 window.__tpFirebaseAuth = auth;
+window.__tpUserAuth = auth;
 window.__tpFirebaseUser = auth.currentUser || null;
-// PERSISTENT_LOGIN_ENABLED: stay logged in across page reloads and app restarts until explicit Logout.
+// PERSISTENT_LOGIN_ENABLED: isolated user session across reloads/restarts without touching Admin auth.
 await setPersistence(auth, browserLocalPersistence).catch(()=>{});
 const db = getDatabase(firebaseApp);
 
@@ -1940,40 +2498,180 @@ function liveLedgerBalance(){
   balance=balance-futureCombinedCredits-visibleCombinedDebits+commission;
   return Math.max(0,Number(balance.toFixed(2)));
 }
+function canonicalWithdrawalId(row){
+  const explicit = String(row?.withdrawalId || '').trim();
+  if (explicit) return explicit.toUpperCase();
+  const combined = [row?.message, row?.title, row?.id].map(v => String(v || '')).join(' ');
+  const m = combined.match(/WDR[-_A-Z0-9]+/i);
+  if (m) return m[0].toUpperCase();
+  const rawId = String(row?.id || '').trim().replace(/^withdrawal-/i, '');
+  return rawId.toUpperCase();
+}
+
+function withdrawalStatusRank(stLower){
+  const s = String(stLower || '').toLowerCase();
+  if (/reject|fail|cancel|declin/.test(s)) return 3;
+  if (/succ|paid|complet/.test(s)) return 2;
+  if (/process|verif/.test(s)) return 1;
+  return 0;
+}
+
 function activityArray(){
-  const rows=Object.entries(state.activities||{}).map(([id,a])=>({id,...a}));
-  for(const [id,t] of Object.entries(state.transactions||{})){
-    const type=String(t.type||'').toLowerCase();
-    if(type!=='bonus')continue;
-    if(String(t.status||'').toLowerCase()!=='completed')continue;
-    if(t.availableAt && Number(t.availableAt)>now())continue;
-    rows.push({
-      id:'ledger-'+id,
-      type,
-      title:type==='bonus'?'Bonus Received':'Commission Received',
-      message:money(Number(t.amount||0)),
-      createdAt:Number(t.availableAt||t.createdAt)||0
-    });
-  }
-  for(const w of withdrawalArray()){
-    rows.push({
-      id:'withdrawal-'+w.id,
-      type:'withdrawal',
-      title:'Withdrawal '+String(w.status||'pending'),
-      message:money(withdrawalValueInr(w)),
-      createdAt:Number(w.createdAt)||0
-    });
+  const rawRows = Object.entries(state.activities || {}).map(([id, a]) => ({ id, ...a }));
+  const deduped = [];
+  const keyToIndex = new Map();
+  const wdrAmountById = new Map();
+
+  const hasReferenceTag = row => {
+    const combined = [
+      row?.withdrawalId,
+      row?.referenceId,
+      row?.reference,
+      row?.utr,
+      row?.txRef,
+      row?.transactionId,
+      row?.message,
+      row?.title
+    ].map(v => String(v || '')).join(' ');
+    return /(?:WDR[-_A-Z0-9]+|REF[-_A-Z0-9]+|UTR[:#\s-]*[A-Z0-9]{6,})/i.test(combined);
+  };
+
+  const upsertUnique = (row, canonicalKey) => {
+    if (!row || typeof row !== 'object') return;
+    const key = String(canonicalKey || row.id || '').trim();
+    if (!key) return;
+    const candidate = Object.assign({}, row, { id: key });
+    if (!keyToIndex.has(key)) {
+      keyToIndex.set(key, deduped.length);
+      deduped.push(candidate);
+      return;
+    }
+    const idx = keyToIndex.get(key);
+    const existing = deduped[idx];
+    const candRank = withdrawalStatusRank(candidate.status || candidate.title || '');
+    const existRank = withdrawalStatusRank(existing.status || existing.title || '');
+    const candHasRef = hasReferenceTag(candidate);
+    const existHasRef = hasReferenceTag(existing);
+
+    if (candRank > existRank || (candRank === existRank && candHasRef && !existHasRef)) {
+      deduped[idx] = Object.assign({}, existing, candidate, { id: key });
+    } else if (String(candidate.message || '').length > String(existing.message || '').length && candRank === existRank && candHasRef === existHasRef) {
+      deduped[idx] = Object.assign({}, existing, { message: candidate.message, title: candidate.title || existing.title });
+    }
+  };
+
+  // Track amounts per canonical withdrawal ID to detect amount mismatches without merging distinct withdrawals
+  for (const w of withdrawalArray()) {
+    const cId = canonicalWithdrawalId(w);
+    if (!cId) continue;
+    const amtNum = Number(withdrawalValueInr(w));
+    if (Number.isFinite(amtNum) && amtNum > 0) {
+      if (!wdrAmountById.has(cId)) wdrAmountById.set(cId, amtNum);
+      else if (Math.abs(wdrAmountById.get(cId) - amtNum) > 0.01) {
+        w._amountMismatch = true;
+      }
+    }
   }
 
-  for(const key of [...FUND_KEYS,'allFunds']){
-    const fund=state.user?.fundActivations?.[key];
-    if(fund?.active!==true)continue;
-    const name=PLAN_INFO[key]?.name||key;
-    if(rows.some(a=>a.type==='activation' && a.fundKey===key))continue;
-    rows.push({id:'active-'+key,type:'activation',title:'Fund Activated',message:name+' • Active',createdAt:Number(fund.activatedAt)||0});
+  // 1. Process real activityLogs entries first
+  for (let r of rawRows) {
+    const rawId = String(r.id || '').trim();
+    const tLower = String(r.type || '').trim().toLowerCase();
+    const titleLower = String(r.title || '').trim().toLowerCase();
+    const msgStr = String(r.message || '');
+    const createdAtNum = Number(r.createdAt || 0) || 0;
+
+    let normKey = 'act:' + rawId;
+    if (tLower === 'bonus' || titleLower.includes('bonus')) {
+      const fMatch = String(r.fundKey || msgStr).toLowerCase().match(/\b(gaming|mix|stock|political|outside|allfunds|register)\b/);
+      normKey = 'bonus:' + (fMatch ? fMatch[1] : rawId);
+    } else if (tLower === 'withdrawal' || titleLower.includes('withdraw')) {
+      const cId = canonicalWithdrawalId(r);
+      normKey = 'wdr:' + (cId || rawId);
+      const stRaw = String(r.status || '').trim();
+      const stLower = stRaw.toLowerCase();
+      const resolvedSt = stLower || (/reject|fail|cancel|declin/.test(titleLower) ? 'rejected' : (/succ|paid|complet/.test(titleLower) ? 'success' : 'pending'));
+      const labelSt = /reject|fail|cancel|declin/.test(resolvedSt) ? 'Rejected' : (/succ|paid|complet/.test(resolvedSt) ? 'Successful' : 'Pending');
+      r = Object.assign({}, r, {
+        withdrawalId: cId,
+        status: resolvedSt,
+        title: 'Withdrawal ' + labelSt,
+        message: msgStr + (r._amountMismatch ? ' • Amount Mismatch' : '')
+      });
+    } else if (tLower === 'activation' || titleLower.includes('activat')) {
+      const fKey = String(r.fundKey || '').trim().toLowerCase();
+      normKey = 'actv:' + (fKey || rawId);
+    } else if (tLower === 'registration' || titleLower.includes('registration')) {
+      normKey = 'reg:account';
+    } else if (createdAtNum > 0) {
+      normKey = 'evt:' + tLower + ':' + titleLower + ':' + createdAtNum;
+    }
+    upsertUnique(r, normKey);
   }
-  return rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+
+  // 2. Include completed bonus ledger records if no matching bonus activity is present
+  for (const [id, t] of Object.entries(state.transactions || {})) {
+    if (!t || typeof t !== 'object') continue;
+    const type = String(t.type || '').trim().toLowerCase();
+    if (type !== 'bonus') continue;
+    const st = String(t.status || '').trim().toLowerCase();
+    if (['completed', 'verified', 'approved', 'credited', 'paid'].indexOf(st) === -1) continue;
+    if (t.availableAt && Number(t.availableAt) > now()) continue;
+    const fKey = String(t.fundKey || (String(id).startsWith('fund-bonus-') ? String(id).slice(11) : id)).trim().toLowerCase();
+    const bonusKey = 'bonus:' + fKey;
+    upsertUnique({
+      id: 'ledger-' + id,
+      type: 'bonus',
+      fundKey: fKey,
+      title: 'Bonus Received',
+      message: (t.fundName ? (String(t.fundName) + ' • ') : '') + money(Number(t.amount || 0)),
+      createdAt: Number(t.availableAt || t.createdAt) || 0
+    }, bonusKey);
+  }
+
+  // 3. Upsert canonical withdrawal records so status updates to current verified Success or Rejected without duplicates
+  for (const w of withdrawalArray()) {
+    const cId = canonicalWithdrawalId(w);
+    if (!cId) continue;
+    const stRaw = String(w.status || 'pending').trim();
+    const stLower = stRaw.toLowerCase();
+    const labelSt = /reject|fail|cancel|declin/.test(stLower) ? 'Rejected' : (/succ|paid|complet/.test(stLower) ? 'Successful' : 'Pending');
+    const wdrKey = 'wdr:' + cId;
+    const refText = String(w.referenceId || w.reference || w.utr || w.txRef || '').trim();
+    const amtNum = Number(withdrawalValueInr(w));
+    const expectedInr = Number(w.amountInr ?? amtNum);
+    const amtMismatch = !!(w._amountMismatch || (Number.isFinite(amtNum) && Number.isFinite(expectedInr) && Math.abs(amtNum - expectedInr) > 0.01));
+    upsertUnique({
+      id: 'withdrawal-' + cId,
+      withdrawalId: cId,
+      referenceId: refText,
+      type: 'withdrawal',
+      status: stLower,
+      title: 'Withdrawal ' + labelSt,
+      message: money(amtNum) + (refText ? (' • Ref: ' + refText) : '') + (amtMismatch ? ' • Amount Mismatch' : ''),
+      createdAt: Number(w.createdAt) || 0
+    }, wdrKey);
+  }
+
+  // 4. Include active fund records only when not already represented
+  for (const key of [...FUND_KEYS, 'allFunds']) {
+    const fund = state.user?.fundActivations?.[key];
+    if (fund?.active !== true) continue;
+    const actvKey = 'actv:' + String(key).toLowerCase();
+    const name = PLAN_INFO[key]?.name || key;
+    upsertUnique({
+      id: 'active-' + key,
+      type: 'activation',
+      fundKey: key,
+      title: 'Fund Activated',
+      message: name + ' • Active',
+      createdAt: Number(fund.activatedAt) || 0
+    }, actvKey);
+  }
+
+  return deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 }
+
 let activationPopupBusy=false;
 let fundPaymentNoticeBusy=false;
 function pendingActivationNotices(){
@@ -2074,7 +2772,7 @@ function isRealVerifiedCommission(t){
   const src = String(t.source || '').trim();
   const allowedSrc = ['admin_combined_batch','auto_commission','admin_manual','referral_activation','verified_commission'];
   if(allowedSrc.indexOf(src) === -1) return false;
-  const st = String(t.status || 'completed').toLowerCase();
+  const st = String(t.status || '').trim().toLowerCase();
   if(['completed','verified','approved','credited','paid'].indexOf(st) === -1) return false;
   if(t.availableAt && Number(t.availableAt) > now()) return false;
   const amt = Number(t.amount || 0);
@@ -2184,7 +2882,7 @@ function renderHome(){
   const u=state.user||{};
   $('homeName').textContent=u.username||'User'; $('homeUserCode').textContent=displayUserCode(u.userCode);
   setAvatar($('homeAvatar'));
-  $('homeBalance').textContent=money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())); $('homeCommission').textContent=money(liveCommission()); $('homeWithdrawal').textContent=money(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(txArray().filter(t=>t.type==='bonus'&&t.status==='completed').reduce((a,t)=>a+Number(t.amount||0),0));
+  $('homeBalance').textContent=(typeof balanceReady!=='undefined'&&balanceReady.size<3)?'Loading…':money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())); $('homeCommission').textContent=money(liveCommission()); $('homeWithdrawal').textContent=money(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(totalCreditedBonusAmount());
   const unlocked=commonUnlocked();
   $('homeVipBadge').textContent=isBlocked()?'Blocked':unlocked?'VIP Active':'Not Active';
   $('homeVipBadge').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
@@ -2211,29 +2909,102 @@ function renderHome(){
   document.querySelectorAll('[data-feature]').forEach(b=>b.onclick=()=>openFeature(b.dataset.feature));
 }
 
-function ledgerIcon(type){const paths={credit:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',debit:'<path d="M12 21V5m-5 5 5-5 5 5"/>',commission:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',bonus:'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8C2 8 5 0 12 8c7-8 10 0 0 0"/>',withdrawal:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-7v5h7"/>',registration:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M19 8v8m-4-4h8"/>',activation:'<path d="m13 2-9 12h7l-1 8 10-13h-8z"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[type]||paths.credit}</svg>`;}
+function ledgerIcon(type){
+  const paths={
+    credit:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',
+    debit:'<path d="M12 21V5m-5 5 5-5 5 5"/>',
+    commission:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',
+    bonus:'<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8C2 8 5 0 12 8c7-8 10 0 0 0"/>',
+    withdrawal:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 10h-7v5h7"/>',
+    registration:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M19 8v8m-4-4h8"/>',
+    activation:'<path d="m13 2-9 12h7l-1 8 10-13h-8z"/>',
+    utr:'<path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 5-3.2 8.5-7 9.8-3.8-1.3-7-4.8-7-9.8V7l7-4z"/>'
+  };
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[type]||paths.credit}</svg>`;
+}
+
 function renderTransactions(){
   const filters=['all','credit','debit','commission','bonus','withdrawal'];
   $('txFilters').innerHTML=filters.map(f=>`<button data-txf="${f}" class="${txFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
   document.querySelectorAll('[data-txf]').forEach(b=>b.onclick=()=>{txFilter=b.dataset.txf;renderTransactions()});
-  let arr=txArray(); if(txFilter!=='all') arr=arr.filter(t=>t.type===txFilter);
+  let arr=txArray(); if(txFilter!=='all') arr=arr.filter(t=>String(t.type||'credit').toLowerCase()===txFilter);
   const historyTotals=$('historyLiveTotals'); if(historyTotals) historyTotals.innerHTML=`<div><small>Total Balance</small><b>${money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</b></div><div><small>Total Commission</small><b>${money(liveCommission())}</b></div><div><small>Transactions</small><b>${txArray().length.toLocaleString('en-IN')}</b></div>`;
   const txMarkup=arr.length?arr.map(t=>{
-    const negative=['debit','withdrawal'].includes(t.type), type=String(t.type||'credit').toLowerCase(), signed=negative?'−':'+';
+    const type=String(t.type||'credit').toLowerCase();
+    const rawAmt=Number(t.amount||0);
+    const isSimulated=!!(t.simulated||t.isSimulated||String(t.source||'').toLowerCase().includes('sim')||String(t.source||'').toLowerCase().includes('demo'));
+    const negative=['debit','withdrawal'].includes(type) || rawAmt < 0;
+    const signed=negative?'−':'+';
+    const rawStatus=String(t.status||'completed').trim().toLowerCase();
+    const statusClass=['rejected','failed','cancelled','declined'].includes(rawStatus)?'status-rejected':['pending','processing','verifying'].includes(rawStatus)?'status-pending':'status-completed';
+    const statusLabel=rawStatus.toUpperCase();
+    const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">SIMULATED / DEMO</span>':'';
     const icon=ledgerIcon(type);
-    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill">COMPLETED</span></div><div class="amount ${negative?'minus':'plus'}">${signed}${money(t.amount)}</div></div><p>${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta">ID: ${esc(t.transactionId||t.id)}${t.batchId?` • Batch: ${esc(t.batchId)}`:''}${t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
-  }).join(''):'<div class="list-card"><b>No transactions yet</b><p>Your realtime transaction history will appear here.</p></div>'; if($('transactionList').dataset.markup!==txMarkup){$('transactionList').innerHTML=txMarkup;$('transactionList').dataset.markup=txMarkup;}
+    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}</div><div class="amount ${negative?'minus':'plus'}">${signed}${money(Math.abs(rawAmt))}</div></div><p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">ID: ${esc(t.transactionId||t.id)}${t.batchId?` • Batch: ${esc(t.batchId)}`:''}${t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
+  }).join(''):'<div class="list-card"><b>No transactions yet</b><p class="tx-meta-grey">Your realtime transaction history will appear here.</p></div>';
+  if($('transactionList').dataset.markup!==txMarkup){$('transactionList').innerHTML=txMarkup;$('transactionList').dataset.markup=txMarkup;}
 }
 
 let activityFilter="all";
+function resolveActivityVisual(a){
+  const rawType=String(a.type||'').trim().toLowerCase();
+  const titleStr=String(a.title||'').trim();
+  const msgStr=String(a.message||'').trim();
+  const combined=(rawType+' '+titleStr+' '+msgStr).toLowerCase();
+  const statusStr=String(a.status||'').trim().toLowerCase();
+
+  if(rawType==='bonus'||combined.includes('bonus received')||combined.includes('register bonus')){
+    return { cat:'bonus', actClass:'act-bonus', iconKey:'bonus', badgeText:'Bonus' };
+  }
+  if(rawType==='withdrawal'||combined.includes('withdraw')){
+    if(combined.includes('reject')||statusStr==='rejected'||statusStr==='failed'||statusStr==='declined'){
+      return { cat:'withdrawal', actClass:'act-wdr-rejected', iconKey:'withdrawal', badgeText:'Rejected' };
+    }
+    if(combined.includes('success')||combined.includes('paid')||combined.includes('completed')||statusStr==='success'||statusStr==='paid'||statusStr==='completed'){
+      return { cat:'withdrawal', actClass:'act-wdr-success', iconKey:'withdrawal', badgeText:'Success' };
+    }
+    return { cat:'withdrawal', actClass:'act-wdr-pending', iconKey:'withdrawal', badgeText:'Pending' };
+  }
+  if(combined.includes('utr')||rawType==='payment'||rawType==='verification'){
+    if(combined.includes('reject')||combined.includes('failed')||combined.includes('wrong')||statusStr==='rejected'||statusStr==='failed'){
+      return { cat:'utr', actClass:'act-utr-rejected', iconKey:'utr', badgeText:'Rejected' };
+    }
+    if(combined.includes('verif')||statusStr==='verified'){
+      return { cat:'utr', actClass:'act-utr-verified', iconKey:'utr', badgeText:'Verified' };
+    }
+    if(combined.includes('pending')||statusStr==='pending'){
+      return { cat:'utr', actClass:'act-utr-pending', iconKey:'utr', badgeText:'Pending' };
+    }
+    return { cat:'utr', actClass:'act-utr-pending', iconKey:'utr', badgeText:'Pending' };
+  }
+  if(rawType==='activation'||combined.includes('activat')){
+    return { cat:'activation', actClass:'act-activation', iconKey:'activation', badgeText:'Activation' };
+  }
+  if(rawType==='registration'||combined.includes('regist')){
+    return { cat:'registration', actClass:'act-registration', iconKey:'registration', badgeText:'Registration' };
+  }
+  return { cat:'update', actClass:'act-registration', iconKey:'activation', badgeText:esc(a.type||'Update') };
+}
+
 function renderActivity(){
   const hiddenAdminTxTitles=new Set(['Credit Transactions Added','Debit Transactions Added','Commission Transactions Added','Combined Transactions Added']);
-  const category=a=>{const t=(String(a.type||'')+' '+String(a.title||'')).toLowerCase();return t.includes('bonus')?'bonus':t.includes('withdraw')?'withdrawal':t.includes('commission')?'commission':t.includes('activat')?'activation':t.includes('regist')?'registration':'update';};
-  const filters=['all','registration','activation','bonus','withdrawal'];
-  $('activityFilters').innerHTML=filters.map(f=>`<button data-af="${f}" class="${activityFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
+  const allRows=activityArray().filter(a=>{
+    const vis=resolveActivityVisual(a);
+    return vis.cat!=='commission'&&a.type!=='transaction'&&!hiddenAdminTxTitles.has(a.title);
+  });
+  const hasUtrRecords=allRows.some(a=>resolveActivityVisual(a).cat==='utr');
+  const filters=hasUtrRecords?['all','registration','activation','bonus','utr','withdrawal']:['all','registration','activation','bonus','withdrawal'];
+  if(filters.indexOf(activityFilter)===-1) activityFilter='all';
+  const labels={all:'All',registration:'Registration',activation:'Activation',bonus:'Bonus',utr:'UTR Verification',withdrawal:'Withdrawal'};
+  $('activityFilters').innerHTML=filters.map(f=>`<button data-af="${f}" class="${activityFilter===f?'active':''}">${labels[f]||(f[0].toUpperCase()+f.slice(1))}</button>`).join('');
   $('activityFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>{activityFilter=b.dataset.af;renderActivity()});
-  const arr=activityArray().filter(a=>category(a)!=='commission'&&a.type!=='transaction'&&!hiddenAdminTxTitles.has(a.title)&&(activityFilter==='all'||category(a)===activityFilter));
-  const activityMarkup=arr.length?arr.map(a=>`<article class="list-card activity-entry"><div class="activity-icon">${ledgerIcon(category(a))}</div><div class="activity-copy"><div class="topline"><h4>${esc(a.title||'Activity')}</h4><span class="status-badge gray">${esc(a.type||'update')}</span></div><p>${esc(a.message||'')}</p><p>${dt(a.createdAt)}</p></div></article>`).join(''):'<div class="list-card"><b>No activity yet</b></div>'; if($('activityList').dataset.markup!==activityMarkup){$('activityList').innerHTML=activityMarkup;$('activityList').dataset.markup=activityMarkup;}
+  const arr=allRows.filter(a=>activityFilter==='all'||resolveActivityVisual(a).cat===activityFilter);
+  const activityMarkup=arr.length?arr.map(a=>{
+    const vis=resolveActivityVisual(a);
+    const refPart=a.referenceId?` • Ref: ${esc(a.referenceId)}`:'';
+    return `<article class="list-card activity-entry ${vis.actClass}"><div class="activity-icon">${ledgerIcon(vis.iconKey)}</div><div class="activity-copy"><div class="topline"><h4>${esc(a.title||'Activity')}</h4><span class="status-badge">${esc(vis.badgeText)}</span></div><p class="act-meta-grey">${esc(a.message||'')}${refPart}</p><p class="act-meta-grey">${dt(a.createdAt)}</p></div></article>`;
+  }).join(''):'<div class="list-card"><b>No activity yet</b></div>';
+  if($('activityList').dataset.markup!==activityMarkup){$('activityList').innerHTML=activityMarkup;$('activityList').dataset.markup=activityMarkup;}
 }
 
 function renderRunStatus(){
@@ -2606,6 +3377,20 @@ async function submitPayment(planKey){
       [`users/${me.uid}/activationStatus`]:'verified'
     });
     try{ await addActivity('payment','Payment Verified',`${PLAN_INFO[planKey]?.name||planKey} • ${money(expectedAmount)} • UTR ${utr}`); }catch(_){ }
+    try{
+      const [fbSnap, btxSnap] = await Promise.all([
+        get(ref(db,`users/${me.uid}/fundBonuses/${planKey}`)),
+        get(ref(db,`transactions/${me.uid}/fund-bonus-${planKey}`))
+      ]);
+      if(fbSnap.exists() && fbSnap.val()?.credited === true && btxSnap.exists()){
+        state.user = Object.assign({}, state.user || {}, {
+          fundBonuses: Object.assign({}, state.user?.fundBonuses || {}, { [planKey]: fbSnap.val() })
+        });
+        state.transactions = Object.assign({}, state.transactions || {}, {
+          [`fund-bonus-${planKey}`]: btxSnap.val()
+        });
+      }
+    }catch(_){ }
 
     stopPaymentQrTimer();
     closeModal();
@@ -2722,37 +3507,246 @@ function commissionModal(){
  const arr=txArray().filter(t=>t.type==='commission');
  modalFullscreen(`<section class="v12-ledger"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><svg class="v13-art" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#ffd45b" stroke="#ad7115" stroke-width="2"><ellipse cx="38" cy="49" rx="25" ry="8"/><ellipse cx="38" cy="42" rx="25" ry="8"/><ellipse cx="38" cy="35" rx="25" ry="8"/><circle cx="78" cy="29" r="25"/><circle cx="78" cy="29" r="20" fill="#ffe99a"/></g><text x="78" y="38" text-anchor="middle" font-size="27" fill="#976013" font-weight="bold">₹</text></svg><h2>Commission</h2><p>Your Total Earning from All Funds</p></div><div class="v12-gold"><b>Total Commission</b><strong>${money(liveCommission())}</strong></div><h3 class="v12-strip">Commission History</h3><div class="v12-filters">${keys.map((k,i)=>`<button data-v12-filter="${k}" class="${i===0?'selected':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><div class="v12-history">${arr.map(t=>`<div class="account-entry" data-v12-entry="${esc(String(t.fund||t.fundKey||'').toLowerCase())}"><b>+ ${money(t.amount)}</b><br><small>${esc(t.title||'Commission')} • ${dt(t.availableAt||t.createdAt)}</small></div>`).join('')}<div class="v12-empty" ${arr.length?'hidden':''}><svg class="" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="32" y="7" width="56" height="50" rx="7" fill="#fff5d8" stroke="#c89438" stroke-width="2"/><path d="M43 20H77M43 30H77M43 40H66" stroke="#b28a45" stroke-width="3" stroke-linecap="round"/></svg><b>No commission entries yet.</b><p>Your commission history will appear here.</p></div></div></section>`);
 }
-function bonusModal(){
- const keys=['gaming','mix','stock','political','outside','allFunds'];
- const names=['Gaming','Mix','Stock','Political','Outside','All'];
- modalFullscreen(`<section class="v12-bonus"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><svg class="v13-art" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g stroke="#a76b18" stroke-width="2"><rect x="27" y="24" width="66" height="35" rx="5" fill="#f6bd44"/><rect x="23" y="17" width="74" height="13" rx="4" fill="#ffe38a"/><path d="M55 17V59H65V17" fill="#19864b"/><path d="M60 17C20 15 38 -9 60 17C82 -9 100 15 60 17" fill="#ef8d24"/></g></svg><h2>Bonus Claim</h2><p>Fund bonus information</p></div>${keys.map((k,i)=>{const active=k==='allFunds'?FUND_KEYS.every(isFundActive):isFundActive(k);const amount=Number(state.settings?.fundBonusAmounts?.[k]||0);return `<div class="v12-bonus-row"><span class="v12-symbol">${["<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M5 10H19L22 18L18 20L14 16H10L6 20L2 18Z M6 13H10M8 11V15\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M3 7H21V19H3Z M8 7V4H16V7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M3 20V4M3 20H21M6 15L11 10L15 13L21 5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M2 9L12 3L22 9M4 10H20M6 10V19M12 10V19M18 10V19M3 21H21\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M2 12H22M12 2Q3 12 12 22Q21 12 12 2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "<svg class=\"\" viewBox=\"0 0 24 24\" xmlns=\"http://www.w3.org/2000/svg\" aria-hidden=\"true\"><path d=\"M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"][i]}</span><div><b>${names[i]} Fund Bonus</b><small>${amount>0?'Bonus: '+money(amount):'Not configured'}</small></div><span class="v12-status">${active?'Active':'Locked'}</span>${!active?`<button class="v13-unlock" data-v13-unlock="${k}">Unlock ›</button>`:''}</div>`}).join('')}<div class="v13-bonusfoot" aria-hidden="true"></div><div class="v12-note">Fund-wise claims are not available yet.</div></section>`);
+function getAdminFundBonusAmount(k){
+  const fAmt = Number(state.settings?.fundBonusAmounts?.[k]);
+  if(Number.isFinite(fAmt) && fAmt > 0) return Number(fAmt.toFixed(2));
+  if(k === 'political' || k === 'outside'){
+    const gAmt = Number(state.settings?.bonusAmount);
+    if(Number.isFinite(gAmt) && gAmt > 0) return Number(gAmt.toFixed(2));
+  }
+  return 0;
 }
-async function claimBonus(){
-  if(!bonusEligible())throw Error('Please activate Political Fund ya Outside Fund first. In dono mein se kam se kam ek fund activate karne ke baad hi bonus claim hoga.'); if(state.user?.bonusClaimed)throw Error('Bonus already claimed.'); const amount=Number(state.settings?.bonusAmount||0); if(amount<=0)throw Error('Bonus amount is not configured.');
+function hasVerifiedFundActivation(k){
+  if(k === 'allFunds'){
+    return FUND_KEYS.every(fk => hasVerifiedFundActivation(fk));
+  }
+  const fa = state.user?.fundActivations?.[k];
+  if(!fa || fa.active !== true) return false;
+  const pays = Object.values(state.payments || {});
+  const paidVerified = pays.some(p =>
+    p &&
+    String(p.planKey || p.fund || '') === k &&
+    ['approved','verified','success','paid'].includes(String(p.status || '').trim().toLowerCase())
+  );
+  const methodStr = String(fa.activationMethod || '').trim().toLowerCase();
+  const actorStr = String(fa.activatedBy || '').trim();
+  const hasAuthorizedProof = !!(
+    paidVerified ||
+    (actorStr.length > 0 && Number(fa.activatedAt || 0) > 0) ||
+    (['admin_manual', 'auto_bank_sms_rcs', 'referral_reward', 'verified_activation'].indexOf(methodStr) !== -1 && Number(fa.activatedAt || 0) > 0)
+  );
+  return hasAuthorizedProof;
+}
+function isBonusActuallyCredited(k){
+  if(!k) return false;
+  const fbEntry = state.user?.fundBonuses?.[k];
+  const entries = Object.entries(state.transactions || {});
+  const matchingCompletedTx = entries.some(([txKey, t]) => {
+    if(!t || typeof t !== 'object') return false;
+    if(String(t.type || '').trim().toLowerCase() !== 'bonus') return false;
+    const st = String(t.status || '').trim().toLowerCase();
+    if(['completed','verified','approved','credited','paid'].indexOf(st) === -1) return false;
+    const amt = Number(t.amount);
+    if(!Number.isFinite(amt) || amt <= 0) return false;
+    const txFund = String(t.fundKey || t.fund || '').trim();
+    const cleanId = String(t.transactionId || t.txId || txKey || '').trim();
+    if(txFund === k) return true;
+    if(cleanId === ('fund-bonus-' + k)) return true;
+    if(cleanId === ('AUTO-BONUS-' + k + '-' + (me?.uid || ''))) return true;
+    if(k === 'political' && cleanId === 'bonus-claim' && state.user?.bonusClaimed === true && !txFund) return true;
+    return false;
+  });
+  if(fbEntry && fbEntry.credited === true && matchingCompletedTx) return true;
+  return false;
+}
+function totalCreditedBonusAmount(){
+  const seenIds = new Set();
+  let total = 0;
+  let countedRegBonus = false;
+  const entries = Object.entries(state.transactions || {});
+  const currentTime = now();
+
+  for(let i = 0; i < entries.length; i++){
+    const txKey = entries[i][0];
+    const t = entries[i][1];
+    if(!t || typeof t !== 'object') continue;
+    if(String(t.type || '').trim().toLowerCase() !== 'bonus') continue;
+    const statusClean = String(t.status || '').trim().toLowerCase();
+    if(['completed','verified','approved','credited','paid'].indexOf(statusClean) === -1) continue;
+    if(t.availableAt && Number(t.availableAt) > currentTime) continue;
+    const amt = Number(t.amount);
+    if(!Number.isFinite(amt) || amt <= 0) continue;
+    const txId = String(t.transactionId || t.txId || txKey || '').trim();
+    if(!txId || seenIds.has(txId)) continue;
+    seenIds.add(txId);
+    if(txKey === 'register-bonus' || String(t.source || '').trim().toLowerCase() === 'registration_bonus'){
+      countedRegBonus = true;
+    }
+    total = Number((total + amt).toFixed(2));
+  }
+
+  // If an existing/older user has a verified registerBonusCredited value without a matching
+  // register-bonus transaction entry yet, count it once without double-counting.
+  if(!countedRegBonus){
+    const regAmt = Number(state.user?.registerBonusCredited);
+    if(Number.isFinite(regAmt) && regAmt > 0 && !seenIds.has('register-bonus-profile')){
+      seenIds.add('register-bonus-profile');
+      total = Number((total + regAmt).toFixed(2));
+    }
+  }
+
+  return total;
+}
+function getBonusDisplayStatus(active, verified, credited){
+  if(credited === true){
+    return 'Claimed';
+  }
+  if(active !== true){
+    return 'Unlock';
+  }
+  if(verified !== true){
+    return 'Pending Verification';
+  }
+  return 'Claim';
+}
+function bonusModal(){
+  const keys=['gaming','mix','stock','political','outside','allFunds'];
+  const names=['Gaming','Mix','Stock','Political','Outside','All'];
+  const icons=[
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 10H19L22 18L18 20L14 16H10L6 20L2 18Z M6 13H10M8 11V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 7H21V19H3Z M8 7V4H16V7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 20V4M3 20H21M6 15L11 10L15 13L21 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 9L12 3L22 9M4 10H20M6 10V19M12 10V19M18 10V19M3 21H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M2 12H22M12 2Q3 12 12 22Q21 12 12 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  ];
+  const rowsHtml = keys.map((k, i) => {
+    const rawActive = k === 'allFunds'
+      ? FUND_KEYS.every(fk => state.user?.fundActivations?.[fk]?.active === true)
+      : state.user?.fundActivations?.[k]?.active === true;
+    const verified = hasVerifiedFundActivation(k);
+    const credited = isBonusActuallyCredited(k);
+    const displayStatus = getBonusDisplayStatus(rawActive, verified, credited);
+    const amount = getAdminFundBonusAmount(k);
+    const bonusText = amount > 0 ? ('Bonus: ' + money(amount)) : 'Admin bonus not set';
+    const condText = k === 'allFunds'
+      ? 'All 5 funds verified activation required'
+      : (verified ? (credited ? 'Bonus credited to account' : 'Eligible for manual bonus claim') : 'Requires verified ' + names[i] + ' Fund activation');
+    let actionHtml = '';
+    if(displayStatus === 'Claimed'){
+      actionHtml = '<span class="v12-status tp-claimed-badge">Claimed</span>';
+    }else if(displayStatus === 'Claim'){
+      actionHtml = '<button type="button" class="tp-claim-btn" data-tp-claim-fund="' + k + '">Claim</button>';
+    }else if(displayStatus === 'Pending Verification'){
+      actionHtml = '<span class="v12-status tp-active-badge">Pending Verification</span>';
+    }else{
+      actionHtml = '<button type="button" class="v13-unlock" data-v13-unlock="' + k + '">Unlock ›</button>';
+    }
+    return '<div class="v12-bonus-row" data-bonus-key="' + k + '">' +
+      '<span class="v12-symbol">' + icons[i] + '</span>' +
+      '<div><b>' + names[i] + ' Fund Bonus</b><small>' + bonusText + '</small><span class="v12-bonus-sub">' + condText + '</span></div>' +
+      actionHtml + '</div>';
+  }).join('');
+  modalFullscreen('<section class="v12-bonus"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><h2>Bonus Claim</h2><p>Manual bonus claim • verified activation &amp; credit status</p></div>' + rowsHtml + '<div class="v13-bonusfoot" aria-hidden="true"></div><div class="v12-note">Claim confirms authorized bonus credit; only confirmed credits update Total Bonus &amp; Activity.</div></section>');
+}
+async function processVerifiedBonusClaim(targetFundKey){
+  if(!me?.uid || !auth.currentUser) throw Error('Please login first.');
+  if(isBlocked()) return supportBlocked();
+
+  const k = String(targetFundKey || '').trim();
+  const validKeys = ['gaming','mix','stock','political','outside','allFunds'];
+  if(validKeys.indexOf(k) === -1) throw Error('Invalid fund bonus selection.');
+
+  const rawActive = k === 'allFunds'
+    ? FUND_KEYS.every(fk => state.user?.fundActivations?.[fk]?.active === true)
+    : state.user?.fundActivations?.[k]?.active === true;
+  const verified = hasVerifiedFundActivation(k);
+  if(!rawActive || !verified){
+    throw Error('Verified fund activation is required before claiming bonus.');
+  }
+
+  const amount = getAdminFundBonusAmount(k);
+  if(!Number.isFinite(amount) || amount <= 0){
+    throw Error('Bonus amount is not configured by Admin.');
+  }
+
+  const perFundTxId = 'fund-bonus-' + k;
+  const fbNode = state.user?.fundBonuses?.[k];
+  const txNode = state.transactions?.[perFundTxId];
+  const txStatus = String(txNode?.status || '').trim().toLowerCase();
+  const txValid = !!(
+    txNode &&
+    typeof txNode === 'object' &&
+    String(txNode.type || '').trim().toLowerCase() === 'bonus' &&
+    ['completed','verified','approved','credited','paid'].indexOf(txStatus) !== -1 &&
+    Number.isFinite(Number(txNode.amount)) &&
+    Number(txNode.amount) > 0
+  );
+
+  // Already confirmed in both fundBonuses and completed bonus transaction -> sync UI without duplicate credit
+  if(fbNode?.credited === true && txValid){
+    if(typeof render === 'function') render();
+    toast('Bonus already confirmed as Claimed: ' + money(Number(txNode.amount)));
+    bonusModal();
+    return { ok: true, credited: true, alreadyConfirmed: true };
+  }
+
+  // Partial / inconsistent record -> block duplicate credit and require review
+  if((fbNode?.credited === true && !txValid) || (!fbNode?.credited && txNode)){
+    throw Error('Bonus record mismatch detected for this fund; admin review required without duplicate credit.');
+  }
+
+  const rawEndpoint = String(state.settings?.bonusClaimApiUrl || window.TP_BONUS_CLAIM_API_URL || '').trim();
+  if(!rawEndpoint){
+    throw Error('Trusted bonus backend URL (settings/bonusClaimApiUrl) not configured. Deploy trusted-bonus-backend worker on Cloudflare Free Plan and save its URL in Admin General Settings.');
+  }
+  const endpointUrl = rawEndpoint.replace(/\/$/, '') + (rawEndpoint.endsWith('/api/claim-fund-bonus') ? '' : '/api/claim-fund-bonus');
+
   showLoading(true);
   try{
-    const stamp=now();
-    const oldBalance=Number(state.user?.balance||0);
-    const oldWithdrawable=Number(state.user?.withdrawableBalance);
-    const nextWithdrawable=Number.isFinite(oldWithdrawable)?oldWithdrawable+amount:Number(state.user?.commission||0)+amount;
-    const updates={};
-    updates[`users/${me.uid}/balance`]=oldBalance+amount;
-    updates[`users/${me.uid}/withdrawableBalance`]=nextWithdrawable;
-    updates[`users/${me.uid}/bonusClaimed`]=true;
-    updates[`users/${me.uid}/bonusClaimedAt`]=stamp;
-    updates[`bonusClaims/${me.uid}`]={uid:me.uid,email:me.email||'',amount,status:'claimed',createdAt:stamp};
-    const bonusTxId='bonus-claim';
-    updates[`transactions/${me.uid}/${bonusTxId}`]={transactionId:'BONUS-'+String(stamp).slice(-9),title:'Bonus Credit',type:'bonus',amount,status:'completed',source:'user_bonus_claim',createdAt:stamp};
-    try {
-      await update(ref(db),updates);
-    } catch(e) {
-      const msg=String(e?.message||'');
-      if(/permission[- ]denied/i.test(msg)) throw Error('Bonus claim is not allowed yet. Please activate Political Fund or Outside Fund first.');
-      throw e;
+    const idToken = await auth.currentUser.getIdToken();
+    const res = await fetch(endpointUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + idToken
+      },
+      body: JSON.stringify({ fundKey: k })
+    });
+    const data = await res.json().catch(() => ({}));
+    if(!res.ok || data?.ok !== true || data?.credited !== true){
+      throw Error(String(data?.error || data?.detail || ('Bonus claim failed (' + res.status + ')')));
     }
-    try{await addActivity('bonus','Bonus Claim Successful',`${money(amount)} added to Total Balance.`);}catch(e){console.warn('Bonus activity log failed:',e);}
-    closeModal(); toast('Bonus added to Total Balance.');
-  } finally {showLoading(false);}
+
+    // Re-verify confirmed database records before marking Claimed in UI
+    const [uCheckSnap, txCheckSnap] = await Promise.all([
+      get(ref(db, `users/${me.uid}/fundBonuses/${k}`)),
+      get(ref(db, `transactions/${me.uid}/${perFundTxId}`))
+    ]);
+    const confirmedFb = uCheckSnap.exists() ? uCheckSnap.val() : null;
+    const confirmedTx = txCheckSnap.exists() ? txCheckSnap.val() : null;
+    if(confirmedFb?.credited !== true || !confirmedTx || String(confirmedTx.status || '').trim().toLowerCase() !== 'completed'){
+      throw Error('Backend response received, but database confirmation record is incomplete.');
+    }
+
+    state.user = Object.assign({}, state.user || {}, {
+      balance: Number.isFinite(Number(data.balance)) ? Number(data.balance) : state.user?.balance,
+      withdrawableBalance: Number.isFinite(Number(data.withdrawableBalance)) ? Number(data.withdrawableBalance) : state.user?.withdrawableBalance,
+      fundBonuses: Object.assign({}, state.user?.fundBonuses || {}, { [k]: confirmedFb })
+    });
+    state.transactions = Object.assign({}, state.transactions || {}, { [perFundTxId]: confirmedTx });
+
+    if(typeof render === 'function') render();
+    toast('Bonus credited: ' + money(Number(confirmedTx.amount || amount)));
+    bonusModal();
+    return { ok: true, credited: true, amount: Number(confirmedTx.amount || amount) };
+  }finally{
+    showLoading(false);
+  }
+}
+
+async function claimBonus(targetFundKey){
+  return processVerifiedBonusClaim(targetFundKey);
 }
 
 let cryptoQuote={btcUsd:0,btcInr:0,updatedAt:0};
@@ -2801,39 +3795,215 @@ function refreshWithdrawalLive(){
   const history=document.querySelector('#modalBody .withdraw-history');
   if(history){const html=ready?(withdrawalArray().slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…';if(history.innerHTML!==html)history.innerHTML=html;}
 }
+function resolveWithdrawalLimits(cfg){
+  const src = cfg || state.settings || {};
+  const inrRaw = Number(src.minWithdrawal ?? src.minimumWithdrawal);
+  const usdtRaw = Number(src.minimumUSDTWithdrawal ?? src.minUsdtWithdrawal);
+  const btcRaw = Number(src.minimumBTCWithdrawal ?? src.minBtcWithdrawal);
+  const valid = [inrRaw, usdtRaw, btcRaw].every(v => Number.isFinite(v) && v > 0);
+  return {
+    valid,
+    inr: valid ? Number(inrRaw) : NaN,
+    usdt: valid ? Number(usdtRaw) : NaN,
+    btc: valid ? Number(btcRaw) : NaN
+  };
+}
+
+function bindMinimumPopupControls(){
+  const okBtn = document.getElementById("tpMinimumOK");
+  const popup = document.getElementById("tpMinimumPopup");
+  if (okBtn && !okBtn.dataset.tpBound) {
+    okBtn.dataset.tpBound = '1';
+    okBtn.addEventListener("click", function (ev) {
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const targetPopup = document.getElementById("tpMinimumPopup");
+      if (targetPopup && targetPopup.open && typeof targetPopup.close === 'function') {
+        targetPopup.close();
+      }
+      const er = $('withdrawError');
+      if (er && er.dataset.minErr === '1') {
+        er.textContent = '';
+        er.dataset.minErr = '';
+        er.classList.add('hidden');
+      }
+    });
+  }
+  if (popup && !popup.dataset.tpCancelBound) {
+    popup.dataset.tpCancelBound = '1';
+    popup.addEventListener("cancel", function (event) {
+      event.preventDefault();
+    });
+  }
+}
+
+function showMinimumWithdrawalPopup(cfg, method){
+  bindMinimumPopupControls();
+  const popup = document.getElementById("tpMinimumPopup");
+  const lim = resolveWithdrawalLimits(cfg);
+  if (!lim.valid) {
+    throw new Error("Withdrawal settings unavailable");
+  }
+  const inr = lim.inr;
+  const usdt = lim.usdt;
+  const btc = lim.btc;
+
+  const bankEl = document.getElementById("tpBankMinimum");
+  const upiEl = document.getElementById("tpUpiMinimum");
+  const cryptoEl = document.getElementById("tpCryptoMinimum");
+  const noticeEl = document.getElementById("tpMinNotice");
+
+  if (bankEl) bankEl.textContent = `₹${inr}`;
+  if (upiEl) upiEl.textContent = `₹${inr}`;
+  if (cryptoEl) cryptoEl.textContent = `USDT: ${usdt} | BTC: ${btc}`;
+
+  const limits = {
+    bank: `₹${inr}`,
+    upi: `₹${inr}`,
+    usdt: `${usdt} USDT`,
+    btc: `${btc} BTC`
+  };
+  if (noticeEl) {
+    noticeEl.textContent = `Minimum withdrawal amount is ${limits[method] || "shown below"}. Please enter an eligible amount.`;
+  }
+
+  if (popup && typeof popup.showModal === 'function' && !popup.open) {
+    popup.showModal();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', bindMinimumPopupControls);
+bindMinimumPopupControls();
+
 function withdrawalModal(){
   __resetWdModalSession();
-  const arr=withdrawalArray(), available=withdrawableBalance(), total=available;
-  const anyFundActive = FUND_KEYS.some(isFundActive) || state.user?.fundActivations?.allFunds?.active === true;
+  const ready=withdrawalDataReady(), arr=withdrawalArray(), available=ready?withdrawableBalance():0, total=available;
+  const balDisplay=ready?money(total):'Loading…';
+  const availDisplay=ready?money(available):'Loading…';
+  const lim=resolveWithdrawalLimits(state.settings);
   const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<span id="withdrawFundWarning" hidden><br>⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span></div>`;
+  const minSummaryHtml = lim.valid
+    ? `<div class="notice-box" style="margin-top:8px"><b>Configured Minimums:</b> Bank / UPI: <b>₹${lim.inr}</b> • USDT: <b>${lim.usdt} USDT</b> • BTC: <b>${lim.btc} BTC</b></div>`
+    : `<div class="danger-box" style="margin-top:8px">Withdrawal settings unavailable. Please check admin configuration before submitting.</div>`;
   loadCryptoQuote().then(refreshWithdrawalLive);
-  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${money(total)}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${money(available)}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${cryptoBalanceHtml(available)}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'}</div>`); renderWithdrawalForm('bank');
+  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}${minSummaryHtml}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
+  renderWithdrawalForm('bank');
 }
-function withdrawStatusHtml(w){
-  const status=String(w.status||'pending').toLowerCase(), cls=status==='success'||status==='paid'?'success':status==='rejected'?'rejected':status==='processing'?'processing':'pending';
-  const icon=cls==='success'?'✓':cls==='rejected'?'×':cls==='processing'?'↻':'↑', label=cls==='success'?'Success':cls[0].toUpperCase()+cls.slice(1);
-  const destination=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?(w.details?.upi||'UPI'):(w.details?.bank||'Bank Withdrawal'));
-  const amountLabel=w.type==='crypto'
-    ? `${String(w.details?.asset||'').toUpperCase()==='BTC'?Number(w.amount||0).toFixed(8):Number(w.amount||0).toFixed(2)} ${String(w.details?.asset||'').toUpperCase()}`
-    : money(w.amount);
-  return `<article class="withdraw-card ${cls}"><div class="withdraw-icon">${icon}</div><div class="withdraw-info"><div class="topline"><div><h4>${esc((w.type||'bank').toUpperCase())} Withdrawal</h4><p>${esc(destination)}</p></div><div><strong>${esc(amountLabel)}</strong><span class="status-chip ${cls}">${label}</span></div></div><p>Request ID: ${esc(w.withdrawalId||w.id)} • ${dt(w.createdAt)}</p>${w.type==='crypto'&&Number(w.details?.inrValue)>0?`<p>Value at request: ${money(w.details.inrValue)}</p>`:''}${w.status==='rejected'?`<p class="reason">Reason: ${esc(w.rejectReason||'Rejected by the Company')}</p>`:''}${w.referenceId?`<p>Reference: ${esc(w.referenceId)}</p>`:''}</div></article>`;
+
+
+function withdrawStatusHtml(w) {
+  const status = String(
+    w.status || 'pending'
+  ).toLowerCase();
+
+  const cls =
+    status === 'paid' ? 'success' :
+    status === 'rejected' ? 'rejected' :
+    status === 'processing' ? 'processing' :
+    'pending';
+
+  const icon =
+    cls === 'success' ? '✓' :
+    cls === 'rejected' ? '×' :
+    cls === 'processing' ? '↻' : '↑';
+
+  const label =
+    cls === 'success' ? 'Paid' :
+    cls[0].toUpperCase() + cls.slice(1);
+
+  const asset = String(
+    w.details?.asset || ''
+  ).toUpperCase();
+
+  const destination =
+    w.type === 'crypto' ? asset :
+    w.type === 'upi' ? 'UPI' :
+    'Bank Withdrawal';
+
+  const amountLabel =
+    w.type === 'crypto'
+      ? `${Number(w.amount || 0).toFixed(
+          asset === 'BTC' ? 8 : 2
+        )} ${asset}`
+      : money(w.amount);
+
+  return `
+    <article class="withdraw-card ${cls}">
+      <div class="withdraw-icon">${icon}</div>
+      <div class="withdraw-info">
+        <div class="topline">
+          <div>
+            <h4>${esc(
+              (w.type || 'bank').toUpperCase()
+            )} Withdrawal</h4>
+            <p>${esc(destination)}</p>
+          </div>
+          <div>
+            <strong>${esc(amountLabel)}</strong>
+            <span class="status-chip ${cls}">
+              ${label}
+            </span>
+          </div>
+        </div>
+        <p>
+          Request ID:
+          ${esc(w.withdrawalId || w.id || '')}
+          • ${dt(w.createdAt)}
+        </p>
+        ${w.status === 'rejected'
+          ? `<p class="reason">
+              Reason: ${esc(
+                w.rejectReason || 'Rejected'
+              )}
+            </p>`
+          : ''}
+        ${w.referenceId
+          ? `<p>Reference:
+              ${esc(w.referenceId)}
+            </p>`
+          : ''}
+      </div>
+    </article>
+  `;
 }
+
 function renderWithdrawalForm(type){
   if(!$('withdrawForm'))return;
   ['bankTab','upiTab','cryptoTab'].forEach(id=>$(id)?.classList.toggle('active',(id==='bankTab'&&type==='bank')||(id==='upiTab'&&type==='upi')||(id==='cryptoTab'&&type==='crypto')));
-  const opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join(''), available=withdrawableBalance(), q=availableUsdBtc(available);
-  const locked=!withdrawalEligible();
-  const lockNotice=`<div id="withdrawLiveLock" class="notice-box" hidden><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`;
-  $('withdrawForm').innerHTML=lockNotice+`<div id="withdrawError" class="danger-box hidden"></div><div class="withdraw-available">You can withdraw up to <b>${money(available)}</b></div>`+
-  (type==='bank'?`<label>Amount<input id="wdAmount" type="number" min="100" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
-  type==='upi'?`<label>Amount<input id="wdAmount" type="number" min="100" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
-  `<div class="crypto-balance-grid"><div><small>USD Available</small><b>$${q.usd.toLocaleString('en-US',{maximumFractionDigits:2})}</b></div><div><small>BTC Available</small><b>${q.btc.toFixed(8)} BTC</b></div></div><label>Crypto<select id="wdCryptoAsset"><option value="usdt">USDT</option><option value="btc">Bitcoin (BTC)</option></select></label><label>Amount<input id="wdAmount" type="number" min="0" step="0.00000001" placeholder="Enter amount"></label><label>Network<select id="wdCryptoNetwork"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">BTC</option><option value="OTHER">Other</option></select></label><label id="wdCryptoOtherWrap" class="hidden">Other Network<input id="wdCryptoOther" placeholder="Enter network"></label><label>Wallet Address<input id="wdWallet" autocomplete="off" placeholder="Enter wallet address"></label><div class="notice-box">USDT minimum: 3000 USDT. Bitcoin minimum: 3000 USDT equivalent BTC. Maximum: available withdrawal balance.</div><button class="primary wide" id="submitWithdrawal" data-type="crypto">Submit Crypto Withdrawal</button>`);
+  const ready=withdrawalDataReady(), opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join(''), available=ready?withdrawableBalance():0, q=availableUsdBtc(available);
+  const lim=resolveWithdrawalLimits(state.settings);
+  const locked=!ready || !withdrawalEligible() || !lim.valid;
+  const lockNotice=!ready
+    ? `<div id="withdrawLiveLock" class="notice-box"><b>Loading balance…</b><br>Please wait while your live balance loads.</div>`
+    : (!withdrawalEligible()
+      ? `<div id="withdrawLiveLock" class="notice-box"><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`
+      : (!lim.valid
+        ? `<div id="withdrawLiveLock" class="danger-box"><b>Withdrawal settings unavailable</b><br>Configured minimum withdrawal amounts are missing.</div>`
+        : `<div id="withdrawLiveLock" class="notice-box" hidden><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`));
+  const inrMinHint = lim.valid ? `<small style="color:#64748b">Min: ₹${lim.inr}</small>` : `<small style="color:#b42318">Withdrawal settings unavailable</small>`;
+  const cryptoMinHint = lim.valid ? `<small id="tpCryptoMinHint" style="color:#64748b">Min: ${lim.usdt} USDT</small>` : `<small id="tpCryptoMinHint" style="color:#b42318">Withdrawal settings unavailable</small>`;
+  $('withdrawForm').innerHTML=lockNotice+`<div id="withdrawError" class="danger-box hidden"></div><div class="withdraw-available">You can withdraw up to <b>${ready?money(available):'Loading…'}</b></div>`+
+  (type==='bank'?`<label>Amount${inrMinHint}<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
+  type==='upi'?`<label>Amount${inrMinHint}<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
+  `<div class="crypto-balance-grid"><div><small>USD Available</small><b>${ready?'$'+q.usd.toLocaleString('en-US',{maximumFractionDigits:2}):'Loading…'}</b></div><div><small>BTC Available</small><b>${ready?q.btc.toFixed(8)+' BTC':'Loading…'}</b></div></div><label>Crypto<select id="wdCryptoAsset"><option value="usdt">USDT</option><option value="btc">Bitcoin (BTC)</option></select></label><label>Amount${cryptoMinHint}<input id="wdAmount" type="number" min="0" step="0.00000001" placeholder="Enter amount"></label><label>Network<select id="wdCryptoNetwork"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">BTC</option><option value="OTHER">Other</option></select></label><label id="wdCryptoOtherWrap" class="hidden">Other Network<input id="wdCryptoOther" placeholder="Enter network"></label><label>Wallet Address<input id="wdWallet" autocomplete="off" placeholder="Enter wallet address"></label><button class="primary wide" id="submitWithdrawal" data-type="crypto">Submit Crypto Withdrawal</button>`);
   $('submitWithdrawal').disabled=locked; $('submitWithdrawal').style.opacity=locked?'0.55':'1';
-  $('submitWithdrawal').onclick=()=>requestWithdrawal(type).catch(e=>{const er=$('withdrawError');if(er){er.textContent=e.message;er.classList.remove('hidden');}else toast(e.message);});
+  $('submitWithdrawal').onclick=()=>requestWithdrawal(type).catch(e=>{
+    if(e?.showMinPopup){
+      const er=$('withdrawError');
+      if(er){er.textContent='';er.dataset.minErr='';er.classList.add('hidden');}
+      try{ showMinimumWithdrawalPopup(state.settings, e.minMethod || type); }catch(_){ }
+      return;
+    }
+    const er=$('withdrawError');
+    if(er){er.textContent=e.message;er.dataset.minErr='';er.classList.remove('hidden');}else toast(e.message);
+  });
   if(type==='crypto'){
-    const assetEl=$('wdCryptoAsset'), networkEl=$('wdCryptoNetwork'), amountEl=$('wdAmount');
+    const assetEl=$('wdCryptoAsset'), networkEl=$('wdCryptoNetwork'), amountEl=$('wdAmount'), hintEl=$('tpCryptoMinHint');
     const syncCryptoFields=()=>{
       const asset=assetEl?.value||'usdt';
+      if(hintEl && lim.valid){
+        hintEl.textContent = asset==='btc' ? `Min: ${lim.btc} BTC` : `Min: ${lim.usdt} USDT`;
+      }
       if(amountEl){ amountEl.step=asset==='btc'?'0.00000001':'0.01'; amountEl.placeholder=asset==='btc'?'Enter BTC amount':'Enter USDT amount'; }
       if(networkEl){
         const isBtc=asset==='btc';
@@ -2849,6 +4019,7 @@ function renderWithdrawalForm(type){
   }
   refreshWithdrawalLive();
 }
+
 function withdrawalPermissionDiagnostic(type, amountInr){
   const u=state.user||{};
   const fa=u.fundActivations||{};
@@ -2878,6 +4049,7 @@ function withdrawalPermissionDiagnostic(type, amountInr){
   console.error('Withdrawal permission diagnostic',checks);
   return checks;
 }
+
 function withdrawalPermissionError(e,type,amountInr){
   const d=withdrawalPermissionDiagnostic(type,amountInr);
   const code=String(e?.code||'unknown');
@@ -2892,6 +4064,11 @@ function withdrawalPermissionError(e,type,amountInr){
 
 async function requestWithdrawal(type){
   if(!withdrawalDataReady())throw Error("Balance loading. Try again.");
+  const lim=resolveWithdrawalLimits(state.settings);
+  if(!lim.valid){
+    const errObj=Error("Withdrawal settings unavailable");
+    throw errObj;
+  }
   if(type==='crypto' && !(cryptoQuote.btcUsd>0 && cryptoQuote.btcInr>0))throw Error("Crypto rate unavailable. Try again.");
   if(!withdrawalEligible())throw Error('Withdrawal locked. Pehle kam se kam ek Fund activate karein.');
   if(state.user?.accountStatus!=='running')throw Error('Account status running nahi hai. Company se account status verify karwayein.');
@@ -2899,19 +4076,29 @@ async function requestWithdrawal(type){
     const asset=$('wdCryptoAsset')?.value||'usdt', amount=Number($('wdAmount')?.value||0), selectedNetwork=($('wdCryptoNetwork')?.value||'').trim(), network=(selectedNetwork==='OTHER'?($('wdCryptoOther')?.value||'').trim():selectedNetwork), wallet=($('wdWallet')?.value||'').trim(), available=withdrawableBalance();
     if(!Number.isFinite(amount)||amount<=0)throw Error('Valid crypto amount enter karein.');
     if(!network||!wallet)throw Error('Network aur wallet address required hai.');
-    if(asset==='usdt' && amount<100)throw Error('USDT minimum withdrawal 100 USDT hai.');
-    if(asset==='btc'){
-      const btcUsd=Number(cryptoQuote.btcUsd||0), minBtc=btcUsd>0?100/btcUsd:0;
-      if(!btcUsd)throw Error('BTC rate unavailable. Try again.');
-      if(amount<minBtc)throw Error(`Bitcoin minimum 100 USDT equivalent hai (${minBtc.toFixed(8)} BTC).`);
+    if(asset==='usdt' && amount < lim.usdt){
+      const err=Error(`USDT minimum withdrawal ${lim.usdt} USDT hai.`);
+      err.showMinPopup=true; err.minMethod='usdt';
+      throw err;
+    }
+    if(asset==='btc' && amount < lim.btc){
+      const err=Error(`Bitcoin minimum withdrawal ${lim.btc} BTC hai.`);
+      err.showMinPopup=true; err.minMethod='btc';
+      throw err;
     }
     const q=availableUsdBtc(available), valueInr=asset==='usdt'?amount*(Number(cryptoQuote.btcInr||0)/Number(cryptoQuote.btcUsd||1)):amount*(Number(cryptoQuote.btcInr||0));
-    if(valueInr>available)throw Error(`Aapke available withdrawal balance se zyada amount hai.`);
+    if(valueInr>available+0.01)throw Error(`Aapke available withdrawal balance se zyada amount hai.`);
     const details={asset,network,wallet,inrValue:Number(valueInr.toFixed(2)),usdEquivalent:asset==='btc'?amount*Number(cryptoQuote.btcUsd||0):amount,btcEquivalent:asset==='btc'?amount:q.btc,quoteAt:cryptoQuote.updatedAt};
-    const amountInr=Number(valueInr.toFixed(2)); withdrawalPermissionDiagnostic('crypto',amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10); try{await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type:'crypto',amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});}catch(e){throw Error(withdrawalPermissionError(e,'crypto',amountInr));} try{await addActivity('withdrawal','Crypto Withdrawal Pending',`${asset.toUpperCase()} • ${amount} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}closeModal();toast('Crypto withdrawal request Pending.');return;
+    const amountInr=Number(valueInr.toFixed(2)); withdrawalPermissionDiagnostic('crypto',amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10); try{await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type:'crypto',amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});}catch(e){throw Error(withdrawalPermissionError(e,'crypto',amountInr));} try{await addActivity('withdrawal','Withdrawal Pending',`${asset.toUpperCase()} • ${amount} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}closeModal();toast('Crypto withdrawal request Pending.');return;
   }
-  const amount=Number($('wdAmount').value), min=100, available=withdrawableBalance();
-  if(!Number.isFinite(amount)||amount<=0||amount<min||amount>10000000||amount>available)throw Error(`Valid amount enter karein. Aap ${money(available)} tak withdraw kar sakte hain. Minimum ${money(min)}. Maximum ₹1,00,00,000 per withdrawal.`);
+  const amount=Number($('wdAmount').value), min=lim.inr, available=withdrawableBalance();
+  if(!Number.isFinite(amount)||amount<=0)throw Error('Valid amount enter karein.');
+  if(amount < min){
+    const err=Error(`Minimum withdrawal amount is ₹${min}.`);
+    err.showMinPopup=true; err.minMethod=type;
+    throw err;
+  }
+  if(amount>10000000||amount>available+0.01)throw Error(`Valid amount enter karein. Aap ${money(available)} tak withdraw kar sakte hain. Minimum ${money(min)}. Maximum ₹1,00,00,000 per withdrawal.`);
   const details=type==='upi'?{upi:$('wdUpi').value.trim()}:{holder:$('wdHolder').value.trim(),account:$('wdAccount').value.trim(),confirm:$('wdConfirm').value.trim(),ifsc:$('wdIfsc').value.trim().toUpperCase(),phone:$('wdPhone').value.trim(),bank:$('wdBank').value.trim()};
   if(type==='upi'&&!/^[^\s@]+@[^\s@]+$/.test(details.upi))throw Error('Valid UPI ID enter karein.');
   if(type==='bank'){if(!details.holder||!details.account||details.account!==details.confirm||!details.ifsc||!details.phone||!details.bank)throw Error('Bank details complete karein.');}
@@ -2919,22 +4106,90 @@ async function requestWithdrawal(type){
 }
 
 let withdrawalSuccessPopupBusy=false;
+
+function dismissWithdrawGlassOverlay(stayOnCurrentPage = true){
+  withdrawalSuccessPopupBusy = false;
+  const existing = document.getElementById('withdrawGlassOverlay');
+  if (!existing) return;
+  const finishRemove = () => {
+    try { existing.remove(); } catch (_) { }
+    if (stayOnCurrentPage && typeof render === 'function') {
+      try { render(); } catch (_) { }
+    }
+  };
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    finishRemove();
+    return;
+  }
+  existing.classList.add('is-closing');
+  setTimeout(finishRemove, 230);
+}
+
 function showWithdrawalSuccessPopupIfNeeded(){
-  if(!me||withdrawalSuccessPopupBusy||document.getElementById('modal')?.classList.contains('hidden')===false)return;
-  const success=withdrawalArray().find(w=>['success','paid'].includes(String(w.status||'').toLowerCase()));
-  if(!success)return;
-  const key=`ravanWithdrawalSuccessSeen:${me.uid}:${success.id}`;
-  if(localStorage.getItem(key))return;
-  localStorage.setItem(key,String(now()));
-  withdrawalSuccessPopupBusy=true;
-  const amount=money(success.amount);
-  const req=success.withdrawalId||success.id;
-  modal(`<div class="status-hero"><div class="status-icon">✓</div><h2>Withdrawal Successful</h2><p>Your withdrawal request is marked successful.</p><h1>${amount}</h1></div>
-    <div class="success-box"><b>Withdrawal ID</b><br>${esc(req)}<br><br><b>Next Step</b><br>इस Success screen का पूरा screenshot लेकर Customer Support को भेजें. Support Team screenshot और Withdrawal ID verify करके payment account में process करेगी.</div>
-    <div class="notice-box"><b>जरूरी:</b> Screenshot में Withdrawal ID, amount और Success status साफ दिखाई देना चाहिए. Screenshot Support को भेजने के बाद ही payment processing आगे बढ़ेगी.</div>
-    <div class="actions"><button class="soft wide" id="withdrawSuccessSupport">🎧 Customer Support</button><button class="primary wide" id="withdrawSuccessDone">OK</button></div>`);
-  $('withdrawSuccessSupport').onclick=()=>{withdrawalSuccessPopupBusy=false;closeModal();supportModal();};
-  $('withdrawSuccessDone').onclick=()=>{withdrawalSuccessPopupBusy=false;closeModal();__tpUnwindOneLevel();};
+  if(!me || withdrawalSuccessPopupBusy) return;
+  if(document.getElementById('withdrawGlassOverlay')) return;
+
+  const success = withdrawalArray().find(w => {
+    if (!w || typeof w !== 'object') return false;
+    if (w.isSimulated === true || w.simulated === true) return false;
+    const st = String(w.status || '').trim().toLowerCase();
+    const paySt = String(w.paymentStatus || '').trim().toLowerCase();
+    const verifiedFlag = w.verified !== false && paySt !== 'pending' && paySt !== 'unverified';
+    return verifiedFlag && ['success', 'paid', 'completed'].includes(st);
+  });
+  if(!success) return;
+
+  const cId = canonicalWithdrawalId(success) || String(success.id || '');
+  const key = `ravanWithdrawalSuccessSeen:${me.uid}:${cId}`;
+  if(localStorage.getItem(key)) return;
+  localStorage.setItem(key, String(now()));
+  withdrawalSuccessPopupBusy = true;
+
+  const amountStr = money(withdrawalValueInr(success));
+  const reqIdStr = String(success.withdrawalId||success.id||'').trim();
+  const statusText = String(success.status||'Successful').trim();
+  const formattedStatus = /^[a-z]/.test(statusText) ? (statusText.charAt(0).toUpperCase() + statusText.slice(1)) : statusText;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'withdrawGlassOverlay';
+  overlay.className = 'withdraw-glass-overlay';
+  overlay.setAttribute('role', 'dialog');
+  overlay.setAttribute('aria-modal', 'true');
+  overlay.innerHTML = `<div class="withdraw-glass-card">
+    <div class="withdraw-glass-icon" aria-hidden="true">✓</div>
+    <h2 style="margin:0;color:#15803d;font-size:22px;font-weight:900;">Withdrawal Successful</h2>
+    <p style="margin:4px 0 8px;color:#475569;font-size:13px;font-weight:700;">Payment Completed Successfully</p>
+    <div style="font-size:32px;font-weight:900;color:#0f172a;margin:6px 0 12px;">${esc(amountStr)}</div>
+    <div class="withdraw-glass-details">
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;"><span>Payment Status</span><b>${esc(formattedStatus)} ✓</b></div>
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:4px 0;"><span>Withdrawal ID</span><b>${esc(reqIdStr)}</b></div>
+    </div>
+    <p style="margin:10px 0;font-size:13px;font-weight:700;color:#1e293b;">बधाई हो! आपका भुगतान सफलतापूर्वक पूरा हो गया है।</p>
+    <div class="withdraw-glass-note">
+      <div style="font-weight:800;font-size:13px;margin-bottom:6px;">Share Your Success</div>
+      <p style="margin:0 0 6px;font-size:12px;line-height:1.45;">कृपया इस सफल Withdrawal का Screenshot Customer Support को भेजें, ताकि आपकी अनुमति से इसे हमारे Official Group में साझा किया जा सके।</p>
+      <small style="display:block;font-size:11px;font-weight:700;">Screenshot भेजना वैकल्पिक है।</small>
+    </div>
+    <button type="button" class="withdraw-glass-btn withdraw-glass-support" id="withdrawSuccessSupport">Customer Support</button>
+    <button type="button" class="withdraw-glass-btn withdraw-glass-ok" id="withdrawSuccessDone">OK</button>
+  </div>`;
+
+  document.body.appendChild(overlay);
+
+  const supBtn = document.getElementById('withdrawSuccessSupport');
+  if (supBtn) {
+    supBtn.onclick = () => {
+      dismissWithdrawGlassOverlay(false);
+      supportModal();
+    };
+  }
+  const okBtn = document.getElementById('withdrawSuccessDone');
+  if (okBtn) {
+    okBtn.onclick = () => {
+      dismissWithdrawGlassOverlay(true);
+    };
+  }
 }
 
 function showPreActivationNotice(){ return; }
@@ -3021,7 +4276,7 @@ function openUpiApp(app,url){
 }
 
 function bindModal(){
- document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k==='allFunds'?null:k);});
+ document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});document.querySelectorAll('[data-tp-claim-fund]').forEach(b=>b.onclick=async()=>{if(isBlocked())return supportBlocked();b.disabled=true;try{await processVerifiedBonusClaim(b.dataset.tpClaimFund);}catch(err){b.disabled=false;toast(err?.message||String(err));}});
  document.querySelectorAll('[data-v12-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-v12-filter]').forEach(x=>x.classList.toggle('selected',x===b));let n=0;document.querySelectorAll('[data-v12-entry]').forEach(x=>{x.hidden=b.dataset.v12Filter!=='all'&&x.dataset.v12Entry!==b.dataset.v12Filter;if(!x.hidden)n++;});const e=document.querySelector('.v12-empty');if(e)e.hidden=n>0;});
 
   $('prDialogCancel')?.addEventListener('click',()=>{closeModal();__tpUnwindOneLevel();});
@@ -3120,8 +4375,8 @@ onValue(ref(db,'bankDirectory'),s=>{state.banks=s.val()||{}; if(me)render();});
 onAuthStateChanged(auth,async user=>{
   withdrawalReady={user:false,transactions:false,withdrawals:false};
   try{
-    if(user) localStorage.setItem('tpLoggedInFlag','1');
-    else localStorage.removeItem('tpLoggedInFlag');
+    if(user){ localStorage.setItem('tpLoggedInFlag','1'); localStorage.setItem('tp_user_session_v1', JSON.stringify({ uid: user.uid, email: user.email || '', updatedAt: Date.now() })); }
+    else { localStorage.removeItem('tpLoggedInFlag'); localStorage.removeItem('tp_user_session_v1'); }
   }catch(_){}
   clearUserListeners(); balanceReady.clear(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
   __tpAuthKnown = true; __tpAuthLoggedIn = !!me;
@@ -3153,7 +4408,7 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
     subscribe(`fundAccounts/${user.uid}`,v=>{state.fundAccounts=v;render()});
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
-    subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
+    subscribe(`bonusClaimRequests/${user.uid}`,v=>{state.bonusClaimRequests=v||{};if(typeof render==='function')render()});subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
     subscribe(`notifications/${user.uid}`,v=>{state.notifications=v;render()});
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
@@ -3234,7 +4489,7 @@ $('registerBtn').onclick=async()=>{
     const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
     await set(ref(db,`users/${cred.user.uid}`),userData);
     if(regBonus>0){
-      await set(ref(db,`transactions/${cred.user.uid}/register-bonus`),{transactionId:'REGBONUS-'+String(stampNow).slice(-8),title:'Register Bonus',type:'bonus',amount:regBonus,status:'completed',source:'registration_bonus',createdAt:stampNow}).catch(()=>{});
+      await set(ref(db,`transactions/${cred.user.uid}/register-bonus`),{transactionId:'REGBONUS-'+String(stampNow).slice(-8),title:'Register Bonus',type:'bonus',amount:regBonus,status:'completed',source:'registration_bonus',createdAt:stampNow});
     }
     if(referralOwner) await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode);
     const ar=push(ref(db,`activityLogs/${cred.user.uid}`));
@@ -3263,7 +4518,7 @@ document.addEventListener('click',e=>{
 
 bindCustomerSupportPage();
 
-if('serviceWorker' in navigator){ window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}
 refreshCaptcha();
 
 setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome();}},10000);

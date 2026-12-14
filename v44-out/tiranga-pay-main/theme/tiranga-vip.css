@@ -1,0 +1,153 @@
+/* Tiranga Pay • VIP Indian Flag Theme (Saffron • White • Green • Ashoka Navy) */
+:root {
+  --rp-saffron: #FF9933;
+  --rp-saffron-deep: #E06800;
+  --rp-saffron-soft: #FFF1E2;
+  --rp-white: #FFFFFF;
+  --rp-pearl: #FFFDF9;
+  --rp-green: #138808;
+  --rp-green-deep: #0A5E1E;
+  --rp-green-soft: #E7F7EA;
+  --rp-navy: #0B1F5B;
+  --rp-chakra: #000080;
+  --rp-ink: #0F1C36;
+  --rp-muted: #465775;
+  --rp-line: rgba(11, 31, 91, 0.14);
+  --rp-glass: linear-gradient(155deg, rgba(255, 255, 255, 0.94), rgba(255, 253, 249, 0.84));
+  --rp-card-shadow: 0 14px 34px rgba(11, 31, 91, 0.12), 0 2px 6px rgba(224, 104, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --rp-btn-saffron: linear-gradient(135deg, #FF9933 0%, #E66A00 100%);
+  --rp-btn-green: linear-gradient(135deg, #169B0A 0%, #0A6320 100%);
+  --rp-btn-navy: linear-gradient(135deg, #142D78 0%, #091642 100%);
+}
+
+html {
+  background: #FFFDF9 !important;
+  color-scheme: light !important;
+}
+
+body {
+  background:
+    radial-gradient(circle at 12% 6%, rgba(255, 153, 51, 0.28) 0%, transparent 42%),
+    radial-gradient(circle at 88% 8%, rgba(19, 136, 8, 0.22) 0%, transparent 44%),
+    radial-gradient(circle at 50% 50%, rgba(0, 0, 128, 0.04) 0%, transparent 55%),
+    linear-gradient(180deg, #FFE8CE 0%, #FFFFFF 36%, #FFFFFF 64%, #DCF5E1 100%) !important;
+  background-attachment: fixed !important;
+  color: var(--rp-ink) !important;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif !important;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(90deg, #FF9933 0% 33.33%, #FFFFFF 33.33% 66.66%, #138808 66.66% 100%);
+  box-shadow: 0 2px 10px rgba(11, 31, 91, 0.18);
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 9998;
+  pointer-events: none;
+  background: linear-gradient(90deg, #138808 0% 33.33%, #FFFFFF 33.33% 66.66%, #FF9933 66.66% 100%);
+}
+
+/* VIP Tiranga Cards & Panels */
+.card, .box, .wrap .card, .auth-card, .panel, .stat-card, .modal-card, .sheet {
+  background: var(--rp-glass) !important;
+  color: var(--rp-ink) !important;
+  border: 1px solid var(--rp-line) !important;
+  box-shadow: var(--rp-card-shadow) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+}
+
+/* Ensure high-contrast readable text across light Tiranga surfaces */
+h1, h2, h3, h4, b, strong, label, .title, .brand-title, .cs-brand-title {
+  color: var(--rp-navy) !important;
+}
+
+p, small, .muted, .sub, .hint, .cs-brand-sub {
+  color: var(--rp-muted) !important;
+}
+
+/* Inputs & Selects with High Contrast */
+input, select, textarea {
+  background: #FFFFFF !important;
+  color: var(--rp-ink) !important;
+  border: 1.5px solid rgba(11, 31, 91, 0.2) !important;
+}
+
+input::placeholder, textarea::placeholder {
+  color: #6B7C99 !important;
+}
+
+input:focus, select:focus, textarea:focus {
+  outline: none !important;
+  border-color: var(--rp-saffron-deep) !important;
+  box-shadow: 0 0 0 3px rgba(255, 153, 51, 0.24) !important;
+}
+
+/* VIP 3D Tiranga Buttons */
+button:not(.close):not(.icon-btn),
+.btn,
+a.btn {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+button:not(.close):not(.icon-btn):hover,
+.btn:hover,
+a.btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.03);
+}
+
+button:not(.close):not(.icon-btn):active,
+.btn:active,
+a.btn:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.btn.primary, .btn-primary, .primary-btn, .user {
+  background: var(--rp-btn-green) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(10, 94, 30, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(19, 136, 8, 0.25) !important;
+}
+
+.btn.saffron, .btn-saffron, .admin {
+  background: var(--rp-btn-saffron) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(224, 104, 0, 0.4) !important;
+  box-shadow: 0 6px 18px rgba(230, 106, 0, 0.25) !important;
+}
+
+/* Touch ripple wave in Tiranga Saffron/Chakra tone */
+.rp-vip-ripple {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  margin-top: -11px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 99999;
+  background: radial-gradient(circle, rgba(255, 153, 51, 0.45) 0%, rgba(19, 136, 8, 0.2) 55%, transparent 75%);
+  animation: rpVipRippleAnim 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes rpVipRippleAnim {
+  0% { transform: scale(0.4); opacity: 0.95; }
+  100% { transform: scale(4.2); opacity: 0; }
+}

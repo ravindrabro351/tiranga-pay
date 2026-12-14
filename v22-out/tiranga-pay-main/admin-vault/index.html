@@ -245,8 +245,8 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   .mini-kpis, .payment-ledger-kpis { grid-template-columns: repeat(2, 1fr); }
 }
   </style>
-  <link rel="stylesheet" href="../theme/tiranga-royal-vip.css">
-  <script defer src="../theme/tiranga-royal-vip.js"></script>
+  <link rel="stylesheet" href="./theme/tiranga-royal-vip.css">
+  <script defer src="./theme/tiranga-royal-vip.js"></script>
 </head>
 <body>
 <div id="loading" class="loading hidden"><div class="spinner"></div><p>Please wait...</p></div>
@@ -452,7 +452,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getDatabase, ref, get, set, update, push, onValue, remove } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 const firebaseConfig = {
   "apiKey": "AIzaSyB44eXZbw_aTin_0z7JeRE79CXffiebMNw",
@@ -1598,8 +1598,11 @@ function subscribeReferralLive(){
   return off;
 }
 
-const app = initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig, 'TIRANGA_ADMIN_APP');
 const auth = getAuth(app);
+window.__tpAdminAuth = auth;
+window.__tpAdminApp = app;
+await setPersistence(auth, browserLocalPersistence).catch(()=>{});
 const db = getDatabase(app);
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -2397,6 +2400,7 @@ function bindStatic(){
     try{
       const cred=await signInWithEmailAndPassword(auth,email,pass);
       await verifyAdminAndOpenPanel(cred.user);
+      localStorage.setItem('tp_admin_session_v1', JSON.stringify({ uid: cred.user.uid, email: cred.user.email || '', updatedAt: Date.now() }));
       if(adminSubscriptionsStartedFor!==cred.user.uid){
         adminSubscriptionsStartedFor=cred.user.uid;
         startAdminSubscriptions();
@@ -2441,6 +2445,7 @@ renderQrPayRequests();
 onAuthStateChanged(auth,async user=>{
   me=user||null;
   if(!user){
+    localStorage.removeItem('tp_admin_session_v1');
     $('loginView').classList.remove('hidden');
     $('panelView').classList.add('hidden');
     showLoading(false);
@@ -2470,8 +2475,6 @@ onAuthStateChanged(auth,async user=>{
     }
   }finally{showLoading(false)}
 });
-
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 
 </script>
 <script>

@@ -5,20 +5,69 @@
   "firestore": {
     "rules": "firestore.rules"
   },
-  "hosting": {
-    "public": ".",
-    "ignore": [
-      "firebase.json",
-      "database.rules.json",
-      "firestore.rules",
-      "functions/**",
-      ".git/**"
-    ],
-    "rewrites": [
-      {
-        "source": "/pay/**",
-        "destination": "/pay/index.html"
-      }
-    ]
-  }
+  "hosting": [
+    {
+      "target": "main",
+      "public": ".",
+      "ignore": [
+        "firebase.json",
+        "database.rules.json",
+        "firestore.rules",
+        "functions/**",
+        "admin/**",
+        "admin-vault/**",
+        ".git/**"
+      ],
+      "headers": [
+        {
+          "source": "**/*.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        }
+      ],
+      "rewrites": [
+        {
+          "source": "/pay/**",
+          "destination": "/pay/index.html"
+        },
+        {
+          "source": "/admin",
+          "destination": "/404.html"
+        },
+        {
+          "source": "/admin/**",
+          "destination": "/404.html"
+        }
+      ]
+    },
+    {
+      "target": "admin-portal",
+      "public": "admin-vault",
+      "ignore": [
+        "firebase.json",
+        "**/.*"
+      ],
+      "headers": [
+        {
+          "source": "**/*.html",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "no-cache, no-store, must-revalidate"
+            }
+          ]
+        }
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
+    }
+  ]
 }
