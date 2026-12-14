@@ -1541,6 +1541,143 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   line-height: 1.45;
 }
 
+/* STEP 1, 2, 3 & 7 — Withdrawal Submitted & Eligibility Dialogs (Customer Support Style) */
+.tp-cs-style-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  background: rgba(20, 27, 35, 0.38);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.tp-cs-style-dialog[open],
+.tp-cs-style-dialog.is-open {
+  display: flex;
+}
+.tp-cs-style-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100%, 380px);
+  max-width: 380px;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  padding: 24px 18px 20px;
+  border: 3px solid #ffffff;
+  border-radius: 28px;
+  background: linear-gradient(145deg, #fffdf8, #f3f6ff 70%, #fff0e7);
+  box-shadow: 0 16px 38px rgba(24, 41, 62, 0.22), inset 0 1px 4px #ffffff;
+  color: #14213d;
+  text-align: center;
+  animation: tpPopupIn 0.32s cubic-bezier(0.2, 0.85, 0.25, 1.12) both;
+}
+.tp-cs-style-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 64px;
+  background: radial-gradient(ellipse at 0 0, #ff9500 0%, #ffc341 24%, transparent 58%), radial-gradient(ellipse at 100% 0, #00b52a 0%, #80e895 22%, transparent 55%);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 76% 26%, 45% 8%, 18% 38%, 0 100%);
+  pointer-events: none;
+}
+.tp-cs-style-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  border: 2px solid #a9db37;
+  background: #efffdc;
+  color: #079c22;
+  font-size: 30px;
+  font-weight: 900;
+  box-shadow: 0 4px 12px rgba(7, 156, 34, 0.16);
+}
+.tp-cs-style-icon.is-info {
+  border-color: #ffba19;
+  background: #fff8df;
+  color: #a16207;
+  box-shadow: 0 4px 12px rgba(161, 98, 7, 0.15);
+}
+.tp-cs-style-title {
+  margin: 0;
+  font-size: clamp(22px, 6vw, 26px);
+  font-weight: 800;
+  line-height: 1.15;
+  color: #15803d;
+}
+.tp-cs-style-title.is-info {
+  color: #8e0712;
+}
+.tp-cs-style-sub {
+  margin: 4px 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #08771c;
+}
+.tp-cs-style-sub.is-info {
+  color: #64748b;
+}
+.tp-cs-style-amount {
+  font-size: 28px;
+  font-weight: 900;
+  color: #0f172a;
+  margin: 4px 0 12px;
+}
+.tp-cs-style-box {
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 18px;
+  background: rgba(255, 248, 220, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  color: #7c2d12;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+.tp-cs-style-msg {
+  margin: 10px 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #1e293b;
+  font-weight: 600;
+}
+.tp-cs-style-ok {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid #b7e8aa;
+  border-radius: 40px;
+  background: linear-gradient(#f3ffed, #e1fbd9);
+  color: #075c13;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.18s ease;
+}
+.tp-cs-style-ok:active {
+  transform: scale(0.96);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-cs-style-card {
+    animation: none !important;
+  }
+}
+
 /* TASK 6 — Withdrawal Successful 3D Liquid Glass Popup */
 .withdraw-glass-overlay {
     position: fixed;
@@ -1918,6 +2055,33 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   </div>
   <div class="tp-min-info">Please enter an amount equal to or greater than the applicable minimum.</div>
   <button type="button" id="tpMinimumOK">OK</button>
+</dialog>
+<dialog id="tpWithdrawalSubmittedDialog" class="tp-cs-style-dialog" aria-labelledby="tpWdSubTitle">
+  <div class="tp-cs-style-card">
+    <div class="tp-cs-style-icon" aria-hidden="true">✓</div>
+    <h2 class="tp-cs-style-title" id="tpWdSubTitle">Withdrawal Submitted</h2>
+    <p class="tp-cs-style-sub">Request Received Successfully</p>
+    <div class="tp-cs-style-amount" id="tpWdSubAmount">—</div>
+    <div class="tp-cs-style-box">
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;">
+        <span>Request Status</span>
+        <b id="tpWdSubStatus">Pending</b>
+      </div>
+    </div>
+    <p class="tp-cs-style-msg">आपकी Withdrawal Request सफलतापूर्वक प्राप्त हो गई है। भुगतान की स्थिति Withdrawal History में देख सकते हैं।</p>
+    <button type="button" class="tp-cs-style-ok" id="tpWithdrawalSubmittedOK">OK</button>
+  </div>
+</dialog>
+
+<dialog id="tpWithdrawalEligibilityDialog" class="tp-cs-style-dialog" aria-labelledby="tpWdEligTitle">
+  <div class="tp-cs-style-card">
+    <div class="tp-cs-style-icon is-info" aria-hidden="true">!</div>
+    <h2 class="tp-cs-style-title is-info" id="tpWdEligTitle">Withdrawal Information</h2>
+    <p class="tp-cs-style-sub is-info">Eligibility Verification</p>
+    <div class="tp-cs-style-box">आपकी Withdrawal Eligibility की पुष्टि अभी नहीं हुई है।</div>
+    <p class="tp-cs-style-msg">Eligibility लेने के लिए कृपया एक फंड Unlock करें उसके बाद ही Withdrawal ले सकते हैं ज्यादा Detail के लिए Customer Support से Contact करें</p>
+    <button type="button" class="tp-cs-style-ok" id="tpWithdrawalEligibilityOK">OK</button>
+  </div>
 </dialog>
 
 <div id="toast" class="toast hidden"></div>
@@ -3039,7 +3203,7 @@ function renderHome(){
   const u=state.user||{};
   $('homeName').textContent=u.username||'User'; $('homeUserCode').textContent=displayUserCode(u.userCode);
   setAvatar($('homeAvatar'));
-  $('homeBalance').textContent=(typeof balanceReady!=='undefined'&&balanceReady.size<3)?'Loading…':money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld())); $('homeCommission').textContent=money(liveCommission()); $('homeWithdrawal').textContent=money(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(totalCreditedBonusAmount());
+  $('homeBalance').textContent=(typeof balanceReady!=='undefined'&&balanceReady.size<3)?'Loading…':money(authoritativeAvailableBalance()); $('homeCommission').textContent=money(liveCommission()); $('homeWithdrawal').textContent=money(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(totalCreditedBonusAmount());
   const unlocked=commonUnlocked();
   $('homeVipBadge').textContent=isBlocked()?'Blocked':unlocked?'VIP Active':'Not Active';
   $('homeVipBadge').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
@@ -4039,12 +4203,73 @@ function showMinimumWithdrawalPopup(cfg, method){
 document.addEventListener('DOMContentLoaded', bindMinimumPopupControls);
 bindMinimumPopupControls();
 
+function authoritativeAvailableBalance(){
+  if(!withdrawalDataReady()) return 0;
+  return Math.max(0, Number((computeSyncedWithdrawalBase() - totalWithdrawnOrHeld()).toFixed(2)));
+}
+
+function showWithdrawalSubmittedDialog(amountFormatted){
+  const dlg = document.getElementById('tpWithdrawalSubmittedDialog');
+  const amtEl = document.getElementById('tpWdSubAmount');
+  const stEl = document.getElementById('tpWdSubStatus');
+  if (amtEl) amtEl.textContent = String(amountFormatted || '—');
+  if (stEl) stEl.textContent = 'Pending';
+  if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
+    dlg.showModal();
+  }
+}
+
+function showWithdrawalEligibilityDialog(){
+  const dlg = document.getElementById('tpWithdrawalEligibilityDialog');
+  if (dlg && typeof dlg.showModal === 'function' && !dlg.open) {
+    dlg.showModal();
+  }
+}
+
+function bindWithdrawalStatusDialogs(){
+  const subOk = document.getElementById('tpWithdrawalSubmittedOK');
+  const subDlg = document.getElementById('tpWithdrawalSubmittedDialog');
+  if (subOk && !subOk.dataset.tpSubOkBound) {
+    subOk.dataset.tpSubOkBound = '1';
+    subOk.addEventListener('click', function(ev){
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const d = document.getElementById('tpWithdrawalSubmittedDialog');
+      if (d && d.open && typeof d.close === 'function') d.close();
+    });
+  }
+  if (subDlg && !subDlg.dataset.tpSubCancelBound) {
+    subDlg.dataset.tpSubCancelBound = '1';
+    subDlg.addEventListener('cancel', function(ev){ ev.preventDefault(); });
+  }
+
+  const eligOk = document.getElementById('tpWithdrawalEligibilityOK');
+  const eligDlg = document.getElementById('tpWithdrawalEligibilityDialog');
+  if (eligOk && !eligOk.dataset.tpEligOkBound) {
+    eligOk.dataset.tpEligOkBound = '1';
+    eligOk.addEventListener('click', function(ev){
+      if (ev && typeof ev.preventDefault === 'function') ev.preventDefault();
+      if (ev && typeof ev.stopPropagation === 'function') ev.stopPropagation();
+      const d = document.getElementById('tpWithdrawalEligibilityDialog');
+      if (d && d.open && typeof d.close === 'function') d.close();
+    });
+  }
+  if (eligDlg && !eligDlg.dataset.tpEligCancelBound) {
+    eligDlg.dataset.tpEligCancelBound = '1';
+    eligDlg.addEventListener('cancel', function(ev){ ev.preventDefault(); });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', bindWithdrawalStatusDialogs);
+bindWithdrawalStatusDialogs();
+
 function withdrawalModal(){
   __resetWdModalSession();
-  const ready=withdrawalDataReady(), arr=withdrawalArray(), available=ready?withdrawableBalance():0, total=available;
+  bindWithdrawalStatusDialogs();
+  const ready=withdrawalDataReady(), arr=withdrawalArray(), available=ready?authoritativeAvailableBalance():0, total=available;
   const balDisplay=ready?money(total):'Loading…';
   const availDisplay=ready?money(available):'Loading…';
-  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<span id="withdrawFundWarning" hidden><br>⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span></div>`;
+  const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<br>• Eligibility लेने के लिए कृपया एक फंड Unlock करें उसके बाद ही Withdrawal ले सकते हैं।</div>`;
   loadCryptoQuote().then(refreshWithdrawalLive);
   modal(`<div class="withdraw-head"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div><button type="button" class="tp-min-limits-btn" id="tpOpenMinLimitsBtn">Minimum Limits</button></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
   const minBtn = $('tpOpenMinLimitsBtn');
@@ -4064,7 +4289,6 @@ function withdrawalModal(){
   }
   renderWithdrawalForm('bank');
 }
-
 function withdrawStatusHtml(w) {
   const wdMap = getWithdrawalRecordsByCanonicalId();
   const cId = canonicalWithdrawalId(w);
@@ -4120,34 +4344,54 @@ function withdrawStatusHtml(w) {
   </article>`;
 }
 
+let withdrawalRequestBusy = false;
+
 function renderWithdrawalForm(type){
   if(!$('withdrawForm'))return;
   ['bankTab','upiTab','cryptoTab'].forEach(id=>$(id)?.classList.toggle('active',(id==='bankTab'&&type==='bank')||(id==='upiTab'&&type==='upi')||(id==='cryptoTab'&&type==='crypto')));
-  const ready=withdrawalDataReady(), opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join(''), available=ready?withdrawableBalance():0, q=availableUsdBtc(available);
+  const ready=withdrawalDataReady(), opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join(''), available=ready?authoritativeAvailableBalance():0, q=availableUsdBtc(available);
   const lim=resolveWithdrawalLimits(state.settings);
-  const locked=!ready || !withdrawalEligible() || !lim.valid;
+  const locked=!ready || !lim.valid;
   const lockNotice=!ready
     ? `<div id="withdrawLiveLock" class="notice-box"><b>Loading balance…</b><br>Please wait while your live balance loads.</div>`
-    : (!withdrawalEligible()
-      ? `<div id="withdrawLiveLock" class="notice-box"><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`
-      : (!lim.valid
-        ? `<div id="withdrawLiveLock" class="danger-box"><b>Withdrawal settings unavailable</b><br>Configured minimum withdrawal amounts are missing.</div>`
-        : `<div id="withdrawLiveLock" class="notice-box" hidden><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`));
+    : (!lim.valid
+      ? `<div id="withdrawLiveLock" class="danger-box"><b>Withdrawal settings unavailable</b><br>Configured minimum withdrawal amounts are missing.</div>`
+      : `<div id="withdrawLiveLock" class="notice-box" hidden></div>`);
   $('withdrawForm').innerHTML=lockNotice+`<div id="withdrawError" class="danger-box hidden"></div><div class="withdraw-available">You can withdraw up to <b>${ready?money(available):'Loading…'}</b></div>`+
   (type==='bank'?`<label>Amount<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
   type==='upi'?`<label>Amount<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
   `<div class="crypto-balance-grid"><div><small>USD Available</small><b>${ready?'$'+q.usd.toLocaleString('en-US',{maximumFractionDigits:2}):'Loading…'}</b></div><div><small>BTC Available</small><b>${ready?q.btc.toFixed(8)+' BTC':'Loading…'}</b></div></div><label>Crypto<select id="wdCryptoAsset"><option value="usdt">USDT</option><option value="btc">Bitcoin (BTC)</option></select></label><label>Amount<input id="wdAmount" type="number" min="0" step="0.00000001" placeholder="Enter amount"></label><label>Network<select id="wdCryptoNetwork"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">BTC</option><option value="OTHER">Other</option></select></label><label id="wdCryptoOtherWrap" class="hidden">Other Network<input id="wdCryptoOther" placeholder="Enter network"></label><label>Wallet Address<input id="wdWallet" autocomplete="off" placeholder="Enter wallet address"></label><button class="primary wide" id="submitWithdrawal" data-type="crypto">Submit Crypto Withdrawal</button>`);
-  $('submitWithdrawal').disabled=locked; $('submitWithdrawal').style.opacity=locked?'0.55':'1';
-  $('submitWithdrawal').onclick=()=>requestWithdrawal(type).catch(e=>{
-    if(e?.showMinPopup){
-      const er=$('withdrawError');
-      if(er){er.textContent='';er.dataset.minErr='';er.classList.add('hidden');}
-      try{ showMinimumWithdrawalPopup(state.settings, e.minMethod || type); }catch(_){ }
-      return;
-    }
-    const er=$('withdrawError');
-    if(er){er.textContent=e.message;er.dataset.minErr='';er.classList.remove('hidden');}else toast(e.message);
-  });
+  const subBtn = $('submitWithdrawal');
+  if (subBtn) {
+    subBtn.disabled = locked || withdrawalRequestBusy;
+    subBtn.style.opacity = subBtn.disabled ? '0.55' : '1';
+    subBtn.onclick = () => {
+      if (withdrawalRequestBusy) return;
+      subBtn.disabled = true;
+      requestWithdrawal(type).catch(e => {
+        if (e?.showEligPopup) {
+          showWithdrawalEligibilityDialog();
+          return;
+        }
+        if (e?.showMinPopup) {
+          const er = $('withdrawError');
+          if (er) { er.textContent = ''; er.dataset.minErr = ''; er.classList.add('hidden'); }
+          try { showMinimumWithdrawalPopup(state.settings, e.minMethod || type); } catch (_) { }
+          return;
+        }
+        const er = $('withdrawError');
+        if (er) { er.textContent = e.message; er.dataset.minErr = ''; er.classList.remove('hidden'); }
+        else toast(e.message);
+      }).finally(() => {
+        const currentBtn = $('submitWithdrawal');
+        if (currentBtn) {
+          const stillLocked = !withdrawalDataReady() || !resolveWithdrawalLimits(state.settings).valid;
+          currentBtn.disabled = stillLocked || withdrawalRequestBusy;
+          currentBtn.style.opacity = currentBtn.disabled ? '0.55' : '1';
+        }
+      });
+    };
+  }
   if(type==='crypto'){
     const assetEl=$('wdCryptoAsset'), networkEl=$('wdCryptoNetwork'), amountEl=$('wdAmount');
     const syncCryptoFields=()=>{
@@ -4211,46 +4455,70 @@ function withdrawalPermissionError(e,type,amountInr){
 }
 
 async function requestWithdrawal(type){
+  if (withdrawalRequestBusy) return;
   if(!withdrawalDataReady())throw Error("Balance loading. Try again.");
   const lim=resolveWithdrawalLimits(state.settings);
   if(!lim.valid){
-    const errObj=Error("Withdrawal settings unavailable");
-    throw errObj;
+    throw Error("Withdrawal settings unavailable");
+  }
+  if(!withdrawalEligible() || state.user?.accountStatus!=='running'){
+    const eligErr = Error('Withdrawal eligibility not verified');
+    eligErr.showEligPopup = true;
+    throw eligErr;
   }
   if(type==='crypto' && !(cryptoQuote.btcUsd>0 && cryptoQuote.btcInr>0))throw Error("Crypto rate unavailable. Try again.");
-  if(!withdrawalEligible())throw Error('Withdrawal locked. Pehle kam se kam ek Fund activate karein.');
-  if(state.user?.accountStatus!=='running')throw Error('Account status running nahi hai. Company se account status verify karwayein.');
-  if(type==='crypto'){
-    const asset=$('wdCryptoAsset')?.value||'usdt', amount=Number($('wdAmount')?.value||0), selectedNetwork=($('wdCryptoNetwork')?.value||'').trim(), network=(selectedNetwork==='OTHER'?($('wdCryptoOther')?.value||'').trim():selectedNetwork), wallet=($('wdWallet')?.value||'').trim(), available=withdrawableBalance();
-    if(!Number.isFinite(amount)||amount<=0)throw Error('Valid crypto amount enter karein.');
-    if(!network||!wallet)throw Error('Network aur wallet address required hai.');
-    if(asset==='usdt' && amount < lim.usdt){
-      const err=Error(`USDT minimum withdrawal ${lim.usdt} USDT hai.`);
-      err.showMinPopup=true; err.minMethod='usdt';
+
+  withdrawalRequestBusy = true;
+  try{
+    if(type==='crypto'){
+      const asset=$('wdCryptoAsset')?.value||'usdt', amount=Number($('wdAmount')?.value||0), selectedNetwork=($('wdCryptoNetwork')?.value||'').trim(), network=(selectedNetwork==='OTHER'?($('wdCryptoOther')?.value||'').trim():selectedNetwork), wallet=($('wdWallet')?.value||'').trim(), available=authoritativeAvailableBalance();
+      if(!Number.isFinite(amount)||amount<=0)throw Error('Valid crypto amount enter karein.');
+      if(!network||!wallet)throw Error('Network aur wallet address required hai.');
+      if(asset==='usdt' && amount < lim.usdt){
+        const err=Error(`USDT minimum withdrawal ${lim.usdt} USDT hai.`);
+        err.showMinPopup=true; err.minMethod='usdt';
+        throw err;
+      }
+      if(asset==='btc' && amount < lim.btc){
+        const err=Error(`Bitcoin minimum withdrawal ${lim.btc} BTC hai.`);
+        err.showMinPopup=true; err.minMethod='btc';
+        throw err;
+      }
+      const q=availableUsdBtc(available), valueInr=asset==='usdt'?amount*(Number(cryptoQuote.btcInr||0)/Number(cryptoQuote.btcUsd||1)):amount*(Number(cryptoQuote.btcInr||0));
+      if(valueInr>available+0.01)throw Error(`Aapke available withdrawal balance se zyada amount hai.`);
+      const details={asset,network,wallet,inrValue:Number(valueInr.toFixed(2)),usdEquivalent:asset==='btc'?amount*Number(cryptoQuote.btcUsd||0):amount,btcEquivalent:asset==='btc'?amount:q.btc,quoteAt:cryptoQuote.updatedAt};
+      const amountInr=Number(valueInr.toFixed(2)); withdrawalPermissionDiagnostic('crypto',amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10);
+      try{
+        await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type:'crypto',amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});
+      }catch(e){throw Error(withdrawalPermissionError(e,'crypto',amountInr));}
+      try{await addActivity('withdrawal','Withdrawal Pending',`${asset.toUpperCase()} • ${amount} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}
+      closeModal();
+      const assetUpper = asset.toUpperCase();
+      const cryptoAmtDisplay = `${Number(amount).toFixed(assetUpper === 'BTC' ? 8 : 2)} ${assetUpper}`;
+      showWithdrawalSubmittedDialog(cryptoAmtDisplay);
+      return;
+    }
+    const amount=Number($('wdAmount').value), min=lim.inr, available=authoritativeAvailableBalance();
+    if(!Number.isFinite(amount)||amount<=0)throw Error('Valid amount enter karein.');
+    if(amount < min){
+      const err=Error(`Minimum withdrawal amount is ₹${min}.`);
+      err.showMinPopup=true; err.minMethod=type;
       throw err;
     }
-    if(asset==='btc' && amount < lim.btc){
-      const err=Error(`Bitcoin minimum withdrawal ${lim.btc} BTC hai.`);
-      err.showMinPopup=true; err.minMethod='btc';
-      throw err;
-    }
-    const q=availableUsdBtc(available), valueInr=asset==='usdt'?amount*(Number(cryptoQuote.btcInr||0)/Number(cryptoQuote.btcUsd||1)):amount*(Number(cryptoQuote.btcInr||0));
-    if(valueInr>available+0.01)throw Error(`Aapke available withdrawal balance se zyada amount hai.`);
-    const details={asset,network,wallet,inrValue:Number(valueInr.toFixed(2)),usdEquivalent:asset==='btc'?amount*Number(cryptoQuote.btcUsd||0):amount,btcEquivalent:asset==='btc'?amount:q.btc,quoteAt:cryptoQuote.updatedAt};
-    const amountInr=Number(valueInr.toFixed(2)); withdrawalPermissionDiagnostic('crypto',amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10); try{await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type:'crypto',amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});}catch(e){throw Error(withdrawalPermissionError(e,'crypto',amountInr));} try{await addActivity('withdrawal','Withdrawal Pending',`${asset.toUpperCase()} • ${amount} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}closeModal();toast('Crypto withdrawal request Pending.');return;
+    if(amount>10000000||amount>available+0.01)throw Error(`Valid amount enter karein. Aap ${money(available)} tak withdraw kar sakte hain. Minimum ${money(min)}. Maximum ₹1,00,00,000 per withdrawal.`);
+    const details=type==='upi'?{upi:$('wdUpi').value.trim()}:{holder:$('wdHolder').value.trim(),account:$('wdAccount').value.trim(),confirm:$('wdConfirm').value.trim(),ifsc:$('wdIfsc').value.trim().toUpperCase(),phone:$('wdPhone').value.trim(),bank:$('wdBank').value.trim()};
+    if(type==='upi'&&!/^[^\s@]+@[^\s@]+$/.test(details.upi))throw Error('Valid UPI ID enter karein.');
+    if(type==='bank'){if(!details.holder||!details.account||details.account!==details.confirm||!details.ifsc||!details.phone||!details.bank)throw Error('Bank details complete karein.');}
+    const amountInr=Number(amount.toFixed(2)); withdrawalPermissionDiagnostic(type,amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10);
+    try{
+      await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type,amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});
+    }catch(e){throw Error(withdrawalPermissionError(e,type,amountInr));}
+    try{await addActivity('withdrawal','Withdrawal Pending',`${money(amount)} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}
+    closeModal();
+    showWithdrawalSubmittedDialog(money(amount));
+  } finally {
+    withdrawalRequestBusy = false;
   }
-  const amount=Number($('wdAmount').value), min=lim.inr, available=withdrawableBalance();
-  if(!Number.isFinite(amount)||amount<=0)throw Error('Valid amount enter karein.');
-  if(amount < min){
-    const err=Error(`Minimum withdrawal amount is ₹${min}.`);
-    err.showMinPopup=true; err.minMethod=type;
-    throw err;
-  }
-  if(amount>10000000||amount>available+0.01)throw Error(`Valid amount enter karein. Aap ${money(available)} tak withdraw kar sakte hain. Minimum ${money(min)}. Maximum ₹1,00,00,000 per withdrawal.`);
-  const details=type==='upi'?{upi:$('wdUpi').value.trim()}:{holder:$('wdHolder').value.trim(),account:$('wdAccount').value.trim(),confirm:$('wdConfirm').value.trim(),ifsc:$('wdIfsc').value.trim().toUpperCase(),phone:$('wdPhone').value.trim(),bank:$('wdBank').value.trim()};
-  if(type==='upi'&&!/^[^\s@]+@[^\s@]+$/.test(details.upi))throw Error('Valid UPI ID enter karein.');
-  if(type==='bank'){if(!details.holder||!details.account||details.account!==details.confirm||!details.ifsc||!details.phone||!details.bank)throw Error('Bank details complete karein.');}
-  const amountInr=Number(amount.toFixed(2)); withdrawalPermissionDiagnostic(type,amountInr); const r=push(ref(db,`withdrawals/${me.uid}`)),withdrawalId='WDR-'+String(now()).slice(-10); try{await set(r,{id:r.key,withdrawalId,uid:me.uid,userCode:state.user?.userCode||'',username:state.user?.username||'',email:me.email||'',type,amount,amountInr,details,status:'pending',balanceSource:'commission_bonus_only',balanceHeld:true,refunded:false,createdAt:now()});}catch(e){throw Error(withdrawalPermissionError(e,type,amountInr));} try{await addActivity('withdrawal','Withdrawal Pending',`${money(amount)} • ${withdrawalId}`);}catch(e){console.warn('Withdrawal activity log failed:',e);}closeModal();toast('Withdrawal Pending. Amount held from Total & Withdrawal Balance.');
 }
 
 let withdrawalSuccessPopupBusy=false;
