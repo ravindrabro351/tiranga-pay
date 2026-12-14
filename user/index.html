@@ -1428,6 +1428,119 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   }
 }
 
+/* FIX 1 & FIX 5 — Compact Minimum Limits Button & Compact Activity-Style Withdrawal History Cards */
+.tp-min-limits-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: linear-gradient(135deg, #ffffff, #f1f5f9);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tp-min-limits-btn:active {
+  transform: scale(0.97);
+}
+.withdraw-history-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+  border-radius: 18px;
+  border-left: 4px solid var(--status-color);
+  background: linear-gradient(135deg, #ffffff, #edf3fa);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .06);
+}
+.withdraw-history-card.is-success {
+  --status-color: #16834b;
+  --status-bg: #dff6e7;
+}
+.withdraw-history-card.is-pending {
+  --status-color: #b66a13;
+  --status-bg: #fff1dc;
+}
+.withdraw-history-card.is-rejected,
+.withdraw-history-card.is-failed {
+  --status-color: #c53232;
+  --status-bg: #ffe5e5;
+}
+.withdraw-history-card.is-processing {
+  --status-color: #2563eb;
+  --status-bg: #dbeafe;
+}
+.withdraw-history-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--status-bg, #f1f5f9);
+  color: var(--status-color, #475569);
+  font-weight: 800;
+}
+.withdraw-history-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.withdraw-history-title {
+  color: var(--status-color);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+.withdraw-history-badge {
+  color: var(--status-color);
+  background: var(--status-bg);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.withdraw-history-details {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.withdraw-history-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.withdraw-history-sub,
+.withdraw-history-time {
+  color: #64748b;
+  font-size: 12px;
+  margin-top: 3px;
+}
+.withdraw-history-more {
+  margin-top: 4px;
+  font-size: 11px;
+  color: #64748b;
+}
+.withdraw-history-more summary {
+  cursor: pointer;
+  color: #475569;
+  font-weight: 600;
+  list-style: none;
+}
+.withdraw-history-more-body {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
 /* TASK 6 — Withdrawal Successful 3D Liquid Glass Popup */
 .withdraw-glass-overlay {
     position: fixed;
@@ -2508,6 +2621,58 @@ function canonicalWithdrawalId(row){
   return rawId.toUpperCase();
 }
 
+function getWithdrawalRecordsByCanonicalId(){
+  const map = new Map();
+  const rawWd = state.withdrawals || {};
+  for (const [key, w] of Object.entries(rawWd)) {
+    if (!w || typeof w !== 'object') continue;
+    const item = Object.assign({ id: key }, w);
+    const cid = canonicalWithdrawalId(item);
+    if (!cid) continue;
+    map.set(cid, item);
+  }
+  return map;
+}
+
+function hasConfirmedWithdrawalLedgerTx(canonicalId){
+  if (!canonicalId) return false;
+  const txs = Object.values(state.transactions || {});
+  return txs.some(t => {
+    if (!t || typeof t !== 'object') return false;
+    if (String(t.type || '').trim().toLowerCase() !== 'withdrawal') return false;
+    const st = String(t.status || '').trim().toLowerCase();
+    if (['completed', 'verified', 'approved', 'credited', 'paid', 'success'].indexOf(st) === -1) return false;
+    const txWdrId = canonicalWithdrawalId(t);
+    return !!(txWdrId && txWdrId === canonicalId);
+  });
+}
+
+function resolveAuthoritativeWithdrawalStatus(w, matchedRecord){
+  const rec = matchedRecord || w || {};
+  if (rec.isSimulated === true || rec.simulated === true) {
+    return { bucket: 'pending', label: 'Pending', verified: false };
+  }
+  const rawSt = String(rec.status || w?.status || 'pending').trim().toLowerCase();
+  const paySt = String(rec.paymentStatus || w?.paymentStatus || '').trim().toLowerCase();
+  const hasLedgerConfirm = hasConfirmedWithdrawalLedgerTx(canonicalWithdrawalId(rec));
+
+  if (rawSt === 'rejected' || rawSt === 'declined' || rawSt === 'cancelled') {
+    return { bucket: 'rejected', label: 'Rejected', verified: true };
+  }
+  if (rawSt === 'failed' || rawSt === 'error') {
+    return { bucket: 'failed', label: 'Failed', verified: true };
+  }
+  if (rawSt === 'processing') {
+    return { bucket: 'processing', label: 'Processing', verified: false };
+  }
+  const explicitConfirmed = (['success', 'paid', 'completed'].indexOf(rawSt) !== -1) &&
+    rec.verified !== false && paySt !== 'pending' && paySt !== 'unverified';
+  if (explicitConfirmed || hasLedgerConfirm) {
+    return { bucket: 'success', label: 'Success', verified: true };
+  }
+  return { bucket: 'pending', label: 'Pending', verified: false };
+}
+
 function withdrawalStatusRank(stLower){
   const s = String(stLower || '').toLowerCase();
   if (/reject|fail|cancel|declin/.test(s)) return 3;
@@ -2518,6 +2683,7 @@ function withdrawalStatusRank(stLower){
 
 function activityArray(){
   const rawRows = Object.entries(state.activities || {}).map(([id, a]) => ({ id, ...a }));
+  const wdById = getWithdrawalRecordsByCanonicalId();
   const deduped = [];
   const keyToIndex = new Map();
   const wdrAmountById = new Map();
@@ -2560,20 +2726,16 @@ function activityArray(){
     }
   };
 
-  // Track amounts per canonical withdrawal ID to detect amount mismatches without merging distinct withdrawals
-  for (const w of withdrawalArray()) {
-    const cId = canonicalWithdrawalId(w);
-    if (!cId) continue;
+  for (const [cid, w] of wdById.entries()) {
     const amtNum = Number(withdrawalValueInr(w));
     if (Number.isFinite(amtNum) && amtNum > 0) {
-      if (!wdrAmountById.has(cId)) wdrAmountById.set(cId, amtNum);
-      else if (Math.abs(wdrAmountById.get(cId) - amtNum) > 0.01) {
+      if (!wdrAmountById.has(cid)) wdrAmountById.set(cid, amtNum);
+      else if (Math.abs(wdrAmountById.get(cid) - amtNum) > 0.01) {
         w._amountMismatch = true;
       }
     }
   }
 
-  // 1. Process real activityLogs entries first
   for (let r of rawRows) {
     const rawId = String(r.id || '').trim();
     const tLower = String(r.type || '').trim().toLowerCase();
@@ -2588,15 +2750,16 @@ function activityArray(){
     } else if (tLower === 'withdrawal' || titleLower.includes('withdraw')) {
       const cId = canonicalWithdrawalId(r);
       normKey = 'wdr:' + (cId || rawId);
-      const stRaw = String(r.status || '').trim();
-      const stLower = stRaw.toLowerCase();
-      const resolvedSt = stLower || (/reject|fail|cancel|declin/.test(titleLower) ? 'rejected' : (/succ|paid|complet/.test(titleLower) ? 'success' : 'pending'));
-      const labelSt = /reject|fail|cancel|declin/.test(resolvedSt) ? 'Rejected' : (/succ|paid|complet/.test(resolvedSt) ? 'Successful' : 'Pending');
+      const authRec = cId ? wdById.get(cId) : null;
+      const stInfo = authRec
+        ? resolveAuthoritativeWithdrawalStatus(r, authRec)
+        : resolveAuthoritativeWithdrawalStatus(r, Object.assign({}, r, { status: r.status || (titleLower.includes('reject') ? 'rejected' : titleLower.includes('fail') ? 'failed' : titleLower.includes('process') ? 'processing' : titleLower.includes('success') || titleLower.includes('paid') ? 'success' : 'pending') }));
+      const titleSuffix = stInfo.bucket === 'success' ? 'Successful' : stInfo.label;
       r = Object.assign({}, r, {
         withdrawalId: cId,
-        status: resolvedSt,
-        title: 'Withdrawal ' + labelSt,
-        message: msgStr + (r._amountMismatch ? ' • Amount Mismatch' : '')
+        status: stInfo.bucket,
+        title: 'Withdrawal ' + titleSuffix,
+        message: msgStr + ((authRec?._amountMismatch || r._amountMismatch) ? ' • Amount Mismatch' : '')
       });
     } else if (tLower === 'activation' || titleLower.includes('activat')) {
       const fKey = String(r.fundKey || '').trim().toLowerCase();
@@ -2609,7 +2772,6 @@ function activityArray(){
     upsertUnique(r, normKey);
   }
 
-  // 2. Include completed bonus ledger records if no matching bonus activity is present
   for (const [id, t] of Object.entries(state.transactions || {})) {
     if (!t || typeof t !== 'object') continue;
     const type = String(t.type || '').trim().toLowerCase();
@@ -2629,13 +2791,9 @@ function activityArray(){
     }, bonusKey);
   }
 
-  // 3. Upsert canonical withdrawal records so status updates to current verified Success or Rejected without duplicates
-  for (const w of withdrawalArray()) {
-    const cId = canonicalWithdrawalId(w);
-    if (!cId) continue;
-    const stRaw = String(w.status || 'pending').trim();
-    const stLower = stRaw.toLowerCase();
-    const labelSt = /reject|fail|cancel|declin/.test(stLower) ? 'Rejected' : (/succ|paid|complet/.test(stLower) ? 'Successful' : 'Pending');
+  for (const [cId, w] of wdById.entries()) {
+    const stInfo = resolveAuthoritativeWithdrawalStatus(w, w);
+    const titleSuffix = stInfo.bucket === 'success' ? 'Successful' : stInfo.label;
     const wdrKey = 'wdr:' + cId;
     const refText = String(w.referenceId || w.reference || w.utr || w.txRef || '').trim();
     const amtNum = Number(withdrawalValueInr(w));
@@ -2646,14 +2804,13 @@ function activityArray(){
       withdrawalId: cId,
       referenceId: refText,
       type: 'withdrawal',
-      status: stLower,
-      title: 'Withdrawal ' + labelSt,
+      status: stInfo.bucket,
+      title: 'Withdrawal ' + titleSuffix,
       message: money(amtNum) + (refText ? (' • Ref: ' + refText) : '') + (amtMismatch ? ' • Amount Mismatch' : ''),
       createdAt: Number(w.createdAt) || 0
     }, wdrKey);
   }
 
-  // 4. Include active fund records only when not already represented
   for (const key of [...FUND_KEYS, 'allFunds']) {
     const fund = state.user?.fundActivations?.[key];
     if (fund?.active !== true) continue;
@@ -2929,13 +3086,20 @@ function renderTransactions(){
   document.querySelectorAll('[data-txf]').forEach(b=>b.onclick=()=>{txFilter=b.dataset.txf;renderTransactions()});
   let arr=txArray(); if(txFilter!=='all') arr=arr.filter(t=>String(t.type||'credit').toLowerCase()===txFilter);
   const historyTotals=$('historyLiveTotals'); if(historyTotals) historyTotals.innerHTML=`<div><small>Total Balance</small><b>${money(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</b></div><div><small>Total Commission</small><b>${money(liveCommission())}</b></div><div><small>Transactions</small><b>${txArray().length.toLocaleString('en-IN')}</b></div>`;
+  const wdById = getWithdrawalRecordsByCanonicalId();
   const txMarkup=arr.length?arr.map(t=>{
     const type=String(t.type||'credit').toLowerCase();
     const rawAmt=Number(t.amount||0);
     const isSimulated=!!(t.simulated||t.isSimulated||String(t.source||'').toLowerCase().includes('sim')||String(t.source||'').toLowerCase().includes('demo'));
     const negative=['debit','withdrawal'].includes(type) || rawAmt < 0;
     const signed=negative?'−':'+';
-    const rawStatus=String(t.status||'completed').trim().toLowerCase();
+    let rawStatus=String(t.status||'completed').trim().toLowerCase();
+    if(type==='withdrawal'){
+      const cId=canonicalWithdrawalId(t);
+      const authWd=cId ? wdById.get(cId) : null;
+      const stInfo=resolveAuthoritativeWithdrawalStatus(t, authWd || t);
+      rawStatus = stInfo.bucket === 'success' ? 'completed' : stInfo.bucket;
+    }
     const statusClass=['rejected','failed','cancelled','declined'].includes(rawStatus)?'status-rejected':['pending','processing','verifying'].includes(rawStatus)?'status-pending':'status-completed';
     const statusLabel=rawStatus.toUpperCase();
     const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">SIMULATED / DEMO</span>':'';
@@ -2958,7 +3122,7 @@ function resolveActivityVisual(a){
   }
   if(rawType==='withdrawal'||combined.includes('withdraw')){
     if(combined.includes('reject')||statusStr==='rejected'||statusStr==='failed'||statusStr==='declined'){
-      return { cat:'withdrawal', actClass:'act-wdr-rejected', iconKey:'withdrawal', badgeText:'Rejected' };
+      return { cat:'withdrawal', actClass:'act-wdr-rejected', iconKey:'withdrawal', badgeText:combined.includes('fail')||statusStr==='failed'?'Failed':'Rejected' };
     }
     if(combined.includes('success')||combined.includes('paid')||combined.includes('completed')||statusStr==='success'||statusStr==='paid'||statusStr==='completed'){
       return { cat:'withdrawal', actClass:'act-wdr-success', iconKey:'withdrawal', badgeText:'Success' };
@@ -3880,91 +4044,80 @@ function withdrawalModal(){
   const ready=withdrawalDataReady(), arr=withdrawalArray(), available=ready?withdrawableBalance():0, total=available;
   const balDisplay=ready?money(total):'Loading…';
   const availDisplay=ready?money(available):'Loading…';
-  const lim=resolveWithdrawalLimits(state.settings);
   const withdrawTaxNotice = `<div class="notice-box" style="margin-top:10px"><b>🇮🇳 Tiranga Pay VIP Withdrawal &amp; Tax Rule:</b><br>• Pehle kam se kam <b>ek fund activate karein</b>, uske baad withdrawal lein.<br>• VIP Processing / TDS &amp; Service Tax applicable rules ke mutabik lagu hoga (Company settings ke anusaar).<span id="withdrawFundWarning" hidden><br>⚠️ Aapka koi fund abhi active nahi hai — pehle ek fund activate karein.</span></div>`;
-  const minSummaryHtml = lim.valid
-    ? `<div class="notice-box" style="margin-top:8px"><b>Configured Minimums:</b> Bank / UPI: <b>₹${lim.inr}</b> • USDT: <b>${lim.usdt} USDT</b> • BTC: <b>${lim.btc} BTC</b></div>`
-    : `<div class="danger-box" style="margin-top:8px">Withdrawal settings unavailable. Please check admin configuration before submitting.</div>`;
   loadCryptoQuote().then(refreshWithdrawalLive);
-  modal(`<div class="withdraw-head"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div>${withdrawTaxNotice}${minSummaryHtml}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
+  modal(`<div class="withdraw-head"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><h2>Withdrawal</h2><p>Commission + claimed bonus only</p></div><button type="button" class="tp-min-limits-btn" id="tpOpenMinLimitsBtn">Minimum Limits</button></div>${withdrawTaxNotice}<div class="balance-pair"><div class="withdraw-balance"><small>Total Balance</small><strong>${balDisplay}</strong><span>Credit + available earnings</span></div><div class="withdraw-balance"><small>Withdrawal Balance</small><strong>${availDisplay}</strong><span>Commission + claimed bonus only</span></div></div><div id="cryptoBalancePair">${ready?cryptoBalanceHtml(available):'<div class="crypto-balance-grid"><div><small>USD Available</small><b>Loading…</b></div><div><small>BTC Available</small><b>Loading…</b></div></div>'}</div><div class="tabs"><button id="bankTab" class="active">Bank Withdrawal</button><button id="upiTab">UPI Withdrawal</button><button id="cryptoTab">Crypto Withdrawal</button></div><div id="withdrawForm"></div><div class="history-title"><div><h3>Withdrawal History</h3><p>Track every request and status</p></div><span class="vip-mini">VIP</span></div><div class="withdraw-history">${ready?(arr.slice(0,30).map(withdrawStatusHtml).join('')||'<div class="notice-box">No withdrawal requests yet.</div>'):'Loading…'}</div>`);
+  const minBtn = $('tpOpenMinLimitsBtn');
+  if (minBtn) {
+    minBtn.onclick = () => {
+      try {
+        const activeTabType = $('cryptoTab')?.classList.contains('active')
+          ? ($('wdCryptoAsset')?.value === 'btc' ? 'btc' : 'usdt')
+          : ($('upiTab')?.classList.contains('active') ? 'upi' : 'bank');
+        showMinimumWithdrawalPopup(state.settings, activeTabType);
+      } catch (err) {
+        const er = $('withdrawError');
+        if (er) { er.textContent = err?.message || 'Withdrawal settings unavailable'; er.classList.remove('hidden'); }
+        else toast(err?.message || 'Withdrawal settings unavailable');
+      }
+    };
+  }
   renderWithdrawalForm('bank');
 }
 
-
 function withdrawStatusHtml(w) {
-  const status = String(
-    w.status || 'pending'
-  ).toLowerCase();
+  const wdMap = getWithdrawalRecordsByCanonicalId();
+  const cId = canonicalWithdrawalId(w);
+  const authRec = (cId && wdMap.get(cId)) || w || {};
+  const stInfo = resolveAuthoritativeWithdrawalStatus(w, authRec);
+  const cardClass = stInfo.bucket === 'success'
+    ? 'is-success'
+    : ((stInfo.bucket === 'rejected' || stInfo.bucket === 'failed')
+      ? ('is-' + stInfo.bucket)
+      : (stInfo.bucket === 'processing' ? 'is-processing' : 'is-pending'));
+  const badgeLabel = stInfo.label;
+  const headingTitle = stInfo.bucket === 'success'
+    ? 'Withdrawal Successful'
+    : ('Withdrawal ' + badgeLabel);
 
-  const cls =
-    status === 'paid' ? 'success' :
-    status === 'rejected' ? 'rejected' :
-    status === 'processing' ? 'processing' :
-    'pending';
+  const methodUpper = String(authRec.type || w?.type || 'bank').trim().toUpperCase();
+  const asset = String(authRec.details?.asset || w?.details?.asset || '').toUpperCase();
+  const methodDisplay = (methodUpper === 'CRYPTO' && asset) ? `${methodUpper} (${asset})` : methodUpper;
+  const amountVal = (methodUpper === 'CRYPTO')
+    ? `${Number(authRec.amount ?? w?.amount ?? 0).toFixed(asset === 'BTC' ? 8 : 2)} ${asset || 'CRYPTO'}`
+    : money(Number(authRec.amount ?? w?.amount ?? 0));
 
-  const icon =
-    cls === 'success' ? '✓' :
-    cls === 'rejected' ? '×' :
-    cls === 'processing' ? '↻' : '↑';
+  const reqIdText = String(authRec.withdrawalId || w?.withdrawalId || cId || authRec.id || w?.id || '').trim();
+  const refText = String(authRec.referenceId || authRec.reference || w?.referenceId || w?.reference || '').trim();
+  const rejectText = String(authRec.rejectReason || w?.rejectReason || '').trim();
+  const amtNum = Number(withdrawalValueInr(authRec));
+  const expectedInr = Number(authRec.amountInr ?? amtNum);
+  const hasMismatch = Number.isFinite(amtNum) && Number.isFinite(expectedInr) && Math.abs(amtNum - expectedInr) > 0.01;
 
-  const label =
-    cls === 'success' ? 'Paid' :
-    cls[0].toUpperCase() + cls.slice(1);
+  const extraLines = [];
+  if (reqIdText) extraLines.push(`Request ID: ${esc(reqIdText)}`);
+  if (refText) extraLines.push(`Reference: ${esc(refText)}`);
+  if ((stInfo.bucket === 'rejected' || stInfo.bucket === 'failed') && rejectText) {
+    extraLines.push(`Reason: ${esc(rejectText)}`);
+  }
+  if (hasMismatch) extraLines.push('Amount mismatch flagged');
 
-  const asset = String(
-    w.details?.asset || ''
-  ).toUpperCase();
+  const detailsCollapseHtml = extraLines.length
+    ? `<details class="withdraw-history-more"><summary>Details</summary><div class="withdraw-history-more-body">${extraLines.join('<br>')}</div></details>`
+    : '';
 
-  const destination =
-    w.type === 'crypto' ? asset :
-    w.type === 'upi' ? 'UPI' :
-    'Bank Withdrawal';
-
-  const amountLabel =
-    w.type === 'crypto'
-      ? `${Number(w.amount || 0).toFixed(
-          asset === 'BTC' ? 8 : 2
-        )} ${asset}`
-      : money(w.amount);
-
-  return `
-    <article class="withdraw-card ${cls}">
-      <div class="withdraw-icon">${icon}</div>
-      <div class="withdraw-info">
-        <div class="topline">
-          <div>
-            <h4>${esc(
-              (w.type || 'bank').toUpperCase()
-            )} Withdrawal</h4>
-            <p>${esc(destination)}</p>
-          </div>
-          <div>
-            <strong>${esc(amountLabel)}</strong>
-            <span class="status-chip ${cls}">
-              ${label}
-            </span>
-          </div>
-        </div>
-        <p>
-          Request ID:
-          ${esc(w.withdrawalId || w.id || '')}
-          • ${dt(w.createdAt)}
-        </p>
-        ${w.status === 'rejected'
-          ? `<p class="reason">
-              Reason: ${esc(
-                w.rejectReason || 'Rejected'
-              )}
-            </p>`
-          : ''}
-        ${w.referenceId
-          ? `<p>Reference:
-              ${esc(w.referenceId)}
-            </p>`
-          : ''}
+  return `<article class="withdraw-history-card ${cardClass}">
+    <div class="withdraw-history-icon" aria-hidden="true">${ledgerIcon('withdrawal')}</div>
+    <div class="withdraw-history-details">
+      <div class="withdraw-history-top">
+        <h4 class="withdraw-history-title">${esc(headingTitle)}</h4>
+        <span class="withdraw-history-badge">${esc(badgeLabel)}</span>
       </div>
-    </article>
-  `;
+      <div class="withdraw-history-sub">${esc(amountVal)} • ${esc(methodDisplay)}</div>
+      <div class="withdraw-history-time">${dt(authRec.createdAt || w?.createdAt)}</div>
+      ${detailsCollapseHtml}
+    </div>
+  </article>`;
 }
 
 function renderWithdrawalForm(type){
@@ -3980,12 +4133,10 @@ function renderWithdrawalForm(type){
       : (!lim.valid
         ? `<div id="withdrawLiveLock" class="danger-box"><b>Withdrawal settings unavailable</b><br>Configured minimum withdrawal amounts are missing.</div>`
         : `<div id="withdrawLiveLock" class="notice-box" hidden><b>Withdrawal unavailable</b><br>Loading balance or fund activation required.</div>`));
-  const inrMinHint = lim.valid ? `<small style="color:#64748b">Min: ₹${lim.inr}</small>` : `<small style="color:#b42318">Withdrawal settings unavailable</small>`;
-  const cryptoMinHint = lim.valid ? `<small id="tpCryptoMinHint" style="color:#64748b">Min: ${lim.usdt} USDT</small>` : `<small id="tpCryptoMinHint" style="color:#b42318">Withdrawal settings unavailable</small>`;
   $('withdrawForm').innerHTML=lockNotice+`<div id="withdrawError" class="danger-box hidden"></div><div class="withdraw-available">You can withdraw up to <b>${ready?money(available):'Loading…'}</b></div>`+
-  (type==='bank'?`<label>Amount${inrMinHint}<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
-  type==='upi'?`<label>Amount${inrMinHint}<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
-  `<div class="crypto-balance-grid"><div><small>USD Available</small><b>${ready?'$'+q.usd.toLocaleString('en-US',{maximumFractionDigits:2}):'Loading…'}</b></div><div><small>BTC Available</small><b>${ready?q.btc.toFixed(8)+' BTC':'Loading…'}</b></div></div><label>Crypto<select id="wdCryptoAsset"><option value="usdt">USDT</option><option value="btc">Bitcoin (BTC)</option></select></label><label>Amount${cryptoMinHint}<input id="wdAmount" type="number" min="0" step="0.00000001" placeholder="Enter amount"></label><label>Network<select id="wdCryptoNetwork"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">BTC</option><option value="OTHER">Other</option></select></label><label id="wdCryptoOtherWrap" class="hidden">Other Network<input id="wdCryptoOther" placeholder="Enter network"></label><label>Wallet Address<input id="wdWallet" autocomplete="off" placeholder="Enter wallet address"></label><button class="primary wide" id="submitWithdrawal" data-type="crypto">Submit Crypto Withdrawal</button>`);
+  (type==='bank'?`<label>Amount<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Account Holder Name<input id="wdHolder" placeholder="Holder Name"></label><label>Account Number<input id="wdAccount" inputmode="numeric" placeholder="Account Number"></label><label>Confirm Account Number<input id="wdConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label><label>IFSC Code<input id="wdIfsc" maxlength="11" placeholder="IFSC"></label><label>Mobile Number<input id="wdPhone" maxlength="10" inputmode="numeric" placeholder="Mobile"></label><label>Bank Name<input id="wdBank" list="withdrawBankList" placeholder="Bank Name"><datalist id="withdrawBankList">${opts}</datalist></label><button class="primary wide" id="submitWithdrawal" data-type="bank">Submit Withdrawal</button>`:
+  type==='upi'?`<label>Amount<input id="wdAmount" type="number" min="${lim.valid?lim.inr:0}" max="${Math.min(available,10000000)}" placeholder="Amount"></label><label>Valid UPI ID<input id="wdUpi" placeholder="name@bank"></label><button class="primary wide" id="submitWithdrawal" data-type="upi">Submit Withdrawal</button>`:
+  `<div class="crypto-balance-grid"><div><small>USD Available</small><b>${ready?'$'+q.usd.toLocaleString('en-US',{maximumFractionDigits:2}):'Loading…'}</b></div><div><small>BTC Available</small><b>${ready?q.btc.toFixed(8)+' BTC':'Loading…'}</b></div></div><label>Crypto<select id="wdCryptoAsset"><option value="usdt">USDT</option><option value="btc">Bitcoin (BTC)</option></select></label><label>Amount<input id="wdAmount" type="number" min="0" step="0.00000001" placeholder="Enter amount"></label><label>Network<select id="wdCryptoNetwork"><option value="TRC20">TRC20</option><option value="ERC20">ERC20</option><option value="BEP20">BEP20</option><option value="BTC">BTC</option><option value="OTHER">Other</option></select></label><label id="wdCryptoOtherWrap" class="hidden">Other Network<input id="wdCryptoOther" placeholder="Enter network"></label><label>Wallet Address<input id="wdWallet" autocomplete="off" placeholder="Enter wallet address"></label><button class="primary wide" id="submitWithdrawal" data-type="crypto">Submit Crypto Withdrawal</button>`);
   $('submitWithdrawal').disabled=locked; $('submitWithdrawal').style.opacity=locked?'0.55':'1';
   $('submitWithdrawal').onclick=()=>requestWithdrawal(type).catch(e=>{
     if(e?.showMinPopup){
@@ -3998,12 +4149,9 @@ function renderWithdrawalForm(type){
     if(er){er.textContent=e.message;er.dataset.minErr='';er.classList.remove('hidden');}else toast(e.message);
   });
   if(type==='crypto'){
-    const assetEl=$('wdCryptoAsset'), networkEl=$('wdCryptoNetwork'), amountEl=$('wdAmount'), hintEl=$('tpCryptoMinHint');
+    const assetEl=$('wdCryptoAsset'), networkEl=$('wdCryptoNetwork'), amountEl=$('wdAmount');
     const syncCryptoFields=()=>{
       const asset=assetEl?.value||'usdt';
-      if(hintEl && lim.valid){
-        hintEl.textContent = asset==='btc' ? `Min: ${lim.btc} BTC` : `Min: ${lim.usdt} USDT`;
-      }
       if(amountEl){ amountEl.step=asset==='btc'?'0.00000001':'0.01'; amountEl.placeholder=asset==='btc'?'Enter BTC amount':'Enter USDT amount'; }
       if(networkEl){
         const isBtc=asset==='btc';

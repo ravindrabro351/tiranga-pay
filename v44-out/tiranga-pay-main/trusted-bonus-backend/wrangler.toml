@@ -1,7 +1,0 @@
-name = "tiranga-pay-bonus-worker"
-main = "worker.js"
-compatibility_date = "2026-12-01"
-
-[vars]
-FIREBASE_DATABASE_URL = "https://tirangapayroyalhub-default-rtdb.firebaseio.com"
-ALLOWED_ORIGINS = "https://tirangapayroyalhub.web.app,https://tirangapayroyalhub.firebaseapp.com"
