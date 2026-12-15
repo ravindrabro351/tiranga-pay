@@ -438,7 +438,14 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
     <section id="panel-notificationsActivity" class="panel"><div class="section-head"><div><h2>Notifications & Activity</h2><p>Send global or user-specific notifications</p></div></div><div class="two-col"><div class="box form-stack"><label>Recipient<select id="notifyUser"></select></label><label>Title<input id="notifyTitle" placeholder="Notification title"></label><label>Message<textarea id="notifyMessage" placeholder="Message"></textarea></label><button id="sendNotificationBtn" class="btn green">Send Notification</button></div><div class="box"><h3>Recent Admin Activity</h3><div id="activityFeedBody" class="feed"></div></div></div></section>
 
 
-<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Trusted Bonus Claim Worker URL (Free Cloudflare Worker)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><button id="saveGeneralBtn" class="btn green">Save General Settings</button></div></section>
+<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Trusted Bonus Claim Worker URL (Free Cloudflare Worker)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><div class="box" style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;">
+  <h3 style="margin:0 0 8px;">Referral Settings</h3>
+  <label>Registration Bonus (₹)<input id="regBonusAmountSetting" type="number" min="0" step="0.01" placeholder="299"></label>
+  <label>Verified Referral Promotional Bonus (₹)<input id="refPromoBonusSetting" type="number" min="0" step="0.01" placeholder="300"></label>
+  <label>Referral Reward Target<input id="refRewardTargetSetting" type="number" min="1" step="1" placeholder="3"></label>
+  <label>Automatic Promotional Reward<select id="autoRefPromoSetting"><option value="off">OFF</option><option value="on">ON</option></select></label>
+</div>
+<button id="saveGeneralBtn" class="btn green">Save General Settings</button></div></section>
 
     <section id="panel-bankDirectory" class="panel"><div class="section-head"><div><h2>All India Bank Directory</h2><p>Starter RBI-derived list is editable. Add, enable or disable banks.</p></div><div class="actions"><button id="seedBanksBtn" class="btn outline">Seed 211 Banks</button><button id="addBankBtn" class="btn green">Add Bank</button></div></div><div class="box filters"><input id="bankSearch" placeholder="Search bank"></div><div id="bankDirectoryBody" class="feed"></div></section>
 
@@ -1560,24 +1567,28 @@ function renderReferralRewardClaims(){
 }
 async function approveReferralReward(uid){
   const c=referralRewardClaims[uid];if(!c)return;
-  const fund=c.selectedFund; if(!fund)return toast('Fund not selected.');
+  if(String(c.status||'').toLowerCase()==='approved')return toast('Referral reward already approved.');
+  const fund=c.selectedFund;
   const stamp=now(),up={};
   up[`referralRewardClaims/${uid}/status`]='approved';
   up[`referralRewardClaims/${uid}/approvedAt`]=stamp;
   up[`referralRewardClaims/${uid}/approvedBy`]=me.uid;
-  up[`users/${uid}/fundActivations/${fund}/active`]=true;
-  up[`users/${uid}/fundActivations/${fund}/activationMethod`]='referral_reward';
-  up[`users/${uid}/fundActivations/${fund}/activatedAt`]=stamp;
-  up[`users/${uid}/accountStatus`]='running';
-  up[`users/${uid}/activationStatus`]='verified';
+  if(fund && state.user?.fundActivations?.[fund]){
+    up[`users/${uid}/fundActivations/${fund}/active`]=true;
+    up[`users/${uid}/fundActivations/${fund}/activationMethod`]='referral_reward';
+    up[`users/${uid}/fundActivations/${fund}/activatedAt`]=stamp;
+    up[`users/${uid}/accountStatus`]='running';
+    up[`users/${uid}/activationStatus`]='verified';
+  }
   await update(ref(db),up);
   toast('Referral reward approved.');
 }
 async function rejectReferralReward(uid){
+  const c=referralRewardClaims[uid];if(!c)return;
+  if(String(c.status||'').toLowerCase()==='approved')return toast('Already approved reward cannot be rejected.');
   await update(ref(db,`referralRewardClaims/${uid}`),{status:'rejected',rejectedAt:now(),rejectedBy:me.uid});
   toast('Referral reward rejected.');
 }
-
 
 /* AUTO_REFERRAL_ADMIN_LIVE_FIX_V1 */
 let referralsLive={};
@@ -2322,19 +2333,54 @@ function renderFundPaymentNotices(){
     };
   });
 }
-function renderSettings(){if(document.activeElement!==$('minWithdrawal'))$('minWithdrawal').value=settings.minWithdrawal??settings.minimumWithdrawal??0;if($('minimumUSDTWithdrawal')&&document.activeElement!==$('minimumUSDTWithdrawal'))$('minimumUSDTWithdrawal').value=settings.minimumUSDTWithdrawal??'';if($('minimumBTCWithdrawal')&&document.activeElement!==$('minimumBTCWithdrawal'))$('minimumBTCWithdrawal').value=settings.minimumBTCWithdrawal??'';if(document.activeElement!==$('appTagline'))$('appTagline').value=settings.appTagline||'Bharat ka Vishwas, Tirange ke Saath';if(document.activeElement!==$('githubApkUrl'))$('githubApkUrl').value=settings.githubApkUrl||'';if(document.activeElement!==$('apkDownloadUrl'))$('apkDownloadUrl').value=settings.apkDownloadUrl||'';if($('bonusClaimApiUrl')&&document.activeElement!==$('bonusClaimApiUrl'))$('bonusClaimApiUrl').value=settings.bonusClaimApiUrl||'';if(document.activeElement!==$('paymentWarning'))$('paymentWarning').value=settings.paymentWarning||'Fake / invalid UTR submit na karein. Repeated rejection par penalty aur ID block ho sakti hai.';renderFundPaymentNotices();}
+function renderSettings(){
+  if(document.activeElement!==$('minWithdrawal'))$('minWithdrawal').value=settings.minWithdrawal??settings.minimumWithdrawal??0;
+  if($('minimumUSDTWithdrawal')&&document.activeElement!==$('minimumUSDTWithdrawal'))$('minimumUSDTWithdrawal').value=settings.minimumUSDTWithdrawal??'';
+  if($('minimumBTCWithdrawal')&&document.activeElement!==$('minimumBTCWithdrawal'))$('minimumBTCWithdrawal').value=settings.minimumBTCWithdrawal??'';
+  if($('regBonusAmountSetting')&&document.activeElement!==$('regBonusAmountSetting'))$('regBonusAmountSetting').value=settings.registerBonusAmount??settings.registrationBonus??299;
+  if($('refPromoBonusSetting')&&document.activeElement!==$('refPromoBonusSetting'))$('refPromoBonusSetting').value=settings.referralPromotionalBonus??300;
+  if($('refRewardTargetSetting')&&document.activeElement!==$('refRewardTargetSetting'))$('refRewardTargetSetting').value=settings.referralRewardTarget??3;
+  if($('autoRefPromoSetting')&&document.activeElement!==$('autoRefPromoSetting'))$('autoRefPromoSetting').value=settings.autoReferralPromotionalReward===true?'on':'off';
+  if(document.activeElement!==$('appTagline'))$('appTagline').value=settings.appTagline||'Bharat ka Vishwas, Tirange ke Saath';
+  if(document.activeElement!==$('githubApkUrl'))$('githubApkUrl').value=settings.githubApkUrl||'';
+  if(document.activeElement!==$('apkDownloadUrl'))$('apkDownloadUrl').value=settings.apkDownloadUrl||'';
+  if($('bonusClaimApiUrl')&&document.activeElement!==$('bonusClaimApiUrl'))$('bonusClaimApiUrl').value=settings.bonusClaimApiUrl||'';
+  if(document.activeElement!==$('paymentWarning'))$('paymentWarning').value=settings.paymentWarning||'Fake / invalid UTR submit na karein. Repeated rejection par penalty aur ID block ho sakti hai.';
+  renderFundPaymentNotices();
+}
 async function saveGeneral(){
+  if(!me?.uid) return toast('Admin session required.');
   const current=settings.fundPaymentNotices||{};
   const fundPaymentNotices={};
   FUND_KEYS.forEach(k=>{
     const msg=$(`[data-fund-notice-msg="${k}"]`)?.value?.trim()||'Is fund mein abhi payment na karein.';
     fundPaymentNotices[k]={enabled:current[k]?.enabled===true,message:msg};
   });
-  const d={minWithdrawal:Number($('minWithdrawal').value||0),minimumWithdrawal:Number($('minWithdrawal').value||0),minimumUSDTWithdrawal:Number($('minimumUSDTWithdrawal')?.value||0),minimumBTCWithdrawal:Number($('minimumBTCWithdrawal')?.value||0),appTagline:$('appTagline').value.trim(),paymentWarning:$('paymentWarning').value.trim(),githubApkUrl:$('githubApkUrl').value.trim(),apkDownloadUrl:$('apkDownloadUrl').value.trim(),bonusClaimApiUrl:($('bonusClaimApiUrl')?.value||'').trim(),fundPaymentNotices};
+  const regBonusVal = Math.max(0, Number($('regBonusAmountSetting')?.value ?? 299));
+  const refPromoVal = Math.max(0, Number($('refPromoBonusSetting')?.value ?? 300));
+  const refTargetVal = Math.max(1, Math.floor(Number($('refRewardTargetSetting')?.value ?? 3) || 3));
+  const autoPromoBool = ($('autoRefPromoSetting')?.value || 'off') === 'on';
+  const d={
+    minWithdrawal:Number($('minWithdrawal').value||0),
+    minimumWithdrawal:Number($('minWithdrawal').value||0),
+    minimumUSDTWithdrawal:Number($('minimumUSDTWithdrawal')?.value||0),
+    minimumBTCWithdrawal:Number($('minimumBTCWithdrawal')?.value||0),
+    registerBonusAmount:regBonusVal,
+    registrationBonus:regBonusVal,
+    referralPromotionalBonus:refPromoVal,
+    referralRewardTarget:refTargetVal,
+    autoReferralPromotionalReward:autoPromoBool,
+    appTagline:$('appTagline').value.trim(),
+    paymentWarning:$('paymentWarning').value.trim(),
+    githubApkUrl:$('githubApkUrl').value.trim(),
+    apkDownloadUrl:$('apkDownloadUrl').value.trim(),
+    bonusClaimApiUrl:($('bonusClaimApiUrl')?.value||'').trim(),
+    fundPaymentNotices
+  };
   await update(ref(db,'settings'),d);
   Object.assign(settings,d);
   await audit('GENERAL_SETTINGS_UPDATED',d);
-  toast('General settings saved.');
+  toast('General & referral settings saved.');
 }
 
 function renderBanks(){const q=($('bankSearch')?.value||'').trim().toLowerCase();const arr=Object.entries(banks||{}).filter(([id,b])=>!q||(b.name||id).toLowerCase().includes(q)).sort((a,b)=>(a[1]?.name||'').localeCompare(b[1]?.name||''));$('bankDirectoryBody').innerHTML=arr.map(([id,b])=>`<div class="bank-row"><div><b>${esc(b.name||id)}</b><small>ID ${esc(id)}</small></div><button class="tiny ${b.enabled===false?'orange':'green'}" data-bank-toggle="${esc(id)}">${b.enabled===false?'Enable':'Disable'}</button></div>`).join('')||'<div class="box empty">No banks found.</div>';document.querySelectorAll('[data-bank-toggle]').forEach(b=>b.onclick=()=>toggleBank(b.dataset.bankToggle));}

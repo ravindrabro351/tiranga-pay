@@ -2167,49 +2167,109 @@ async function validateReferralCode(code){
   return {uid,userCode:code};
 }
 async function saveReferralRelationship(uid, referrer, code, referredUserCode){
-  const stamp=now();
-  const userCode=String(referredUserCode||'').trim().toUpperCase();
-  // Register the new user's own code first. This is required by the RTDB rules
-  // before the user can create its referralStats record.
+  const cleanUid = String(uid || '').trim();
+  const refUid = String(referrer?.uid || '').trim();
+  if(!cleanUid || !refUid || cleanUid === refUid) return;
+  const stamp = now();
+  const userCode = String(referredUserCode || '').trim().toUpperCase();
+  const cleanCode = String(code || '').trim().toUpperCase();
   if(userCode){
-    await set(ref(db,`referralCodes/${userCode}`),uid);
+    await set(ref(db, `referralCodes/${userCode}`), cleanUid);
   }
-  await update(ref(db),{
-    [`referrals/${referrer.uid}/${uid}`]:{
-      uid,
+  const existingRefSnap = await get(ref(db, `referrals/${refUid}/${cleanUid}`));
+  const existingStatSnap = await get(ref(db, `referralStats/${refUid}/${cleanUid}`));
+  const prevRef = existingRefSnap.exists() ? (existingRefSnap.val() || {}) : {};
+  const prevStat = existingStatSnap.exists() ? (existingStatSnap.val() || {}) : {};
+
+  const updates = {};
+  if(!existingRefSnap.exists()){
+    updates[`referrals/${refUid}/${cleanUid}`] = {
+      uid: cleanUid,
       userCode,
-      referredByCode:code,
-      referredByUid:referrer.uid,
-      status:'registered',
-      registered:true,
-      activated:false,
-      active:false,
-      createdAt:stamp,
-      updatedAt:stamp
-    },
-    [`referralStats/${referrer.uid}/${uid}`]:{
-      uid,
-      referredByUid:referrer.uid,
-      referredByCode:code,
-      registered:true,
-      active:false,
-      activeFunds:0,
-      createdAt:stamp,
-      updatedAt:stamp
-    }
-  });
+      referredByCode: cleanCode,
+      referredByUid: refUid,
+      status: 'registered',
+      registered: true,
+      verified: false,
+      activated: false,
+      active: false,
+      createdAt: stamp,
+      updatedAt: stamp
+    };
+  } else {
+    updates[`referrals/${refUid}/${cleanUid}/updatedAt`] = stamp;
+  }
+
+  if(!existingStatSnap.exists()){
+    updates[`referralStats/${refUid}/${cleanUid}`] = {
+      uid: cleanUid,
+      userCode,
+      referredByUid: refUid,
+      referredByCode: cleanCode,
+      registered: true,
+      verified: false,
+      active: false,
+      activeFunds: 0,
+      createdAt: stamp,
+      updatedAt: stamp
+    };
+  } else {
+    updates[`referralStats/${refUid}/${cleanUid}/updatedAt`] = stamp;
+  }
+
+  if(Object.keys(updates).length > 0){
+    await update(ref(db), updates);
+  }
 }
+
+function isGenuineUniqueReferralRecord(r, seenUids){
+  if(!r || typeof r !== 'object') return false;
+  const rUid = String(r.uid || '').trim();
+  if(!rUid || rUid === String(me?.uid || '').trim()) return false;
+  if(r.isSimulated === true || r.simulated === true) return false;
+  if(seenUids.has(rUid)) return false;
+  seenUids.add(rUid);
+  return true;
+}
+
+function isReferralVerifiedEligible(r){
+  if(!r || typeof r !== 'object') return false;
+  if(r.isSimulated === true || r.simulated === true) return false;
+  return !!(r.registered === true || r.verified === true || r.active === true || r.activated === true);
+}
+
 async function refreshReferralLive(){
-  if(!me)return;
+  if(!me) return;
   try{
-    const snap=await get(ref(db,`referralStats/${me.uid}`));
-    const rows=snap.val()||{};
-    const list=Object.values(rows);
-    const active=list.filter(x=>x?.active===true).length;
-    const total=list.length;
-    state.referralStats={...(state.referralStats||{}),rows,total,active};
+    const [statSnap, refSnap] = await Promise.all([
+      get(ref(db, `referralStats/${me.uid}`)),
+      get(ref(db, `referrals/${me.uid}`)).catch(() => null)
+    ]);
+    const rawStats = statSnap.val() || {};
+    const rawRefs = (refSnap && refSnap.exists()) ? (refSnap.val() || {}) : {};
+    const mergedMap = Object.assign({}, rawRefs, rawStats);
+    const seen = new Set();
+    const rows = {};
+    let verifiedCount = 0;
+    let totalCount = 0;
+
+    for(const [k, item] of Object.entries(mergedMap)){
+      const entry = Object.assign({ uid: k }, item || {});
+      if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+      const isVer = isReferralVerifiedEligible(entry);
+      rows[entry.uid] = Object.assign({}, entry, { verified: isVer });
+      totalCount += 1;
+      if(isVer) verifiedCount += 1;
+    }
+
+    state.referralStats = Object.assign({}, state.referralStats || {}, {
+      rows,
+      total: totalCount,
+      active: verifiedCount,
+      verifiedCount
+    });
     renderReferral();
-  }catch(e){console.error('Referral live refresh failed:',e);}
+  }catch(e){console.error('Referral live refresh failed:', e);}
 }
 
 function displayUserCode(raw){
@@ -3345,20 +3405,43 @@ function renderRunStatus(){
 }
 
 function renderReferral(){
-  const code=displayUserCode(state.user?.userCode);
-  const link=`${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}`;
-  const stats=state.referralStats||{};
-  const total=Number(stats.total||0),active=Number(stats.active||0);
-  if($('referralCodeView'))$('referralCodeView').textContent=`Referral Code: ${code}`;
-  if($('referralLinkView'))$('referralLinkView').textContent=link;
-  ['referralCount','tpRefTotal'].forEach(id=>{const el=$(id);if(el)el.textContent=String(total)});
-  ['referralActivatedCount','tpRefActive'].forEach(id=>{const el=$(id);if(el)el.textContent=String(active)});
-  ['tpRefProgress','tpRefProgressText'].forEach(id=>{const el=$(id);if(el)el.textContent=`${Math.min(active,3)} / 3`});
-  if($('tpRefCode'))$('tpRefCode').textContent=code;
-  if($('tpRefUrl'))$('tpRefUrl').textContent=link;
-  const rows=Object.values(stats.rows||{}).sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
-  const listEl=$('tpRefList');
-  if(listEl){listEl.innerHTML=rows.length?rows.slice(0,20).map(x=>`<div class=\"tp-ref-row\"><div><b>${esc(x.userCode||x.uid||'User')}</b><small>${esc(x.active===true?'Activated':'Registered')} • ${dt(x.activatedAt||x.createdAt)}</small></div><span>${x.active===true?'✓':'…'}</span></div>`).join(''):'<div class=\"tp-ref-empty\">No referrals yet.</div>';}
+  const code = displayUserCode(state.user?.userCode);
+  const link = `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}`;
+  const rawStats = state.referralStats || {};
+  const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
+  const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  const autoPromoEnabled = state.settings?.autoReferralPromotionalReward === true;
+
+  const seen = new Set();
+  const cleanRows = [];
+  for(const [k, item] of Object.entries(rawStats.rows || {})){
+    const entry = Object.assign({ uid: k }, item || {});
+    if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+    cleanRows.push(Object.assign({}, entry, { verified: isReferralVerifiedEligible(entry) }));
+  }
+
+  const total = cleanRows.length;
+  const verified = cleanRows.filter(x => x.verified === true).length;
+
+  if($('referralCodeView')) $('referralCodeView').textContent = `Referral Code: ${code}`;
+  if($('referralLinkView')) $('referralLinkView').textContent = link;
+  ['referralCount','tpRefTotal'].forEach(id => { const el = $(id); if(el) el.textContent = String(total); });
+  ['referralActivatedCount','tpRefActive'].forEach(id => { const el = $(id); if(el) el.textContent = String(verified); });
+  ['tpRefProgress','tpRefProgressText'].forEach(id => { const el = $(id); if(el) el.textContent = `${Math.min(verified, target)} / ${target}`; });
+  if($('tpRefCode')) $('tpRefCode').textContent = code;
+  if($('tpRefUrl')) $('tpRefUrl').textContent = link;
+
+  const sortedRows = cleanRows.sort((a,b) => Number(b.createdAt||0) - Number(a.createdAt||0));
+  const listEl = $('tpRefList');
+  if(listEl){
+    const claim = state.referralRewardClaim || null;
+    const claimStatus = String(claim?.status || '').trim().toLowerCase();
+    const rewardHistoryHtml = claim
+      ? `<div class="tp-ref-row" style="border-left:3px solid #a16207"><div><b>Promotional Reward (${money(Number(claim.bonusAmount || promoBonus))})</b><small>Status: ${esc(claimStatus || 'pending')} • ${dt(claim.updatedAt || claim.createdAt)}</small></div><span>${claimStatus === 'approved' || claimStatus === 'credited' ? '✓' : '…'}</span></div>`
+      : `<div class="tp-ref-row"><div><b>Promotional Reward Target: ${target} Verified Referrals</b><small>Bonus: ${money(promoBonus)} • Auto Mode: ${autoPromoEnabled ? 'ON (Admin/Trusted Auth Required)' : 'OFF (Manual Review)'}</small></div><span>${verified >= target ? '✓' : '…'}</span></div>`;
+    const refItemsHtml = sortedRows.slice(0, 20).map(x => `<div class="tp-ref-row"><div><b>${esc(x.userCode || x.uid || 'User')}</b><small>${esc(x.verified ? 'Verified Referral' : 'Registered')} • ${dt(x.createdAt)}</small></div><span>${x.verified ? '✓' : '…'}</span></div>`).join('');
+    listEl.innerHTML = rewardHistoryHtml + (refItemsHtml || '<div class="tp-ref-empty">No referrals yet.</div>');
+  }
 }
 
 const prIcons = {"lock": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"3\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/></svg>", "support": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13v-2a9 9 0 0 1 18 0v5a5 5 0 0 1-5 5h-3\"/><rect x=\"3\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"17\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/></svg>", "terms": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8m-8 4h8m-8 4h5\"/></svg>", "logout": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v10M6 5a9 9 0 1 0 12 0\"/></svg>"};
@@ -4745,41 +4828,122 @@ function clearUserListeners(){ unsubscribers.forEach(fn=>{try{fn()}catch{}}); un
 async function refreshReferralRewardState(rowsOverride=null){
   if(!me) return;
   try{
-    const rows=rowsOverride || ((await get(ref(db,`referralStats/${me.uid}`))).val()||{});
-    const list=Object.values(rows||{});
-    const active=list.filter(x=>x?.active===true).length;
-    const total=list.length;
-    state.referralStats={...(state.referralStats||{}),rows,total,active};
+    const rawSource = rowsOverride || ((await get(ref(db, `referralStats/${me.uid}`))).val() || {});
+    const seen = new Set();
+    let verifiedCount = 0;
+    let totalCount = 0;
+    const cleanRows = {};
+
+    for(const [k, item] of Object.entries(rawSource || {})){
+      const entry = Object.assign({ uid: k }, item || {});
+      if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+      const isVer = isReferralVerifiedEligible(entry);
+      cleanRows[entry.uid] = Object.assign({}, entry, { verified: isVer });
+      totalCount += 1;
+      if(isVer) verifiedCount += 1;
+    }
+
+    state.referralStats = Object.assign({}, state.referralStats || {}, {
+      rows: cleanRows,
+      total: totalCount,
+      active: verifiedCount,
+      verifiedCount
+    });
     renderReferral();
-    if(active>=3){
-      const claim=await get(ref(db,`referralRewardClaims/${me.uid}`));
-      const c=claim.val();
-      if(!c || c.status==='rejected'){
-        const p=$('tpReferralRewardPopup');
-        if(p)p.classList.add('is-open');
-      }else if(c.status==='pending'){
-        const p=$('tpReferralRewardPopup');
-        if(p)p.classList.remove('is-open');
+
+    const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
+    const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+    const autoPromoEnabled = state.settings?.autoReferralPromotionalReward === true;
+
+    if(verifiedCount >= target){
+      const claimSnap = await get(ref(db, `referralRewardClaims/${me.uid}`));
+      const c = claimSnap.exists() ? claimSnap.val() : null;
+      state.referralRewardClaim = c || null;
+      const st = String(c?.status || '').trim().toLowerCase();
+
+      if(st === 'approved' || st === 'credited'){
+        const p = $('tpReferralRewardPopup');
+        if(p) p.classList.remove('is-open');
+        return;
+      }
+
+      if(autoPromoEnabled && (!claimSnap.exists() || st === 'rejected')){
+        const stamp = now();
+        await set(ref(db, `referralRewardClaims/${me.uid}`), {
+          uid: me.uid,
+          userCode: state.user?.userCode || '',
+          eligibleReferrals: verifiedCount,
+          requiredTarget: target,
+          bonusAmount: promoBonus,
+          rewardType: 'promotional_referral_bonus',
+          autoTriggered: true,
+          status: 'pending',
+          createdAt: stamp,
+          updatedAt: stamp
+        });
+        state.referralRewardClaim = {
+          uid: me.uid,
+          eligibleReferrals: verifiedCount,
+          requiredTarget: target,
+          bonusAmount: promoBonus,
+          status: 'pending',
+          createdAt: stamp,
+          updatedAt: stamp
+        };
+        const p = $('tpReferralRewardPopup');
+        if(p) p.classList.remove('is-open');
+        renderReferral();
+        return;
+      }
+
+      if(!c || st === 'rejected'){
+        const p = $('tpReferralRewardPopup');
+        if(p) p.classList.add('is-open');
+      }else if(st === 'pending'){
+        const p = $('tpReferralRewardPopup');
+        if(p) p.classList.remove('is-open');
       }
     }
-  }catch(e){console.error('Referral reward state failed',e);}
+  }catch(e){console.error('Referral reward state failed', e);}
 }
+
 async function claimReferralReward(fundKey){
-  if(!me||!fundKey)return;
-  const snap=await get(ref(db,`referralStats/${me.uid}`));
-  const rows=snap.val()||{};
-  const active=Object.values(rows).filter(x=>x?.active===true).length;
-  if(active<3)throw Error('Complete 3 eligible referrals first.');
-  if(state.user?.fundActivations?.[fundKey]?.active===true)throw Error('This fund is already active.');
-  const existing=await get(ref(db,`referralRewardClaims/${me.uid}`));
-  if(existing.exists() && existing.val()?.status!=='rejected')throw Error('Reward already claimed.');
-  const stamp=now();
-  await set(ref(db,`referralRewardClaims/${me.uid}`),{
-    uid:me.uid, userCode:state.user?.userCode||'', eligibleReferrals:active,
-    selectedFund:fundKey,status:'pending',createdAt:stamp,updatedAt:stamp
-  });
-  const p=$('tpReferralRewardPopup');if(p)p.classList.remove('is-open');
-  toast('Free fund activation started.');
+  if(!me || !fundKey) return;
+  const snap = await get(ref(db, `referralStats/${me.uid}`));
+  const rawRows = snap.val() || {};
+  const seen = new Set();
+  let verifiedCount = 0;
+  for(const [k, item] of Object.entries(rawRows)){
+    const entry = Object.assign({ uid: k }, item || {});
+    if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+    if(isReferralVerifiedEligible(entry)) verifiedCount += 1;
+  }
+  const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
+  const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  if(verifiedCount < target) throw Error(`Complete ${target} verified referrals first.`);
+
+  const existing = await get(ref(db, `referralRewardClaims/${me.uid}`));
+  const prevStatus = String(existing.val()?.status || '').trim().toLowerCase();
+  if(existing.exists() && prevStatus !== 'rejected') throw Error('Reward already claimed.');
+
+  const stamp = now();
+  const payload = {
+    uid: me.uid,
+    userCode: state.user?.userCode || '',
+    eligibleReferrals: verifiedCount,
+    requiredTarget: target,
+    bonusAmount: promoBonus,
+    selectedFund: fundKey,
+    status: 'pending',
+    createdAt: stamp,
+    updatedAt: stamp
+  };
+  await set(ref(db, `referralRewardClaims/${me.uid}`), payload);
+  state.referralRewardClaim = payload;
+  const p = $('tpReferralRewardPopup');
+  if(p) p.classList.remove('is-open');
+  renderReferral();
+  toast('Referral reward claim submitted for verification.');
 }
 
 function subscribe(path,cb){ const off=onValue(ref(db,path),s=>cb(s.val()||{})); unsubscribers.push(off); }
@@ -4898,7 +5062,7 @@ $('registerBtn').onclick=async()=>{
       if(!existingCode.exists()){ userCode=candidate; break; }
     }
     if(!userCode) throw new Error('Unable to generate a unique Tiranga ID. Please try again.');
-    const rawRegBonus = state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 100;
+    const rawRegBonus = state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 299;
     const regBonus = Math.max(0, Number(rawRegBonus));
     const stampNow = now();
     const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
