@@ -1862,6 +1862,120 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 </style>
 
 
+
+<style id="tp-v47-refer-earn-ui-style">
+.tp-ref-details-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 12px 18px;
+  border: 2px solid #d8b64c;
+  border-radius: 28px;
+  background: linear-gradient(110deg, #087b25, #169b36, #075c20);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.tp-ref-arrow {
+  font-size: 26px;
+  line-height: 1;
+}
+.tp-ref-tap-hand {
+  position: absolute;
+  right: 18px;
+  bottom: -14px;
+  font-size: 32px;
+  color: #ffca28;
+  pointer-events: none;
+  animation: tpReferralTap 2s infinite;
+}
+@keyframes tpReferralTap {
+  0%, 55% { opacity: 0; transform: translateY(8px); }
+  65% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; transform: scale(.85); }
+  90%, 100% { opacity: 0; transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-ref-tap-hand { animation: none; opacity: 1; }
+}
+
+.tp-ref-info-dialog {
+  width: calc(100% - 32px);
+  max-width: 420px;
+  max-height: 82dvh;
+  padding: 20px;
+  overflow-y: auto;
+  border: 3px solid white;
+  border-radius: 28px;
+  box-sizing: border-box;
+  background: linear-gradient(150deg, #fff, #f0f5fb, #fff8ed);
+  box-shadow: 0 15px 45px #0003;
+  color: #172235;
+}
+.tp-ref-info-dialog::backdrop {
+  background: rgba(0,0,0,.38);
+}
+.tp-ref-info-header {
+  text-align: center;
+  padding: 18px 6px;
+  border-radius: 20px;
+  background: linear-gradient(120deg, #ffbd43, #fff 48%, #80df88);
+}
+.tp-ref-info-icon {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 12px;
+  border: 2px solid #91cf39;
+  border-radius: 50%;
+  background: #eaffdb;
+  color: #087b25;
+  font-size: 32px;
+}
+.tp-ref-info-header h2 {
+  margin: 8px 0;
+  color: #920b17;
+  font-size: 24px;
+}
+.tp-ref-info-header p {
+  margin: 0;
+  color: #086b25;
+  font-weight: 600;
+}
+.tp-ref-info-row {
+  margin-top: 10px;
+  padding: 14px;
+  border: 1px solid white;
+  border-radius: 18px;
+  background: #f4f7fb;
+  box-shadow: 0 5px 12px #0000000d;
+}
+.tp-ref-info-row p {
+  margin: 5px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tp-ref-info-back {
+  width: 100%;
+  min-height: 46px;
+  margin-top: 16px;
+  border: 1px solid #b7dca7;
+  border-radius: 25px;
+  background: linear-gradient(#f1ffec, #d9f8d3);
+  color: #075e20;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
 </head>
 <body>
 
@@ -2084,6 +2198,32 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   </div>
 </dialog>
 
+
+<dialog id="tpReferralInfoDialog" class="tp-ref-info-dialog" aria-labelledby="tpReferralInfoTitle">
+  <div class="tp-ref-info-header">
+    <div class="tp-ref-info-icon">♧</div>
+    <h2 id="tpReferralInfoTitle">Referral Details</h2>
+    <p>Referral Rewards &amp; Information</p>
+  </div>
+  <div class="tp-ref-info-row">
+    <b>Registration Reward</b>
+    <p id="tpReferralRegistrationInfo">Reward की जानकारी उपलब्ध होने पर यहां दिखाई जाएगी।</p>
+  </div>
+  <div class="tp-ref-info-row">
+    <b>Reward Eligibility</b>
+    <p>Company की प्रकाशित शर्तों के अनुसार verified rewards की जानकारी देखें।</p>
+  </div>
+  <div class="tp-ref-info-row">
+    <b>Referral Status</b>
+    <p>आपके द्वारा Refer किए गए Users का वास्तविक Registration Status देखें।</p>
+  </div>
+  <div class="tp-ref-info-row">
+    <b>Referral History</b>
+    <div id="tpReferralInfoHistory">No verified records available.</div>
+  </div>
+  <button type="button" id="tpReferralInfoBack" class="tp-ref-info-back">Back</button>
+</dialog>
+
 <div id="toast" class="toast hidden"></div>
 
   
@@ -2096,15 +2236,21 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   </div>
   <main class="tp-ref-content">
     <section class="tp-ref-hero">
-      <div><h1>Invite Friends<br>&amp; Earn Together</h1><p>Share your personal referral link and track your referrals.</p></div>
-      
+      <div>
+        <h1>Invite Friends<br>&amp; Earn Together</h1>
+        <p>Share your personal referral link and track your referrals.</p>
+        <button type="button" id="tpReferralDetailsBtn" class="tp-ref-details-btn">
+          <span>Tap to View Referral Details</span>
+          <span class="tp-ref-arrow">›</span>
+          <span class="tp-ref-tap-hand" aria-hidden="true">☞</span>
+        </button>
+      </div>
     </section>
 
     <h2 class="tp-ref-section-title">Referral Summary</h2>
     <section class="tp-ref-stats">
       <div><b id="tpRefTotal">0</b><span>Total Referrals</span></div>
       <div><b id="tpRefActive">0</b><span>Activated Referrals</span></div>
-      <div><b id="tpRefProgress">0 / 3</b><span>Progress</span></div>
       <div><b>Live</b><span>Referral Status</span></div>
     </section>
 
@@ -3427,20 +3573,34 @@ function renderReferral(){
   if($('referralLinkView')) $('referralLinkView').textContent = link;
   ['referralCount','tpRefTotal'].forEach(id => { const el = $(id); if(el) el.textContent = String(total); });
   ['referralActivatedCount','tpRefActive'].forEach(id => { const el = $(id); if(el) el.textContent = String(verified); });
-  ['tpRefProgress','tpRefProgressText'].forEach(id => { const el = $(id); if(el) el.textContent = `${Math.min(verified, target)} / ${target}`; });
+  ['tpRefProgressText'].forEach(id => { const el = $(id); if(el) el.textContent = `${Math.min(verified, target)} / ${target}`; });
   if($('tpRefCode')) $('tpRefCode').textContent = code;
   if($('tpRefUrl')) $('tpRefUrl').textContent = link;
+
+  const regBonusCfg = Math.max(0, Number(state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 299) || 299);
+  const regInfoEl = $('tpReferralRegistrationInfo');
+  if(regInfoEl){
+    regInfoEl.textContent = `Registration Bonus: ${money(regBonusCfg)} • Verified Referral Reward: ${money(promoBonus)} (Target: ${target} verified referrals • Company Settings: ${autoPromoEnabled ? 'Auto ON' : 'Manual Review'}).`;
+  }
+  const infoHistEl = $('tpReferralInfoHistory');
+  const claim = state.referralRewardClaim || null;
+  if(infoHistEl){
+    if(claim && typeof claim === 'object'){
+      const claimStatus = String(claim.status || 'pending').trim();
+      infoHistEl.innerHTML = `<div class="tp-ref-row"><div><b>Promotional Reward (${money(Number(claim.bonusAmount || promoBonus))})</b><small>Status: ${esc(claimStatus)} • ${dt(claim.updatedAt || claim.createdAt)}</small></div><span>${claimStatus.toLowerCase() === 'approved' || claimStatus.toLowerCase() === 'credited' ? '✓' : '…'}</span></div>`;
+    }else{
+      infoHistEl.textContent = 'No verified records available.';
+    }
+  }
 
   const sortedRows = cleanRows.sort((a,b) => Number(b.createdAt||0) - Number(a.createdAt||0));
   const listEl = $('tpRefList');
   if(listEl){
-    const claim = state.referralRewardClaim || null;
-    const claimStatus = String(claim?.status || '').trim().toLowerCase();
-    const rewardHistoryHtml = claim
-      ? `<div class="tp-ref-row" style="border-left:3px solid #a16207"><div><b>Promotional Reward (${money(Number(claim.bonusAmount || promoBonus))})</b><small>Status: ${esc(claimStatus || 'pending')} • ${dt(claim.updatedAt || claim.createdAt)}</small></div><span>${claimStatus === 'approved' || claimStatus === 'credited' ? '✓' : '…'}</span></div>`
-      : `<div class="tp-ref-row"><div><b>Promotional Reward Target: ${target} Verified Referrals</b><small>Bonus: ${money(promoBonus)} • Auto Mode: ${autoPromoEnabled ? 'ON (Admin/Trusted Auth Required)' : 'OFF (Manual Review)'}</small></div><span>${verified >= target ? '✓' : '…'}</span></div>`;
-    const refItemsHtml = sortedRows.slice(0, 20).map(x => `<div class="tp-ref-row"><div><b>${esc(x.userCode || x.uid || 'User')}</b><small>${esc(x.verified ? 'Verified Referral' : 'Registered')} • ${dt(x.createdAt)}</small></div><span>${x.verified ? '✓' : '…'}</span></div>`).join('');
-    listEl.innerHTML = rewardHistoryHtml + (refItemsHtml || '<div class="tp-ref-empty">No referrals yet.</div>');
+    if(!sortedRows.length){
+      listEl.innerHTML = '<div class="tp-ref-empty">No referrals yet.</div>';
+    }else{
+      listEl.innerHTML = sortedRows.slice(0, 20).map(x => `<div class="tp-ref-row"><div><b>${esc(x.userCode || x.uid || 'User')}</b><small>${esc(x.verified ? 'Verified Referral' : 'Registered')} • ${dt(x.createdAt)}</small></div><span>${x.verified ? '✓' : '…'}</span></div>`).join('');
+    }
   }
 }
 
@@ -5098,6 +5258,18 @@ document.addEventListener('click',e=>{
 bindCustomerSupportPage();
 
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});}
+
+document.addEventListener('click', function (event) {
+  const dialog = document.getElementById('tpReferralInfoDialog');
+  if (!dialog) return;
+  if (event.target.closest('#tpReferralDetailsBtn')) {
+    if (!dialog.open) dialog.showModal();
+  }
+  if (event.target.closest('#tpReferralInfoBack')) {
+    if (dialog.open) dialog.close();
+  }
+});
+
 refreshCaptcha();
 
 setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome();}},10000);
