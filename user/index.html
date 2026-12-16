@@ -3770,6 +3770,22 @@ function resolveCleanMemberUserId(member){
   return disp !== '—' ? disp : rawCode;
 }
 
+function computeMemberReferralRewardSummary(member){
+  const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  const isAct = member?.activatedMember === true || member?.active === true || member?.activated === true || Number(member?.activeFunds || 0) > 0;
+  const rawFundKey = String(member?.activatedFund || member?.selectedFund || member?.fundKey || 'gaming').trim().toLowerCase();
+  const fRule = getDynamicFundPriceAndRule(rawFundKey);
+  const actRewardAmt = isAct ? fRule.reward50 : 0;
+  const totalRewardAmt = Number((regRewardAmt + actRewardAmt).toFixed(2));
+  return {
+    isAct,
+    fRule,
+    regRewardAmt,
+    actRewardAmt,
+    totalRewardAmt
+  };
+}
+
 function openReferralMemberDetailPopup(member){
   if(!member || typeof member !== 'object') return;
   const dlg = document.getElementById('tpReferralMemberDialog');
@@ -3782,16 +3798,16 @@ function openReferralMemberDetailPopup(member){
   const regStatusText = regDone ? 'Completed' : 'Pending';
   const regDateText = dt(member.createdAt || member.registeredAt);
 
-  const isAct = member.activatedMember === true;
+  const rSum = computeMemberReferralRewardSummary(member);
+  const isAct = rSum.isAct;
   const fundStatusText = isAct ? 'Activated' : 'Not Activated';
-  const rawFundKey = String(member.activatedFund || member.selectedFund || member.fundKey || 'gaming').trim().toLowerCase();
-  const fRule = getDynamicFundPriceAndRule(rawFundKey);
+  const fRule = rSum.fRule;
   const fundNameText = fRule.label;
   const actDateText = isAct ? dt(member.activatedAt || member.updatedAt || member.createdAt) : '—';
 
-  const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
-  const actRewardAmt = fRule.reward50;
-  const totalRewardAmt = Number((regRewardAmt + actRewardAmt).toFixed(2));
+  const regRewardAmt = rSum.regRewardAmt;
+  const actRewardAmt = rSum.actRewardAmt;
+  const totalRewardAmt = rSum.totalRewardAmt;
 
   const userPlusSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
   const giftSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
