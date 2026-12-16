@@ -2430,7 +2430,7 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 /* RAVAN_PAY_FIX_V2_2026_09_06 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { getDatabase, ref, get, set, update, push, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+import { getDatabase, ref, get, set, update, push, onValue, runTransaction, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 
 const firebaseConfig = {
   "apiKey": "AIzaSyB44eXZbw_aTin_0z7JeRE79CXffiebMNw",
@@ -2561,7 +2561,7 @@ function runReferralRewardReadOnlyDiagnostic(){
   const seen = new Set();
   const members = [];
   for(const [k, item] of Object.entries(rawStats)){
-    const entry = Object.assign({ uid: k }, item || {});
+    const entry = Object.assign({}, item || {}, { uid: k });
     if(!isGenuineUniqueReferralRecord(entry, seen, referrerUid)) continue;
     members.push({
       referredUid: entry.uid,
@@ -2612,7 +2612,7 @@ async function refreshReferralLive(){
     const candidateEntries = [];
 
     for(const [k, item] of Object.entries(mergedMap)){
-      const entry = Object.assign({ uid: k }, item || {});
+      const entry = Object.assign({}, item || {}, { uid: k });
       if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
       candidateEntries.push(entry);
     }
@@ -4041,14 +4041,16 @@ async function executeInstantReferralRewardClaim(kind, member){
     const record = {claimed:true,kind,amount,referredUid:uid,fundKey:isReg?'':rSum.fRule.fundKey,transactionId:txId,claimedAt:stamp};
     const path = `users/${me.uid}`;
     await update(ref(db), {
-      [`${path}/balance`]:Number(fresh.balance||0)+amount,
-      [`${path}/withdrawableBalance`]:Number(fresh.withdrawableBalance||0)+amount,
+      [`${path}/balance`]:increment(amount),
+      [`${path}/withdrawableBalance`]:increment(amount),
       [`${path}/lastInstantClaim`]:txId,
       [`instantReferralClaims/${me.uid}/${txId}`]:record,
       [`transactions/${me.uid}/${txId}`]:txPayload,
       [`activityLogs/${me.uid}/${txId}`]:{id:txId,transactionId:txId,type:'bonus',title:titleText,message:`${titleText} • ${mUsername} (${mCode}) • ${money(amount)}`,createdAt:stamp}
     });
-    persistReferralClaimRecord(claimKey,record);
+    const confirmed = (await get(ref(db, `instantReferralClaims/${me.uid}/${txId}`))).val();
+    if (!confirmed || confirmed.claimed !== true) throw Error("Claim confirmation unavailable. Refresh and check again.");
+    persistReferralClaimRecord(claimKey,confirmed);
     if (typeof render === 'function') render();
     return { alreadyClaimed: false, amount, transactionId: txId };
   } finally {
@@ -4201,7 +4203,7 @@ function renderReferral(){
   const seen = new Set();
   const cleanRows = [];
   for(const [k, item] of Object.entries(rawStats.rows || {})){
-    const entry = Object.assign({ uid: k }, item || {});
+    const entry = Object.assign({}, item || {}, { uid: k });
     if(!isGenuineUniqueReferralRecord(entry, seen, me?.uid || '')) continue;
     const isVer = isReferralVerifiedEligible(entry);
     const isAct = isReferralMemberActivated(entry);
@@ -5638,7 +5640,7 @@ async function refreshReferralRewardState(rowsOverride=null){
     const cleanRows = {};
 
     for(const [k, item] of Object.entries(rawSource || {})){
-      const entry = Object.assign({ uid: k }, item || {});
+      const entry = Object.assign({}, item || {}, { uid: k });
       if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
       const isVer = isReferralVerifiedEligible(entry);
       const isAct = isReferralMemberActivated(entry);
@@ -5721,7 +5723,7 @@ async function claimReferralReward(fundKey){
   const seen = new Set();
   let activatedCount = 0;
   for(const [k, item] of Object.entries(rawRows)){
-    const entry = Object.assign({ uid: k }, item || {});
+    const entry = Object.assign({}, item || {}, { uid: k });
     if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
     if(isReferralMemberActivated(entry)) activatedCount += 1;
   }
