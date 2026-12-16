@@ -2539,14 +2539,40 @@ async function refreshReferralLive(){
     const rawRefs = (refSnap && refSnap.exists()) ? (refSnap.val() || {}) : {};
     const mergedMap = Object.assign({}, rawRefs, rawStats);
     const seen = new Set();
+    const candidateEntries = [];
+
+    for(const [k, item] of Object.entries(mergedMap)){
+      const entry = Object.assign({ uid: k }, item || {});
+      if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
+      candidateEntries.push(entry);
+    }
+
+    // Hydrate username and userCode from users/{uid} when present on entry or readable in DB
+    const hydratedEntries = await Promise.all(candidateEntries.map(async entry => {
+      let username = String(entry.username || entry.name || '').trim();
+      let userCode = String(entry.userCode || entry.referralCode || '').trim().toUpperCase();
+      if((!username || !userCode) && entry.uid){
+        try{
+          const uSnap = await get(ref(db, `users/${entry.uid}`));
+          if(uSnap.exists()){
+            const uVal = uSnap.val() || {};
+            if(!username) username = String(uVal.username || uVal.name || '').trim();
+            if(!userCode) userCode = String(uVal.userCode || '').trim().toUpperCase();
+          }
+        }catch(_){ }
+      }
+      return Object.assign({}, entry, {
+        username: username || entry.username || '',
+        userCode: userCode || entry.userCode || ''
+      });
+    }));
+
     const rows = {};
     let verifiedCount = 0;
     let activatedCount = 0;
     let totalCount = 0;
 
-    for(const [k, item] of Object.entries(mergedMap)){
-      const entry = Object.assign({ uid: k }, item || {});
-      if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
+    for(const entry of hydratedEntries){
       const isVer = isReferralVerifiedEligible(entry);
       const isAct = isReferralMemberActivated(entry);
       rows[entry.uid] = Object.assign({}, entry, { verified: isVer, activatedMember: isAct });
@@ -2568,7 +2594,6 @@ async function refreshReferralLive(){
     console.error('Referral live refresh failed:', e);
   }
 }
-
 function displayUserCode(raw){
   const s=String(raw||'').trim().toUpperCase();
   if(!s) return '—';
@@ -3353,6 +3378,26 @@ function activityArray(){
     }, actvKey);
   }
 
+  const refClaim = state.referralRewardClaim;
+  if (refClaim && typeof refClaim === 'object') {
+    const cStatus = String(refClaim.status || '').trim().toLowerCase();
+    const cAmt = Number(refClaim.bonusAmount || state.settings?.referralPromotionalBonus || 0);
+    if (cAmt > 0 && ['approved', 'credited', 'completed', 'verified', 'paid', 'pending'].indexOf(cStatus) !== -1) {
+      const cKey = 'ref-reward-claim:' + String(refClaim.uid || me?.uid || 'self');
+      const titleTxt = (cStatus === 'approved' || cStatus === 'credited' || cStatus === 'completed')
+        ? 'Referral Reward Credited'
+        : 'Referral Reward Status';
+      upsertUnique({
+        id: 'ref-reward-' + String(refClaim.uid || me?.uid || 'self'),
+        type: 'bonus',
+        status: cStatus,
+        title: titleTxt,
+        message: `${money(cAmt)} • Status: ${cStatus}`,
+        createdAt: Number(refClaim.updatedAt || refClaim.createdAt) || 0
+      }, cKey);
+    }
+  }
+
   return deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 }
 
@@ -3769,7 +3814,6 @@ function resolveCleanMemberUserId(member){
   const disp = displayUserCode(rawCode);
   return disp !== '—' ? disp : rawCode;
 }
-
 function computeMemberReferralRewardSummary(member){
   const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
   const isAct = member?.activatedMember === true || member?.active === true || member?.activated === true || Number(member?.activeFunds || 0) > 0;
