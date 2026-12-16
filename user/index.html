@@ -4035,14 +4035,18 @@ async function executeInstantReferralRewardClaim(kind, member){
     const txId = `REF57-${kind}-${uid}${isReg ? '' : '-'+rSum.fRule.fundKey}`;
     const titleText = isReg ? 'Referral Registration Reward' : 'Referral Activation Reward';
     const fresh = (await get(ref(db, `users/${me.uid}`))).val();
+    if (!fresh) throw Error("Wallet record unavailable.");
+    const oldBalance = Number(fresh.balance ?? 0);
+    const oldWithdrawable = Number(fresh.withdrawableBalance ?? 0);
+    if (!Number.isFinite(oldBalance) || !Number.isFinite(oldWithdrawable)) throw Error("Invalid wallet record.");
     const existing = (await get(ref(db, `instantReferralClaims/${me.uid}/${txId}`))).val();
-    if(existing) return {alreadyClaimed:true,amount:existing.amount};
+    if(existing) { persistReferralClaimRecord(claimKey,existing); return {alreadyClaimed:true,amount:existing.amount}; }
     const txPayload = {transactionId:txId,title:titleText,type:'bonus',source:isReg?'referral_registration_claim':'referral_activation_claim',amount,status:'completed',referredUid:uid,memberUsername:mUsername,memberUserId:mCode,fundKey:isReg?'':rSum.fRule.fundKey,createdAt:stamp,availableAt:stamp};
     const record = {claimed:true,kind,amount,referredUid:uid,fundKey:isReg?'':rSum.fRule.fundKey,transactionId:txId,claimedAt:stamp};
     const path = `users/${me.uid}`;
     await update(ref(db), {
-      [`${path}/balance`]:increment(amount),
-      [`${path}/withdrawableBalance`]:increment(amount),
+      [`${path}/balance`]:oldBalance + amount,
+      [`${path}/withdrawableBalance`]:oldWithdrawable + amount,
       [`${path}/lastInstantClaim`]:txId,
       [`instantReferralClaims/${me.uid}/${txId}`]:record,
       [`transactions/${me.uid}/${txId}`]:txPayload,
