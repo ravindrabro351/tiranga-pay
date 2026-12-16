@@ -4023,7 +4023,7 @@ async function executeInstantReferralRewardClaim(kind, member){
   }
 
   referralInstantClaimBusy = true;
-  let stage = "Prepare claim", paths = [];
+  let stage = "Prepare claim", paths = [], checks = [];
   try {
     const latestMap = getPersistedReferralClaimsMap();
     if (latestMap[claimKey]?.claimed === true) {
@@ -4044,13 +4044,46 @@ async function executeInstantReferralRewardClaim(kind, member){
     stage = "Read existing claim"; paths = [`instantReferralClaims/${me.uid}/${txId}`];
     const existing = (await get(ref(db, `instantReferralClaims/${me.uid}/${txId}`))).val();
     if(existing) { persistReferralClaimRecord(claimKey,existing); return {alreadyClaimed:true,amount:existing.amount}; }
+    // Read-only checks: never probe production by writing individual wallet fields.
+    stage = "Read-only rule preflight";
+    const readCheck = async (label, path) => {
+      try { const snap = await get(ref(db,path)); return {ok:true,value:snap.val(),exists:snap.exists()}; }
+      catch(e) { checks.push(label + ': READ FAILED (' + (e.code || e.message) + ')'); return {ok:false}; }
+    };
+    const [cfg, owner, registered, stats, priorTx, active] = await Promise.all([
+      readCheck('Settings','settings'),
+      readCheck('Referral owner',`users/${uid}/referredByUid`),
+      readCheck('Registration timestamp',`users/${uid}/registeredAt`),
+      readCheck('Referral stats',`referralStats/${me.uid}/${uid}`),
+      readCheck('Existing transaction',`transactions/${me.uid}/${txId}`),
+      isReg ? Promise.resolve({ok:false}) : readCheck('Fund active',`users/${uid}/fundActivations/${rSum.fRule.fundKey}/active`)
+    ]);
+    const check = (label, result) => checks.push(label + ': ' + (result === true ? 'PASS' : result === false ? 'FAIL' : 'UNKNOWN'));
+    check('Stored referral owner matches',owner.ok ? owner.value === me.uid : null);
+    check('Registration rule',registered.ok && typeof registered.value === 'number' || stats.ok && stats.value?.registered === true && stats.value?.uid === uid ? true : registered.ok && stats.ok ? false : null);
+    check('Transaction ID unused',priorTx.ok ? !priorTx.exists : null);
+    check('Wallet balance numeric',fresh.balance == null || typeof fresh.balance === 'number');
+    check('Withdrawable balance numeric',fresh.withdrawableBalance == null || typeof fresh.withdrawableBalance === 'number');
+    if(cfg.ok){
+      const c=cfg.value || {}, numeric=v=>typeof v==='number';
+      const expectedReg=[c.referralPromotionalBonus,c.registerBonusAmount,c.registrationBonus,300].find(numeric);
+      const k=rSum.fRule.fundKey;
+      const price=[c.activationPlans?.[k]?.amount,c.fundPrices?.[k]].find(numeric);
+      const pct=[c.referralActivationPercent,c.referralRewardPercent,50].find(numeric);
+      const expected=isReg ? expectedReg : price*pct/100;
+      checks.push('Rule expected amount: '+String(expected)+'; requested: '+amount);
+      check('Configured amount matches rule',expected===amount);
+      if(!isReg) check('Fund price configured',numeric(price));
+    }
+    if(!isReg) check('Fund activation rule',active.ok ? active.value===true : null);
+    if(checks.some(x=>x.endsWith(': FAIL'))) throw Error('Claim preflight failed: see checks below. No wallet write attempted.');
     const txPayload = {transactionId:txId,title:titleText,type:'bonus',source:isReg?'referral_registration_claim':'referral_activation_claim',amount,status:'completed',referredUid:uid,memberUsername:mUsername,memberUserId:mCode,fundKey:isReg?'':rSum.fRule.fundKey,createdAt:stamp,availableAt:stamp};
     const record = {claimed:true,kind,amount,referredUid:uid,fundKey:isReg?'':rSum.fRule.fundKey,transactionId:txId,claimedAt:stamp};
     const path = `users/${me.uid}`;
     stage = "Atomic wallet and reward write";
     const updates = {
-      [`${path}/balance`]:oldBalance + amount,
-      [`${path}/withdrawableBalance`]:oldWithdrawable + amount,
+      [`${path}/balance`]:increment(amount),
+      [`${path}/withdrawableBalance`]:increment(amount),
       [`${path}/lastInstantClaim`]:txId,
       [`instantReferralClaims/${me.uid}/${txId}`]:record,
       [`transactions/${me.uid}/${txId}`]:txPayload,
@@ -4065,7 +4098,7 @@ async function executeInstantReferralRewardClaim(kind, member){
     if (typeof render === 'function') render();
     return { alreadyClaimed: false, amount, transactionId: txId };
   } catch (err) {
-    const report = ["Claim diagnostic V60", `Stage: ${stage}`, `Firebase code: ${err?.code || "not supplied"}`, `Message: ${err?.message || String(err)}`, `Authenticated: ${!!auth.currentUser}`, `Auth UID matches wallet: ${auth.currentUser?.uid === me.uid}`, `Reward type: ${kind}`, `Eligible (client): ${eligible}`, `Amount: ${amount}`, `Paths: ${paths.join("\n") || "none"}`, "Firebase does not disclose the exact rejected rule for an atomic write. Check these paths in the Rules emulator; no individual test writes were attempted."].join("\n");
+    const report = ["Claim diagnostic V61", `Stage: ${stage}`, `Firebase code: ${err?.code || "not supplied"}`, `Message: ${err?.message || String(err)}`, `Authenticated: ${!!auth.currentUser}`, `Auth UID matches wallet: ${auth.currentUser?.uid === me.uid}`, `Reward type: ${kind}`, `Eligible (client): ${eligible}`, `Amount: ${amount}`, `Paths: ${paths.join("\n") || "none"}`, `Rule preflight:\n${checks.join("\n") || "not reached"}`, "Firebase does not disclose the exact rejected rule for an atomic write. Check these paths in the Rules emulator; no individual test writes were attempted."].join("\n");
     throw Object.assign(new Error(err?.message || "Claim failed"), {claimReport:report});
   } finally {
     referralInstantClaimBusy = false;

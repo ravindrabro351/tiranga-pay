@@ -50,7 +50,8 @@
         "fundActivations": {
           "$fund": {
             "active": {
-              ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid == $uid && newData.val() == true && data.val() != true && ((root.child('verificationSubmissions').child($uid).child($fund).child('verified').val() == true) || (root.child('verificationSubmissions').child($uid).child('allFunds').child('verified').val() == true && ($fund == 'gaming' || $fund == 'stock' || $fund == 'mix' || $fund == 'political' || $fund == 'outside')))))"
+              ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid == $uid && newData.val() == true && data.val() != true && ((root.child('verificationSubmissions').child($uid).child($fund).child('verified').val() == true) || (root.child('verificationSubmissions').child($uid).child('allFunds').child('verified').val() == true && ($fund == 'gaming' || $fund == 'stock' || $fund == 'mix' || $fund == 'political' || $fund == 'outside')))))",
+              ".read": "auth != null && root.child('users').child($uid).child('referredByUid').val() == auth.uid"
             },
             "activatedAt": {
               ".write": "auth != null && (root.child('admins').child(auth.uid).exists() || (auth.uid == $uid && root.child('users').child($uid).child('fundActivations').child($fund).child('active').val() == true && newData.isNumber()))"
@@ -107,6 +108,12 @@
         },
         "lastInstantClaim": {
           ".write": "(auth != null && auth.uid == $uid && newData.parent().parent().parent().child('users').child($uid).child('lastInstantClaim').isString() && !root.child('instantReferralClaims').child($uid).child(newData.parent().parent().parent().child('users').child($uid).child('lastInstantClaim').val()).exists() && newData.parent().parent().parent().child('instantReferralClaims').child($uid).child(newData.parent().parent().parent().child('users').child($uid).child('lastInstantClaim').val()).exists() && newData.parent().parent().parent().child('instantReferralClaims').child($uid).child(newData.parent().parent().parent().child('users').child($uid).child('lastInstantClaim').val()).child('amount').isNumber() && newData.parent().parent().parent().child('instantReferralClaims').child($uid).child(newData.parent().parent().parent().child('users').child($uid).child('lastInstantClaim').val()).child('amount').val() > 0)"
+        },
+        "registeredAt": {
+          ".read": "auth != null && root.child('users').child($uid).child('referredByUid').val() == auth.uid"
+        },
+        "referredByUid": {
+          ".read": "auth != null && root.child('users').child($uid).child('referredByUid').val() == auth.uid"
         }
       },
       ".indexOn": [
