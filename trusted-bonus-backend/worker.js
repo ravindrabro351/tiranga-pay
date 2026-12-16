@@ -216,6 +216,53 @@ function isFundVerifiedActive(fundKey, fundActivations, activationPayments) {
   return checkSingle(fundKey);
 }
 
+// Root ETag compare-and-swap: wallet, ledger and claim marker commit together.
+async function claimReferral(dbUrl, token, uid, body) {
+  const memberUid = String(body.memberUid || '');
+  const kind = body.kind;
+  const fund = kind === 'act' ? String(body.fundKey || '') : '';
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(memberUid) || memberUid === uid || !['reg','act'].includes(kind) || (kind === 'act' && !FIVE_FUNDS.includes(fund))) throw Error('Invalid referral request');
+  const txId = `referral-v56-${kind}-${memberUid}${fund ? '-'+fund : ''}`;
+  const url = dbUrl.replace(/\/$/,'')+'/.json?access_token='+encodeURIComponent(token);
+  for(let attempt=0;attempt<5;attempt++) {
+    const read = await fetch(url,{headers:{'X-Firebase-ETag':'true'}});
+    if(!read.ok || !read.headers.get('ETag')) throw Error('Database confirmation unavailable');
+    const root = await read.json();
+    const user = root?.users?.[uid], member = root?.users?.[memberUid], cfg=root?.settings||{};
+    if(!user || user.blocked || !member || member.referredByUid !== uid || !member.registeredAt || root.referralCodes?.[member.userCode] !== memberUid || root.referralStats?.[uid]?.[memberUid]?.registered !== true) throw Error('Referral eligibility not verified');
+    const ledger = (root.transactions ||= {} )[uid] ||= {};
+    if(ledger[txId]?.source === 'trusted_referral_claim') return {ok:true,txId,alreadyClaimed:true};
+    // Legacy ledger entries cannot establish whether the wallet was credited.
+    if(Object.values(ledger).some(t=>t && ['referral_registration_claim','referral_activation_claim'].includes(t.source) && (t.referredUid===memberUid || t.memberUserId===member.userCode || !t.referredUid && !t.memberUserId) && (kind==='reg' ? t.source==='referral_registration_claim' : t.source==='referral_activation_claim' && t.fundKey===fund))) throw Error('Legacy ledger requires verified wallet reconciliation before credit');
+    let amount;
+    if(kind==='reg') amount=Number(cfg.referralPromotionalBonus ?? cfg.registerBonusAmount ?? cfg.registrationBonus ?? 300);
+    else {
+      if(!isFundVerifiedActive(fund,member.fundActivations,root.activationPayments?.[memberUid])) throw Error('Verified activation required');
+      const price=Number(cfg.activationPlans?.[fund]?.amount ?? cfg.fundPrices?.[fund]);
+      const pct=Number(cfg.referralActivationPercent ?? cfg.referralRewardPercent ?? 50);
+      if(!Number.isFinite(pct)||pct<0||pct>100) throw Error('Invalid reward percentage');
+      amount=price*pct/100;
+    }
+    amount=Math.round(amount*100)/100;
+    if(!Number.isFinite(amount)||amount<=0) throw Error('Reward amount not configured');
+    const bal=Number(user.balance), wd=Number(user.withdrawableBalance ?? 0);
+    if(!Number.isFinite(bal)||!Number.isFinite(wd)||bal<0||wd<0) throw Error('Wallet requires reconciliation');
+    const stamp=Date.now(), title=kind==='reg'?'Referral Registration Reward':'Referral Activation Reward';
+    user.balance=Math.round((bal+amount)*100)/100;
+    user.withdrawableBalance=Math.round((wd+amount)*100)/100;
+    ledger[txId]={transactionId:txId,title,type:'bonus',source:'trusted_referral_claim',rewardKind:kind,amount,status:'completed',referredUid:memberUid,memberUsername:String(member.username||''),memberUserId:member.userCode,fundKey:fund,createdAt:stamp,availableAt:stamp};
+    const logs=(root.activityLogs ||= {})[uid] ||= {};
+    // Replace only matching legacy display records; they are not proof of payment.
+    for(const [key,log] of Object.entries(logs)) if(log?.title===title && String(log.message||'').includes('('+member.userCode+')') && (kind==='reg')) delete logs[key];
+    logs[txId]={id:txId,type:'bonus',title,message:`${title} • ${member.username||''} (${member.userCode}) • ₹${amount}`,createdAt:stamp};
+    const write=await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json','if-match':read.headers.get('ETag')},body:JSON.stringify(root)});
+    if(write.status===412) continue;
+    if(!write.ok) throw Error('Wallet commit failed');
+    return {ok:true,txId,amount};
+  }
+  throw Error('Concurrent wallet update; retry claim');
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin') || '';
@@ -224,7 +271,7 @@ export default {
     }
 
     const url = new URL(request.url);
-    if (request.method !== 'POST' || url.pathname !== '/api/claim-fund-bonus') {
+    if (request.method !== 'POST' || !['/api/claim-fund-bonus','/api/claim-referral-reward'].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: 'Not found' }, 404, origin, env.ALLOWED_ORIGINS);
     }
 
@@ -244,6 +291,7 @@ export default {
 
       const uid = await verifyFirebaseIdToken(idToken, serviceAccount.project_id);
       const body = await request.json().catch(() => ({}));
+      if(url.pathname === '/api/claim-referral-reward') return jsonResponse(await claimReferral(dbUrl, await getGoogleAccessToken(serviceAccount), uid, body),200,origin,env.ALLOWED_ORIGINS);
       const fundKey = String(body.fundKey || '').trim();
       if (!VALID_FUNDS.includes(fundKey)) {
         return jsonResponse({ ok: false, error: 'Invalid fundKey' }, 400, origin, env.ALLOWED_ORIGINS);

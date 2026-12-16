@@ -3901,12 +3901,12 @@ function getDynamicFundPriceAndRule(fundKey){
   const fb = sampleFallback[k] || { label: 'Gaming Fund', price: 2000 };
   const adminCfgAmount = Number(state.settings?.activationPlans?.[k]?.amount ?? state.settings?.fundPrices?.[k]);
   const livePrice = (Number.isFinite(adminCfgAmount) && adminCfgAmount > 0) ? adminCfgAmount : fb.price;
-  const fiftyPercentReward = Number((livePrice * 0.5).toFixed(2));
+  const fiftyPercentReward = Number((livePrice * getConfiguredActivationRewardPercent() / 100).toFixed(2));
   return {
     fundKey: k || 'gaming',
     label: (PLAN_INFO?.[k]?.name || FUND_INFO?.[k]?.name || fb.label),
     price: livePrice,
-    reward50: fiftyPercentReward
+    reward50: fiftyPercentReward, percent: getConfiguredActivationRewardPercent()
   };
 }
 
@@ -3973,8 +3973,8 @@ function computeMemberReferralRewardSummary(member){
   const claimsMap = getPersistedReferralClaimsMap();
   const regKey = getReferralMemberClaimKey(member, 'reg');
   const actKey = getReferralMemberClaimKey(member, 'act');
-  const regClaimed = !!(claimsMap[regKey]?.claimed === true);
-  const actClaimed = !!(claimsMap[actKey]?.claimed === true);
+  const regClaimed = !!(claimsMap[regKey]?.claimed === true || state.instantReferralClaims?.[`REF57-reg-${member.uid}`]?.claimed);
+  const actClaimed = !!(claimsMap[actKey]?.claimed === true || state.instantReferralClaims?.[`REF57-act-${member.uid}-${fRule.fundKey}`]?.claimed);
 
   return {
     regDone,
@@ -4029,84 +4029,26 @@ async function executeInstantReferralRewardClaim(kind, member){
       return { alreadyClaimed: true, amount };
     }
 
+    const uid = String(member.uid || '');
+    if (!uid || uid === me.uid) throw Error('Referral identity unavailable.');
     const stamp = now();
-    const txId = `REFCLM-${isReg ? 'REG' : 'ACT'}-${String(stamp).slice(-8)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const txId = `REF57-${kind}-${uid}${isReg ? '' : '-'+rSum.fRule.fundKey}`;
     const titleText = isReg ? 'Referral Registration Reward' : 'Referral Activation Reward';
-    const actMsgDetail = isReg
-      ? `${titleText} • ${mUsername} (${mCode}) • ${money(amount)}`
-      : `${titleText} • ${mUsername} (${mCode}) • ${rSum.fRule.label} • ${money(amount)}`;
-
-    // Attempt authorized transaction write when permitted by RTDB rules, and record completed claim state atomically
-    const txPayload = {
-      transactionId: txId,
-      title: titleText,
-      type: 'bonus',
-      source: isReg ? 'referral_registration_claim' : 'referral_activation_claim',
-      amount: amount,
-      status: 'completed',
-      referredUid: member.uid || null,
-      memberUsername: mUsername,
-      memberUserId: mCode,
-      fundKey: isReg ? '' : rSum.fRule.fundKey,
-      fundName: isReg ? '' : rSum.fRule.label,
-      createdAt: stamp,
-      availableAt: stamp
-    };
-
-    try {
-      await set(ref(db, `transactions/${me.uid}/${txId}`), txPayload);
-    } catch (_) {
-      // Under strict Spark RTDB rules where only specific tx keys are user-writable, keep in-memory/state ledger entry
-    }
-
-    state.transactions = Object.assign({}, state.transactions || {}, {
-      [txId]: txPayload
+    const fresh = (await get(ref(db, `users/${me.uid}`))).val();
+    const existing = (await get(ref(db, `instantReferralClaims/${me.uid}/${txId}`))).val();
+    if(existing) return {alreadyClaimed:true,amount:existing.amount};
+    const txPayload = {transactionId:txId,title:titleText,type:'bonus',source:isReg?'referral_registration_claim':'referral_activation_claim',amount,status:'completed',referredUid:uid,memberUsername:mUsername,memberUserId:mCode,fundKey:isReg?'':rSum.fRule.fundKey,createdAt:stamp,availableAt:stamp};
+    const record = {claimed:true,kind,amount,referredUid:uid,fundKey:isReg?'':rSum.fRule.fundKey,transactionId:txId,claimedAt:stamp};
+    const path = `users/${me.uid}`;
+    await update(ref(db), {
+      [`${path}/balance`]:Number(fresh.balance||0)+amount,
+      [`${path}/withdrawableBalance`]:Number(fresh.withdrawableBalance||0)+amount,
+      [`${path}/lastInstantClaim`]:txId,
+      [`instantReferralClaims/${me.uid}/${txId}`]:record,
+      [`transactions/${me.uid}/${txId}`]:txPayload,
+      [`activityLogs/${me.uid}/${txId}`]:{id:txId,transactionId:txId,type:'bonus',title:titleText,message:`${titleText} • ${mUsername} (${mCode}) • ${money(amount)}`,createdAt:stamp}
     });
-
-    const curBal = Number(state.user?.balance || 0);
-    const curWd = Number(state.user?.withdrawableBalance);
-    const nextBal = Number(((Number.isFinite(curBal) ? curBal : 0) + amount).toFixed(2));
-    const nextWd = Number((((Number.isFinite(curWd) && curWd >= 0) ? curWd : 0) + amount).toFixed(2));
-
-    try {
-      await update(ref(db, `users/${me.uid}`), {
-        balance: nextBal,
-        withdrawableBalance: nextWd
-      });
-    } catch (_) {
-      // Keep synced state balance/withdrawableBalance when RTDB user balance rule restricts client write
-    }
-
-    state.user = Object.assign({}, state.user || {}, {
-      balance: nextBal,
-      withdrawableBalance: nextWd
-    });
-
-    try {
-      await addActivity('bonus', titleText, actMsgDetail, txId);
-    } catch (_) {
-      state.activities = Object.assign({}, state.activities || {}, {
-        [txId]: {
-          id: txId,
-          type: 'bonus',
-          title: titleText,
-          message: actMsgDetail,
-          createdAt: stamp
-        }
-      });
-    }
-
-    persistReferralClaimRecord(claimKey, {
-      claimed: true,
-      status: 'completed',
-      amount: amount,
-      transactionId: txId,
-      memberUsername: mUsername,
-      memberUserId: mCode,
-      fundName: isReg ? '' : rSum.fRule.label,
-      claimedAt: stamp
-    });
-
+    persistReferralClaimRecord(claimKey,record);
     if (typeof render === 'function') render();
     return { alreadyClaimed: false, amount, transactionId: txId };
   } finally {
@@ -5846,6 +5788,7 @@ onAuthStateChanged(auth,async user=>{
     const deviceId=getDeviceLockId();
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
+    subscribe(`instantReferralClaims/${user.uid}`,v=>{state.instantReferralClaims=v||{};render();});
     subscribe(`users/${user.uid}`,v=>{state.user=v;withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{state.payments=v;render()});
     subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
