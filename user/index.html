@@ -2488,6 +2488,8 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode, u
     };
   } else {
     updates[`referrals/${refUid}/${cleanUid}/updatedAt`] = stamp;
+    if(username) updates[`referrals/${refUid}/${cleanUid}/username`] = username;
+    if(userCode) updates[`referrals/${refUid}/${cleanUid}/userCode`] = userCode;
   }
 
   if(!existingStatSnap.exists()){
@@ -2506,6 +2508,8 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode, u
     };
   } else {
     updates[`referralStats/${refUid}/${cleanUid}/updatedAt`] = stamp;
+    if(username) updates[`referralStats/${refUid}/${cleanUid}/username`] = username;
+    if(userCode) updates[`referralStats/${refUid}/${cleanUid}/userCode`] = userCode;
   }
 
   if(Object.keys(updates).length > 0){
@@ -2615,7 +2619,14 @@ async function refreshReferralLive(){
 
     const hydratedEntries = await Promise.all(candidateEntries.map(async entry => {
       let username = String(entry.username || entry.name || '').trim();
+      if (/^(username unavailable|unknown|—)$/i.test(username)) username = '';
       let userCode = String(entry.userCode || entry.referralCode || '').trim().toUpperCase();
+      if (/^(unknown|—)$/i.test(userCode)) userCode = '';
+      if(entry.uid && (!username || !userCode)){
+        const fields = await Promise.all(['username','userCode'].map(field => get(ref(db, `users/${entry.uid}/${field}`)).catch(() => null)));
+        username = username || String(fields[0]?.val() || '').trim();
+        userCode = userCode || String(fields[1]?.val() || '').trim().toUpperCase();
+      }
       let activatedFund = String(entry.activatedFund || entry.selectedFund || entry.fundKey || '').trim();
       let activatedAt = Number(entry.activatedAt || 0) || 0;
       let activeFlag = entry.active === true || entry.activated === true || Number(entry.activeFunds || 0) > 0;
@@ -2673,6 +2684,7 @@ async function refreshReferralLive(){
       verifiedCount
     });
     renderReferral();
+    renderActivity();
   }catch(e){
     state.referralSyncError = e?.message || String(e);
     console.error('Referral live refresh failed:', e);
@@ -3372,7 +3384,14 @@ function activityArray(){
     }
   }
 
+  const referralLedger = Object.entries(state.transactions || {}).filter(([id,t]) => t && /^referral_(registration|activation)_claim$/.test(String(t.source || '')) && ['completed','verified','approved','credited','paid'].includes(String(t.status || '').toLowerCase()));
+  const matchedReferralLogs = new Set();
+  for (const [id,t] of referralLedger) {
+    const candidates = rawRows.filter(r => !matchedReferralLogs.has(r.id) && (r.transactionId === id || (!r.transactionId && r.title === t.title && Math.abs(Number(r.createdAt)-Number(t.createdAt)) <= 10000 && String(r.message || '').endsWith(money(Number(t.amount))))));
+    if(candidates.length === 1) matchedReferralLogs.add(candidates[0].id);
+  }
   for (let r of rawRows) {
+    if(matchedReferralLogs.has(r.id)) continue;
     const rawId = String(r.id || '').trim();
     const tLower = String(r.type || '').trim().toLowerCase();
     const titleLower = String(r.title || '').trim().toLowerCase();
@@ -3415,6 +3434,14 @@ function activityArray(){
     const st = String(t.status || '').trim().toLowerCase();
     if (['completed', 'verified', 'approved', 'credited', 'paid'].indexOf(st) === -1) continue;
     if (t.availableAt && Number(t.availableAt) > now()) continue;
+    if (/^referral_(registration|activation)_claim$/.test(String(t.source || ''))) {
+      const members = Object.values(state.referralStats?.rows || {});
+      const member = members.find(m => (t.referredUid && m.uid === t.referredUid) || (t.memberUserId && t.memberUserId !== '—' && m.userCode === t.memberUserId));
+      const username = member ? resolveCleanMemberUsername(member) : (t.memberUsername || 'Username unavailable');
+      const code = member ? resolveCleanMemberUserId(member) : (t.memberUserId || '—');
+      upsertUnique({id, type:'bonus', title:t.title, message:`${t.title} • ${username} (${code}) • ${money(Number(t.amount))}`, createdAt:Number(t.createdAt)||0}, 'referral-tx:'+id);
+      continue;
+    }
     const fKey = String(t.fundKey || (String(id).startsWith('fund-bonus-') ? String(id).slice(11) : id)).trim().toLowerCase();
     const bonusKey = 'bonus:' + fKey;
     upsertUnique({
@@ -3482,24 +3509,7 @@ function activityArray(){
     }
   }
 
-  const finalSeenKeys = new Set();
-  const singleEntryRows = [];
-  for (const row of deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))) {
-    const ck = String(row?.claimKey || '').trim();
-    const msg = String(row?.message || '').trim();
-    const title = String(row?.title || '').trim();
-    const isRefClaimRow = /^Referral (Registration|Activation) Reward$/i.test(title) && /•\s*₹/.test(msg);
-    const dedupKey = ck || (isRefClaimRow ? `${title}|${msg.replace(/\s+/g, ' ')}` : '');
-    if (dedupKey) {
-      if (finalSeenKeys.has(dedupKey)) continue;
-      finalSeenKeys.add(dedupKey);
-      if (isRefClaimRow) {
-        finalSeenKeys.add(`${title}|${msg.replace(/\s+/g, ' ')}`);
-      }
-    }
-    singleEntryRows.push(row);
-  }
-  return singleEntryRows;
+  return deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
 }
 
 let activationPopupBusy=false;
@@ -4034,6 +4044,7 @@ async function executeInstantReferralRewardClaim(kind, member){
       source: isReg ? 'referral_registration_claim' : 'referral_activation_claim',
       amount: amount,
       status: 'completed',
+      referredUid: member.uid || null,
       memberUsername: mUsername,
       memberUserId: mCode,
       fundKey: isReg ? '' : rSum.fRule.fundKey,
@@ -4071,20 +4082,19 @@ async function executeInstantReferralRewardClaim(kind, member){
       withdrawableBalance: nextWd
     });
 
-    const actPayload = {
-      id: txId,
-      claimKey: claimKey,
-      type: 'bonus',
-      title: titleText,
-      message: actMsgDetail,
-      createdAt: stamp
-    };
-    state.activities = Object.assign({}, state.activities || {}, {
-      [txId]: actPayload
-    });
     try {
-      await set(ref(db, `activityLogs/${me.uid}/${txId}`), actPayload);
-    } catch (_) {}
+      await addActivity('bonus', titleText, actMsgDetail, txId);
+    } catch (_) {
+      state.activities = Object.assign({}, state.activities || {}, {
+        [txId]: {
+          id: txId,
+          type: 'bonus',
+          title: titleText,
+          message: actMsgDetail,
+          createdAt: stamp
+        }
+      });
+    }
 
     persistReferralClaimRecord(claimKey, {
       claimed: true,
@@ -5662,7 +5672,7 @@ function bindModal(){
   $('openSupportUser')?.addEventListener('click',()=>{const url=state.settings?.supportUserLink;if(url)window.open(url,'_blank','noopener');else toast('Contact Support link not configured.');});
 }
 
-async function addActivity(type,title,message){ if(!me)return; const r=push(ref(db,`activityLogs/${me.uid}`)); await set(r,{id:r.key,type,title,message,createdAt:now()}); }
+async function addActivity(type,title,message,transactionId=null){ if(!me)return; const r=push(ref(db,`activityLogs/${me.uid}`)); await set(r,{id:r.key,type,title,message,createdAt:now(),...(transactionId?{transactionId}:{})}); }
 function goPage(page){ return __tpRunRecordedAction(() => ({ kind: 'tab', page: page || 'home' }), () => { document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===`page-${page}`)); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.page===page)); window.scrollTo({top:0,behavior:'smooth'}); }); }
 
 async function prepareRegistrationPhoto(file){
@@ -5704,6 +5714,7 @@ async function refreshReferralRewardState(rowsOverride=null){
       verifiedCount
     });
     renderReferral();
+    await refreshReferralLive();
 
     const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
     const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
