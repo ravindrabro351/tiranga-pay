@@ -4068,7 +4068,7 @@ async function executeInstantReferralRewardClaim(kind, member){
       const c=cfg.value || {}, numeric=v=>typeof v==='number';
       const expectedReg=[c.referralPromotionalBonus,c.registerBonusAmount,c.registrationBonus,300].find(numeric);
       const k=rSum.fRule.fundKey;
-      const price=[c.activationPlans?.[k]?.amount,c.fundPrices?.[k]].find(numeric);
+      const price=[c.activationPlans?.[k]?.amount,c.fundPrices?.[k]].find(v=>numeric(v)&&v>0) ?? ({gaming:2000,mix:3000,stock:4000,political:5000,outside:6000,allfunds:10000})[k];
       const pct=[c.referralActivationPercent,c.referralRewardPercent,50].find(numeric);
       const expected=isReg ? expectedReg : price*pct/100;
       checks.push('Rule expected amount: '+String(expected)+'; requested: '+amount);
