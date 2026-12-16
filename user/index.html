@@ -3482,7 +3482,24 @@ function activityArray(){
     }
   }
 
-  return deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+  const finalSeenKeys = new Set();
+  const singleEntryRows = [];
+  for (const row of deduped.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))) {
+    const ck = String(row?.claimKey || '').trim();
+    const msg = String(row?.message || '').trim();
+    const title = String(row?.title || '').trim();
+    const isRefClaimRow = /^Referral (Registration|Activation) Reward$/i.test(title) && /•\s*₹/.test(msg);
+    const dedupKey = ck || (isRefClaimRow ? `${title}|${msg.replace(/\s+/g, ' ')}` : '');
+    if (dedupKey) {
+      if (finalSeenKeys.has(dedupKey)) continue;
+      finalSeenKeys.add(dedupKey);
+      if (isRefClaimRow) {
+        finalSeenKeys.add(`${title}|${msg.replace(/\s+/g, ' ')}`);
+      }
+    }
+    singleEntryRows.push(row);
+  }
+  return singleEntryRows;
 }
 
 let activationPopupBusy=false;
@@ -4054,19 +4071,20 @@ async function executeInstantReferralRewardClaim(kind, member){
       withdrawableBalance: nextWd
     });
 
+    const actPayload = {
+      id: txId,
+      claimKey: claimKey,
+      type: 'bonus',
+      title: titleText,
+      message: actMsgDetail,
+      createdAt: stamp
+    };
+    state.activities = Object.assign({}, state.activities || {}, {
+      [txId]: actPayload
+    });
     try {
-      await addActivity('bonus', titleText, actMsgDetail);
-    } catch (_) {
-      state.activities = Object.assign({}, state.activities || {}, {
-        [txId]: {
-          id: txId,
-          type: 'bonus',
-          title: titleText,
-          message: actMsgDetail,
-          createdAt: stamp
-        }
-      });
-    }
+      await set(ref(db, `activityLogs/${me.uid}/${txId}`), actPayload);
+    } catch (_) {}
 
     persistReferralClaimRecord(claimKey, {
       claimed: true,
