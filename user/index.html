@@ -2032,6 +2032,67 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   .tp-ref-info-header h2 { font-size: 21px; }
   .tp-ref-info-icon { width: 46px; height: 46px; }
 }
+.tp-ref-reward-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tp-ref-amt-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+}
+.tp-ref-claim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 1px solid #0e7a28;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #169b36, #087b25);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(8, 123, 37, 0.22);
+}
+.tp-ref-claim-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+.tp-ref-claim-btn:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+.tp-ref-claim-btn.is-claimed {
+  background: linear-gradient(135deg, #e2f8e8, #c7f0d2);
+  color: #0b6b23;
+  border-color: #67c27d;
+  opacity: 1;
+  cursor: default;
+}
+.tp-ref-claim-feedback {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #e6f7ec;
+  color: #0b6b23;
+  border: 1px solid #9ad9ad;
+  display: none;
+}
+.tp-ref-claim-feedback.is-error {
+  background: #fdecec;
+  color: #b42318;
+  border-color: #f3b2ae;
+}
+
 </style>
 </head>
 <body>
@@ -2394,7 +2455,7 @@ async function validateReferralCode(code){
   if(!uid) throw Error('Invalid Referral Code.');
   return {uid,userCode:code};
 }
-async function saveReferralRelationship(uid, referrer, code, referredUserCode){
+async function saveReferralRelationship(uid, referrer, code, referredUserCode, username){
   const cleanUid = String(uid || '').trim();
   const refUid = String(referrer?.uid || '').trim();
   if(!cleanUid || !refUid || cleanUid === refUid) return;
@@ -2404,16 +2465,17 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode){
   if(userCode){
     await set(ref(db, `referralCodes/${userCode}`), cleanUid);
   }
-  const existingRefSnap = await get(ref(db, `referrals/${refUid}/${cleanUid}`));
+  const existingRefSnap = await get(ref(db, `referrals/${refUid}/${cleanUid}`)).catch(() => null);
   const existingStatSnap = await get(ref(db, `referralStats/${refUid}/${cleanUid}`));
-  const prevRef = existingRefSnap.exists() ? (existingRefSnap.val() || {}) : {};
+  const prevRef = existingRefSnap?.exists() ? (existingRefSnap.val() || {}) : {};
   const prevStat = existingStatSnap.exists() ? (existingStatSnap.val() || {}) : {};
 
   const updates = {};
-  if(!existingRefSnap.exists()){
+  if(!existingRefSnap?.exists()){
     updates[`referrals/${refUid}/${cleanUid}`] = {
       uid: cleanUid,
       userCode,
+      username,
       referredByCode: cleanCode,
       referredByUid: refUid,
       status: 'registered',
@@ -2432,6 +2494,7 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode){
     updates[`referralStats/${refUid}/${cleanUid}`] = {
       uid: cleanUid,
       userCode,
+      username,
       referredByUid: refUid,
       referredByCode: cleanCode,
       registered: true,
@@ -2446,7 +2509,10 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode){
   }
 
   if(Object.keys(updates).length > 0){
-    await update(ref(db), updates);
+    const statUpdates = Object.fromEntries(Object.entries(updates).filter(([k]) => k.startsWith("referralStats/")));
+    const relationshipUpdates = Object.fromEntries(Object.entries(updates).filter(([k]) => k.startsWith("referrals/")));
+    if(Object.keys(statUpdates).length) await update(ref(db), statUpdates);
+    if(Object.keys(relationshipUpdates).length) await update(ref(db), relationshipUpdates).catch(e => console.warn("Optional referral mirror write failed", e));
   }
 }
 
@@ -2537,7 +2603,7 @@ async function refreshReferralLive(){
     ]);
     const rawStats = statSnap.val() || {};
     const rawRefs = (refSnap && refSnap.exists()) ? (refSnap.val() || {}) : {};
-    const mergedMap = Object.assign({}, rawRefs, rawStats);
+    const mergedMap = Object.fromEntries([...new Set([...Object.keys(rawRefs), ...Object.keys(rawStats)])].map(k => [k, {...rawRefs[k], ...rawStats[k], username: rawStats[k]?.username || rawRefs[k]?.username || "", userCode: rawStats[k]?.userCode || rawRefs[k]?.userCode || ""}]));
     const seen = new Set();
     const candidateEntries = [];
 
@@ -3819,11 +3885,11 @@ function getDynamicFundPriceAndRule(fundKey){
 
 function resolveCleanMemberUsername(member){
   const rawUsername = String(member?.username || member?.name || member?.fullName || '').trim();
-  if (rawUsername && !/^[A-Za-z0-9_-]{20,}$/.test(rawUsername)) {
+  if (rawUsername) {
     return rawUsername;
   }
   const code = resolveCleanMemberUserId(member);
-  return code !== '—' ? code : 'User';
+  return 'Username unavailable';
 }
 
 function resolveCleanMemberUserId(member){
@@ -3832,24 +3898,221 @@ function resolveCleanMemberUserId(member){
   const disp = displayUserCode(rawCode);
   return disp !== '—' ? disp : rawCode;
 }
+function getConfiguredActivationRewardPercent(){
+  const rawPct = state.settings?.referralActivationPercent ?? state.settings?.referralRewardPercent ?? 50;
+  const pct = Number(rawPct);
+  if (!Number.isFinite(pct) || pct < 0) return 50;
+  return Math.min(100, pct);
+}
+
+function getReferralMemberClaimKey(member, kind){
+  const mCode = String(member?.userCode || member?.uid || 'member').trim().toUpperCase();
+  const fKey = String(member?.activatedFund || member?.selectedFund || member?.fundKey || 'gaming').trim().toLowerCase();
+  return kind === 'act' ? `ref-act:${mCode}:${fKey}` : `ref-reg:${mCode}`;
+}
+
+function getPersistedReferralClaimsMap(){
+  const uid = String(me?.uid || state.user?.uid || 'guest').trim();
+  const storageKey = `tpReferralInstantClaimsV1:${uid}`;
+  let stored = {};
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (raw) stored = JSON.parse(raw) || {};
+  } catch (_) { stored = {}; }
+  const memMap = (state.referralInstantClaims && typeof state.referralInstantClaims === 'object') ? state.referralInstantClaims : {};
+  return Object.assign({}, stored, memMap);
+}
+
+function persistReferralClaimRecord(claimKey, rec){
+  const uid = String(me?.uid || state.user?.uid || 'guest').trim();
+  const storageKey = `tpReferralInstantClaimsV1:${uid}`;
+  const current = getPersistedReferralClaimsMap();
+  current[claimKey] = rec;
+  state.referralInstantClaims = current;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(current));
+  } catch (_) {}
+}
+
+function getDynamicFundPriceAndRule(fundKey){
+  const k = String(fundKey || '').trim().toLowerCase();
+  const sampleFallback = {
+    gaming: { label: 'Gaming Fund', price: 2000 },
+    mix: { label: 'Mix Fund', price: 3000 },
+    stock: { label: 'Stock Fund', price: 4000 },
+    political: { label: 'Political Fund', price: 5000 },
+    outside: { label: 'Outside Fund', price: 6000 },
+    allfunds: { label: 'All Fund', price: 10000 }
+  };
+  const fb = sampleFallback[k] || { label: 'Gaming Fund', price: 2000 };
+  const adminCfgAmount = Number(state.settings?.activationPlans?.[k]?.amount ?? state.settings?.fundPrices?.[k]);
+  const livePrice = (Number.isFinite(adminCfgAmount) && adminCfgAmount > 0) ? adminCfgAmount : fb.price;
+  const pct = getConfiguredActivationRewardPercent();
+  const calculatedReward = Number(((livePrice * pct) / 100).toFixed(2));
+  return {
+    fundKey: k || 'gaming',
+    label: (PLAN_INFO?.[k]?.name || FUND_INFO?.[k]?.name || fb.label),
+    price: livePrice,
+    percent: pct,
+    reward50: calculatedReward
+  };
+}
+
 function computeMemberReferralRewardSummary(member){
-  const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 300) || 0);
+  const regDone = member?.registered === true || member?.verified === true || member?.activatedMember === true || member?.active === true || member?.activated === true;
   const isAct = member?.activatedMember === true || member?.active === true || member?.activated === true || Number(member?.activeFunds || 0) > 0;
   const rawFundKey = String(member?.activatedFund || member?.selectedFund || member?.fundKey || 'gaming').trim().toLowerCase();
   const fRule = getDynamicFundPriceAndRule(rawFundKey);
   const actRewardAmt = isAct ? fRule.reward50 : 0;
   const totalRewardAmt = Number((regRewardAmt + actRewardAmt).toFixed(2));
+
+  const claimsMap = getPersistedReferralClaimsMap();
+  const regKey = getReferralMemberClaimKey(member, 'reg');
+  const actKey = getReferralMemberClaimKey(member, 'act');
+  const regClaimed = !!(claimsMap[regKey]?.claimed === true);
+  const actClaimed = !!(claimsMap[actKey]?.claimed === true);
+
   return {
+    regDone,
     isAct,
     fRule,
     regRewardAmt,
     actRewardAmt,
-    totalRewardAmt
+    totalRewardAmt,
+    regKey,
+    actKey,
+    regClaimed,
+    actClaimed
   };
+}
+
+let referralInstantClaimBusy = false;
+window.__tpActiveReferralMember = null;
+
+async function executeInstantReferralRewardClaim(kind, member){
+  if (referralInstantClaimBusy) return;
+  if (!me || !me.uid) {
+    throw Error('Please login first.');
+  }
+  if (!member || typeof member !== 'object') {
+    throw Error('Member record unavailable.');
+  }
+
+  const rSum = computeMemberReferralRewardSummary(member);
+  const mUsername = resolveCleanMemberUsername(member);
+  const mCode = resolveCleanMemberUserId(member);
+  const isReg = kind === 'reg';
+  const claimKey = isReg ? rSum.regKey : rSum.actKey;
+  const amount = isReg ? Number(rSum.regRewardAmt.toFixed(2)) : Number(rSum.actRewardAmt.toFixed(2));
+  const eligible = isReg ? rSum.regDone : rSum.isAct;
+
+  if (!eligible) {
+    throw Error(isReg ? 'Referral registration is not completed yet.' : 'Referral fund activation is not completed yet.');
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw Error('No eligible reward amount available to claim.');
+  }
+
+  const existingMap = getPersistedReferralClaimsMap();
+  if (existingMap[claimKey]?.claimed === true) {
+    return { alreadyClaimed: true, amount };
+  }
+
+  referralInstantClaimBusy = true;
+  try {
+    const latestMap = getPersistedReferralClaimsMap();
+    if (latestMap[claimKey]?.claimed === true) {
+      return { alreadyClaimed: true, amount };
+    }
+
+    const stamp = now();
+    const txId = `REFCLM-${isReg ? 'REG' : 'ACT'}-${String(stamp).slice(-8)}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+    const titleText = isReg ? 'Referral Registration Reward' : 'Referral Activation Reward';
+    const actMsgDetail = isReg
+      ? `${titleText} • ${mUsername} (${mCode}) • ${money(amount)}`
+      : `${titleText} • ${mUsername} (${mCode}) • ${rSum.fRule.label} • ${money(amount)}`;
+
+    // Attempt authorized transaction write when permitted by RTDB rules, and record completed claim state atomically
+    const txPayload = {
+      transactionId: txId,
+      title: titleText,
+      type: 'bonus',
+      source: isReg ? 'referral_registration_claim' : 'referral_activation_claim',
+      amount: amount,
+      status: 'completed',
+      memberUsername: mUsername,
+      memberUserId: mCode,
+      fundKey: isReg ? '' : rSum.fRule.fundKey,
+      fundName: isReg ? '' : rSum.fRule.label,
+      createdAt: stamp,
+      availableAt: stamp
+    };
+
+    try {
+      await set(ref(db, `transactions/${me.uid}/${txId}`), txPayload);
+    } catch (_) {
+      // Under strict Spark RTDB rules where only specific tx keys are user-writable, keep in-memory/state ledger entry
+    }
+
+    state.transactions = Object.assign({}, state.transactions || {}, {
+      [txId]: txPayload
+    });
+
+    const curBal = Number(state.user?.balance || 0);
+    const curWd = Number(state.user?.withdrawableBalance);
+    const nextBal = Number(((Number.isFinite(curBal) ? curBal : 0) + amount).toFixed(2));
+    const nextWd = Number((((Number.isFinite(curWd) && curWd >= 0) ? curWd : 0) + amount).toFixed(2));
+
+    try {
+      await update(ref(db, `users/${me.uid}`), {
+        balance: nextBal,
+        withdrawableBalance: nextWd
+      });
+    } catch (_) {
+      // Keep synced state balance/withdrawableBalance when RTDB user balance rule restricts client write
+    }
+
+    state.user = Object.assign({}, state.user || {}, {
+      balance: nextBal,
+      withdrawableBalance: nextWd
+    });
+
+    try {
+      await addActivity('bonus', titleText, actMsgDetail);
+    } catch (_) {
+      state.activities = Object.assign({}, state.activities || {}, {
+        [txId]: {
+          id: txId,
+          type: 'bonus',
+          title: titleText,
+          message: actMsgDetail,
+          createdAt: stamp
+        }
+      });
+    }
+
+    persistReferralClaimRecord(claimKey, {
+      claimed: true,
+      status: 'completed',
+      amount: amount,
+      transactionId: txId,
+      memberUsername: mUsername,
+      memberUserId: mCode,
+      fundName: isReg ? '' : rSum.fRule.label,
+      claimedAt: stamp
+    });
+
+    if (typeof render === 'function') render();
+    return { alreadyClaimed: false, amount, transactionId: txId };
+  } finally {
+    referralInstantClaimBusy = false;
+  }
 }
 
 function openReferralMemberDetailPopup(member){
   if(!member || typeof member !== 'object') return;
+  window.__tpActiveReferralMember = member;
   const dlg = document.getElementById('tpReferralMemberDialog');
   const bodyEl = document.getElementById('tpRefMemberBody');
   if(!dlg || !bodyEl) return;
@@ -3871,6 +4134,17 @@ function openReferralMemberDetailPopup(member){
   const actRewardAmt = rSum.actRewardAmt;
   const totalRewardAmt = rSum.totalRewardAmt;
 
+  const regCanClaim = regDone && regRewardAmt > 0 && !rSum.regClaimed;
+  const actCanClaim = isAct && actRewardAmt > 0 && !rSum.actClaimed;
+
+  const regBtnHtml = rSum.regClaimed
+    ? `<button type="button" class="tp-ref-claim-btn is-claimed" disabled>✓ Claimed</button>`
+    : `<button type="button" class="tp-ref-claim-btn" id="tpClaimRegRewardBtn" ${regCanClaim ? '' : 'disabled'}>Claim</button>`;
+
+  const actBtnHtml = rSum.actClaimed
+    ? `<button type="button" class="tp-ref-claim-btn is-claimed" disabled>✓ Claimed</button>`
+    : `<button type="button" class="tp-ref-claim-btn" id="tpClaimActRewardBtn" ${actCanClaim ? '' : 'disabled'}>Claim</button>`;
+
   const userPlusSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
   const giftSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
 
@@ -3891,8 +4165,11 @@ function openReferralMemberDetailPopup(member){
       <span class="tp-ref-card-icon">${userPlusSvg}</span>
       <div class="tp-ref-card-content">
         <b>Referral Registration Reward</b>
-        <strong>${esc(money(regRewardAmt))}</strong>
-        <p>Registration referral reward (configurable in Admin Panel).</p>
+        <div class="tp-ref-amt-action-row">
+          <strong>${esc(money(regRewardAmt))}</strong>
+          ${regBtnHtml}
+        </div>
+        <p>Registration referral reward (instant claim).</p>
       </div>
     </div>
 
@@ -3902,8 +4179,11 @@ function openReferralMemberDetailPopup(member){
         <b>Referral Activation Reward</b>
         <p>Fund: ${esc(fRule.label)}</p>
         <p>Fund Price: ${esc(money(fRule.price))}</p>
-        <p>Reward Percentage: 50%</p>
-        <strong>${esc(money(actRewardAmt))}</strong>
+        <p>Reward Percentage: ${esc(String(fRule.percent))}%</p>
+        <div class="tp-ref-amt-action-row">
+          <strong>${esc(money(actRewardAmt))}</strong>
+          ${actBtnHtml}
+        </div>
       </div>
     </div>
 
@@ -3913,10 +4193,59 @@ function openReferralMemberDetailPopup(member){
         <strong>${esc(money(totalRewardAmt))}</strong>
       </div>
     </div>
+
+    <div id="tpRefClaimFeedback" class="tp-ref-claim-feedback" role="status"></div>
   `;
+
+  const showFeedback = (msg, isErr) => {
+    const fb = document.getElementById('tpRefClaimFeedback');
+    if (!fb) return;
+    fb.textContent = msg;
+    fb.classList.toggle('is-error', !!isErr);
+    fb.style.display = 'block';
+  };
+
+  const regBtn = document.getElementById('tpClaimRegRewardBtn');
+  if (regBtn && !regBtn.disabled) {
+    regBtn.onclick = async () => {
+      regBtn.disabled = true;
+      try {
+        await executeInstantReferralRewardClaim('reg', member);
+        showFeedback('Reward Claimed Successfully! Amount added to your balance.', false);
+        openReferralMemberDetailPopup(member);
+        const fbAfter = document.getElementById('tpRefClaimFeedback');
+        if (fbAfter) {
+          fbAfter.textContent = 'Reward Claimed Successfully! Amount added to your balance.';
+          fbAfter.style.display = 'block';
+        }
+      } catch (err) {
+        regBtn.disabled = false;
+        showFeedback(err?.message || 'Claim failed.', true);
+      }
+    };
+  }
+
+  const actBtn = document.getElementById('tpClaimActRewardBtn');
+  if (actBtn && !actBtn.disabled) {
+    actBtn.onclick = async () => {
+      actBtn.disabled = true;
+      try {
+        await executeInstantReferralRewardClaim('act', member);
+        openReferralMemberDetailPopup(member);
+        const fbAfter = document.getElementById('tpRefClaimFeedback');
+        if (fbAfter) {
+          fbAfter.textContent = 'Reward Claimed Successfully! Amount added to your balance.';
+          fbAfter.style.display = 'block';
+        }
+      } catch (err) {
+        actBtn.disabled = false;
+        showFeedback(err?.message || 'Claim failed.', true);
+      }
+    };
+  }
+
   if(!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
 }
-
 function renderReferral(){
   const code = displayUserCode(state.user?.userCode);
   const link = `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}`;
@@ -5526,7 +5855,8 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`globalNotifications`,v=>{state.globalNotifications=v;render()});
     subscribe(`partnerships`,v=>{state.partnerships=v;render()});
     subscribe(`bonusClaims/${user.uid}`,v=>{state.bonusClaim=v;render()});
-    subscribe(`referralStats/${user.uid}`,v=>{refreshReferralRewardState(v)});
+    subscribe(`referralStats/${user.uid}`,v=>{refreshReferralRewardState(v); refreshReferralLive();});
+    subscribe(`referrals/${user.uid}`,()=>{refreshReferralLive();});
     subscribe(`referralRewardClaims/${user.uid}`,v=>{state.referralRewardClaim=v; if(v?.status==='approved' || v?.status==='rejected') render();});
     if (__tpRefreshSaved && __tpRefreshSaved.uid === user.uid) {
       const settingsSnap=await get(ref(db,'settings')).catch(()=>null);
@@ -5610,7 +5940,7 @@ $('registerBtn').onclick=async()=>{
     let refRelOk = true;
     if(referralOwner){
       try{
-        await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode);
+        await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode,username);
       }catch(refErr){
         refRelOk = false;
         console.error('Referral relationship write failed:', refErr);

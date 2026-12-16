@@ -1,0 +1,18 @@
+Tiranga Pay UTR + Amount + Auto Activation Fix
+
+Verified source logic:
+- User submits only the selected fund key + UTR.
+- Server reads the selected fund's payable amount from Firebase settings/penalty state.
+- Server reads the hidden bankSmsTransactions/<UTR> record.
+- UTR must match exactly AND bank amount must equal the exact payable amount.
+- If either differs, verification is rejected.
+- If both match, the same UTR is atomically marked used, the selected fund is activated immediately, account status becomes running/verified, and the payment ledger/activity entry is written.
+- Bank SMS/RCS records are not read by the user client.
+
+Important deployment:
+The Cloud Function `submitActivationPayment` must be deployed. The source already contains the required matching/auto-activation logic.
+Deploy from project root:
+firebase use tirangapayroyalhub
+firebase deploy --only functions,hosting,database,firestore
+
+Do not deploy only hosting/database/firestore, because the User panel calls the Cloud Function `submitActivationPayment`.
