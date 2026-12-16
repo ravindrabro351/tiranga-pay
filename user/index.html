@@ -3934,30 +3934,6 @@ function persistReferralClaimRecord(claimKey, rec){
   } catch (_) {}
 }
 
-function getDynamicFundPriceAndRule(fundKey){
-  const k = String(fundKey || '').trim().toLowerCase();
-  const sampleFallback = {
-    gaming: { label: 'Gaming Fund', price: 2000 },
-    mix: { label: 'Mix Fund', price: 3000 },
-    stock: { label: 'Stock Fund', price: 4000 },
-    political: { label: 'Political Fund', price: 5000 },
-    outside: { label: 'Outside Fund', price: 6000 },
-    allfunds: { label: 'All Fund', price: 10000 }
-  };
-  const fb = sampleFallback[k] || { label: 'Gaming Fund', price: 2000 };
-  const adminCfgAmount = Number(state.settings?.activationPlans?.[k]?.amount ?? state.settings?.fundPrices?.[k]);
-  const livePrice = (Number.isFinite(adminCfgAmount) && adminCfgAmount > 0) ? adminCfgAmount : fb.price;
-  const pct = getConfiguredActivationRewardPercent();
-  const calculatedReward = Number(((livePrice * pct) / 100).toFixed(2));
-  return {
-    fundKey: k || 'gaming',
-    label: (PLAN_INFO?.[k]?.name || FUND_INFO?.[k]?.name || fb.label),
-    price: livePrice,
-    percent: pct,
-    reward50: calculatedReward
-  };
-}
-
 function computeMemberReferralRewardSummary(member){
   const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 300) || 0);
   const regDone = member?.registered === true || member?.verified === true || member?.activatedMember === true || member?.active === true || member?.activated === true;
