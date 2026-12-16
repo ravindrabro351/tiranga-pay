@@ -2293,6 +2293,20 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   </div>
   <button type="button" id="tpReferralInfoBack" class="tp-ref-info-back">Back</button>
 </dialog>
+<dialog id="tpReferralMemberDialog" class="tp-ref-info-dialog" aria-labelledby="tpRefMemberTitle">
+  <div class="tp-ref-info-header">
+    <div class="tp-ref-info-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="12" cy="8" r="4"/>
+        <path d="M4 20v-2a6 6 0 0 1 12 0v2"/>
+      </svg>
+    </div>
+    <h2 id="tpRefMemberTitle">Member Details</h2>
+    <p>Referral Member &amp; 50% Activation Reward</p>
+  </div>
+  <div id="tpRefMemberBody"></div>
+  <button type="button" id="tpReferralMemberBack" class="tp-ref-info-back">Back</button>
+</dialog>
 
 <div id="toast" class="toast hidden"></div>
 
@@ -2302,7 +2316,6 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
   <div class="tp-ref-topbar">
     <button type="button" class="tp-ref-back" id="closeReferralPage">←</button>
     <strong>Refer &amp; Earn</strong>
-    <span>1</span>
   </div>
   <main class="tp-ref-content">
     <section class="tp-ref-hero">
@@ -2437,13 +2450,17 @@ async function saveReferralRelationship(uid, referrer, code, referredUserCode){
   }
 }
 
-function isGenuineUniqueReferralRecord(r, seenUids){
+function isGenuineUniqueReferralRecord(r, seenUids, refOwnerUid = ''){
   if(!r || typeof r !== 'object') return false;
   const rUid = String(r.uid || '').trim();
-  if(!rUid || rUid === String(me?.uid || '').trim()) return false;
+  const selfUid = String(me?.uid || '').trim();
+  const ownerUid = String(refOwnerUid || r.referredByUid || '').trim();
+  if(!rUid) return false;
+  if(selfUid && rUid === selfUid) return false;
+  if(ownerUid && rUid === ownerUid) return false;
   if(r.isSimulated === true || r.simulated === true) return false;
-  if(seenUids.has(rUid)) return false;
-  seenUids.add(rUid);
+  if(seenUids && seenUids.has(rUid)) return false;
+  if(seenUids) seenUids.add(rUid);
   return true;
 }
 
@@ -2453,9 +2470,67 @@ function isReferralVerifiedEligible(r){
   return !!(r.registered === true || r.verified === true || r.active === true || r.activated === true);
 }
 
+function isReferralMemberActivated(r){
+  if(!r || typeof r !== 'object') return false;
+  if(r.isSimulated === true || r.simulated === true) return false;
+  return !!(r.active === true || r.activated === true || Number(r.activeFunds || 0) > 0);
+}
+
+function runReferralRewardReadOnlyDiagnostic(){
+  const referrerUid = String(me?.uid || '').trim();
+  const rawStats = state.referralStats?.rows || {};
+  const claim = state.referralRewardClaim || null;
+  const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
+  const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  const autoPromoEnabled = state.settings?.autoReferralPromotionalReward === true;
+  const txEntries = Object.entries(state.transactions || {});
+  const rewardLedgerMatches = txEntries
+    .filter(([, t]) => t && typeof t === 'object' && String(t.type || '').toLowerCase() === 'bonus' && /refer/i.test(String(t.source || '') + ' ' + String(t.title || '')))
+    .map(([k, t]) => ({ id: k, amount: Number(t.amount || 0), status: String(t.status || '') }));
+
+  const seen = new Set();
+  const members = [];
+  for(const [k, item] of Object.entries(rawStats)){
+    const entry = Object.assign({ uid: k }, item || {});
+    if(!isGenuineUniqueReferralRecord(entry, seen, referrerUid)) continue;
+    members.push({
+      referredUid: entry.uid,
+      userCode: String(entry.userCode || ''),
+      registeredAt: Number(entry.createdAt || entry.registeredAt || 0) || null,
+      verifiedEligible: isReferralVerifiedEligible(entry),
+      activated: isReferralMemberActivated(entry)
+    });
+  }
+
+  const verifiedCount = members.filter(m => m.verifiedEligible).length;
+  const activatedCount = members.filter(m => m.activated).length;
+  const claimStatus = String(claim?.status || 'none').trim().toLowerCase();
+
+  return {
+    referrerUid: referrerUid || null,
+    members,
+    totalReferrals: members.length,
+    verifiedReferrals: verifiedCount,
+    activatedReferrals: activatedCount,
+    publishedRewardTerms: {
+      target,
+      promotionalBonus: promoBonus,
+      autoPromotionalReward: autoPromoEnabled,
+      requiresDepositOrFundPurchase: false
+    },
+    rewardEligibilityStatus: verifiedCount >= target ? 'eligible_target_met' : 'pending_target',
+    existingRewardLedgerEntry: rewardLedgerMatches.length ? rewardLedgerMatches : null,
+    claimRecordStatus: claimStatus,
+    creditStatus: (claimStatus === 'approved' || claimStatus === 'credited' || rewardLedgerMatches.length > 0) ? 'credited_or_approved' : 'not_credited',
+    databaseError: state.referralSyncError || null
+  };
+}
+window.tpRunReferralRewardReadOnlyDiagnostic = runReferralRewardReadOnlyDiagnostic;
+
 async function refreshReferralLive(){
   if(!me) return;
   try{
+    state.referralSyncError = null;
     const [statSnap, refSnap] = await Promise.all([
       get(ref(db, `referralStats/${me.uid}`)),
       get(ref(db, `referrals/${me.uid}`)).catch(() => null)
@@ -2466,25 +2541,32 @@ async function refreshReferralLive(){
     const seen = new Set();
     const rows = {};
     let verifiedCount = 0;
+    let activatedCount = 0;
     let totalCount = 0;
 
     for(const [k, item] of Object.entries(mergedMap)){
       const entry = Object.assign({ uid: k }, item || {});
-      if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+      if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
       const isVer = isReferralVerifiedEligible(entry);
-      rows[entry.uid] = Object.assign({}, entry, { verified: isVer });
+      const isAct = isReferralMemberActivated(entry);
+      rows[entry.uid] = Object.assign({}, entry, { verified: isVer, activatedMember: isAct });
       totalCount += 1;
       if(isVer) verifiedCount += 1;
+      if(isAct) activatedCount += 1;
     }
 
     state.referralStats = Object.assign({}, state.referralStats || {}, {
       rows,
       total: totalCount,
-      active: verifiedCount,
+      active: activatedCount,
+      activatedCount,
       verifiedCount
     });
     renderReferral();
-  }catch(e){console.error('Referral live refresh failed:', e);}
+  }catch(e){
+    state.referralSyncError = e?.message || String(e);
+    console.error('Referral live refresh failed:', e);
+  }
 }
 
 function displayUserCode(raw){
@@ -3009,7 +3091,13 @@ function rotatingUpiForFund(key,upis){
 
 function paymentsArray(){ return Object.entries(state.payments||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 function latestPayment(key){ return paymentsArray().find(p=>p.planKey===key); }
-function txArray(){const n=now();return Object.entries(state.transactions||{}).map(([id,t])=>({id,...t})).filter(t=>!t.availableAt||Number(t.availableAt)<=n).sort((a,b)=>(Number(b.availableAt||b.createdAt||0)-Number(a.availableAt||a.createdAt||0)));}
+function txArray(){
+  const n=now();
+  return Object.entries(state.transactions||{})
+    .map(([id,t])=>({id,...t}))
+    .filter(t=>!t.availableAt||Number(t.availableAt)<=n)
+    .sort((a,b)=>(Number(b.availableAt||b.createdAt||0)-Number(a.availableAt||a.createdAt||0)));
+}
 function commissionTransactionTotal(){
   const n=now();
   const raw=Object.values(state.transactions||{});
@@ -3591,17 +3679,42 @@ function resolveActivityVisual(a){
 
 function renderActivity(){
   const hiddenAdminTxTitles=new Set(['Credit Transactions Added','Debit Transactions Added','Commission Transactions Added','Combined Transactions Added']);
-  const allRows=activityArray().filter(a=>{
+  let baseRows=activityArray().filter(a=>{
     const vis=resolveActivityVisual(a);
     return vis.cat!=='commission'&&a.type!=='transaction'&&!hiddenAdminTxTitles.has(a.title);
   });
-  const hasUtrRecords=allRows.some(a=>resolveActivityVisual(a).cat==='utr');
+
+  // Reconcile missing Registration Completed activity from verified registration transaction without modifying balance
+  const hasRegActivity = baseRows.some(a => resolveActivityVisual(a).cat === 'registration');
+  const regTxEntry = Object.entries(state.transactions || {}).find(([txKey, t]) => {
+    if(!t || typeof t !== 'object') return false;
+    const st = String(t.status || '').trim().toLowerCase();
+    const src = String(t.source || '').trim().toLowerCase();
+    const titleL = String(t.title || '').trim().toLowerCase();
+    const isRegTx = (txKey === 'register-bonus' || src === 'registration_bonus' || titleL.includes('register bonus'));
+    return isRegTx && ['completed','verified','approved','credited','paid'].indexOf(st) !== -1 && Number(t.amount || 0) > 0;
+  });
+  const profileRegAmt = Number(state.user?.registerBonusCredited || 0);
+  if(!hasRegActivity && (regTxEntry || profileRegAmt > 0)){
+    const regAmtVal = regTxEntry ? Number(regTxEntry[1].amount || 0) : profileRegAmt;
+    const regStamp = Number(regTxEntry?.[1]?.createdAt || state.user?.registeredAt || now()) || now();
+    baseRows = baseRows.concat([{
+      id: 'reconciled-reg-bonus',
+      type: 'registration',
+      title: 'Registration Completed',
+      message: `Welcome to Tiranga Pay! Registration bonus ${money(regAmtVal)} credited.`,
+      createdAt: regStamp,
+      _reconciledDisplayOnly: true
+    }]).sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
+  }
+
+  const hasUtrRecords=baseRows.some(a=>resolveActivityVisual(a).cat==='utr');
   const filters=hasUtrRecords?['all','registration','activation','bonus','utr','withdrawal']:['all','registration','activation','bonus','withdrawal'];
   if(filters.indexOf(activityFilter)===-1) activityFilter='all';
   const labels={all:'All',registration:'Registration',activation:'Activation',bonus:'Bonus',utr:'UTR Verification',withdrawal:'Withdrawal'};
   $('activityFilters').innerHTML=filters.map(f=>`<button data-af="${f}" class="${activityFilter===f?'active':''}">${labels[f]||(f[0].toUpperCase()+f.slice(1))}</button>`).join('');
   $('activityFilters').querySelectorAll('button').forEach(b=>b.onclick=()=>{activityFilter=b.dataset.af;renderActivity()});
-  const arr=allRows.filter(a=>activityFilter==='all'||resolveActivityVisual(a).cat===activityFilter);
+  const arr=baseRows.filter(a=>activityFilter==='all'||resolveActivityVisual(a).cat===activityFilter);
   const activityMarkup=arr.length?arr.map(a=>{
     const vis=resolveActivityVisual(a);
     const refPart=a.referenceId?` • Ref: ${esc(a.referenceId)}`:'';
@@ -3619,30 +3732,137 @@ function renderRunStatus(){
   }).join('');
 }
 
+function getDynamicFundPriceAndRule(fundKey){
+  const k = String(fundKey || '').trim().toLowerCase();
+  const sampleFallback = {
+    gaming: { label: 'Gaming Fund', price: 2000 },
+    mix: { label: 'Mix Fund', price: 3000 },
+    stock: { label: 'Stock Fund', price: 4000 },
+    political: { label: 'Political Fund', price: 5000 },
+    outside: { label: 'Outside Fund', price: 6000 },
+    allfunds: { label: 'All Fund', price: 10000 }
+  };
+  const fb = sampleFallback[k] || { label: 'Gaming Fund', price: 2000 };
+  const adminCfgAmount = Number(state.settings?.activationPlans?.[k]?.amount ?? state.settings?.fundPrices?.[k]);
+  const livePrice = (Number.isFinite(adminCfgAmount) && adminCfgAmount > 0) ? adminCfgAmount : fb.price;
+  const fiftyPercentReward = Number((livePrice * 0.5).toFixed(2));
+  return {
+    fundKey: k || 'gaming',
+    label: (PLAN_INFO?.[k]?.name || FUND_INFO?.[k]?.name || fb.label),
+    price: livePrice,
+    reward50: fiftyPercentReward
+  };
+}
+
+function resolveCleanMemberName(member){
+  const rawName = String(member?.username || member?.name || member?.fullName || '').trim();
+  if (!rawName) return 'Member Name Unavailable';
+  if (/^[A-Za-z0-9_-]{20,}$/.test(rawName) && !/^[A-Z]+\d+$/.test(rawName)) {
+    return 'Member Name Unavailable';
+  }
+  return rawName;
+}
+
+function resolveCleanMemberUserId(member){
+  const rawCode = String(member?.userCode || member?.referralCode || '').trim().toUpperCase();
+  if (!rawCode) return '—';
+  const disp = displayUserCode(rawCode);
+  return disp !== '—' ? disp : rawCode;
+}
+
+function openReferralMemberDetailPopup(member){
+  if(!member || typeof member !== 'object') return;
+  const dlg = document.getElementById('tpReferralMemberDialog');
+  const bodyEl = document.getElementById('tpRefMemberBody');
+  if(!dlg || !bodyEl) return;
+
+  const mName = resolveCleanMemberName(member);
+  const mCode = resolveCleanMemberUserId(member);
+  const regDone = member.registered === true || member.verified === true || member.activatedMember === true;
+  const regStatusText = regDone ? 'Completed' : 'Pending';
+  const regDateText = dt(member.createdAt || member.registeredAt);
+
+  const isAct = member.activatedMember === true;
+  const fundStatusText = isAct ? 'Activated' : 'Not Activated';
+  const rawFundKey = String(member.activatedFund || member.selectedFund || member.fundKey || 'gaming').trim().toLowerCase();
+  const fRule = getDynamicFundPriceAndRule(rawFundKey);
+  const fundNameText = fRule.label;
+  const actDateText = isAct ? dt(member.activatedAt || member.updatedAt || member.createdAt) : '—';
+
+  const regRewardAmt = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
+  const actRewardAmt = fRule.reward50;
+  const totalRewardAmt = Number((regRewardAmt + actRewardAmt).toFixed(2));
+
+  const userPlusSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
+  const giftSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
+
+  bodyEl.innerHTML = `
+    <div class="tp-ref-info-row tp-ref-blue">
+      <div class="tp-ref-card-content">
+        <b>Member Name: ${esc(mName)}</b>
+        <p>User ID: ${esc(mCode)}</p>
+        <p>Registration Date &amp; Time: ${esc(regDateText)}</p>
+        <p>Registration Status: ${esc(regStatusText)}</p>
+        <p>Fund Activation Status: ${esc(fundStatusText)}</p>
+        <p>Activated Fund Name: ${esc(fundNameText)}</p>
+        <p>Fund Activation Date &amp; Time: ${esc(actDateText)}</p>
+      </div>
+    </div>
+
+    <div class="tp-ref-info-row tp-ref-gold">
+      <span class="tp-ref-card-icon">${userPlusSvg}</span>
+      <div class="tp-ref-card-content">
+        <b>Referral Registration Reward</b>
+        <strong>${esc(money(regRewardAmt))}</strong>
+        <p>Registration referral reward (configurable in Admin Panel).</p>
+      </div>
+    </div>
+
+    <div class="tp-ref-info-row tp-ref-green">
+      <span class="tp-ref-card-icon">${giftSvg}</span>
+      <div class="tp-ref-card-content">
+        <b>Referral Activation Reward</b>
+        <p>Fund: ${esc(fRule.label)}</p>
+        <p>Fund Price: ${esc(money(fRule.price))}</p>
+        <p>Reward Percentage: 50%</p>
+        <strong>${esc(money(actRewardAmt))}</strong>
+      </div>
+    </div>
+
+    <div class="tp-ref-info-row tp-ref-blue">
+      <div class="tp-ref-card-content">
+        <b>Total Reward</b>
+        <strong>${esc(money(totalRewardAmt))}</strong>
+      </div>
+    </div>
+  `;
+  if(!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+}
+
 function renderReferral(){
   const code = displayUserCode(state.user?.userCode);
   const link = `${location.origin}${location.pathname}?ref=${encodeURIComponent(code)}`;
   const rawStats = state.referralStats || {};
   const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
-  const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
-  const autoPromoEnabled = state.settings?.autoReferralPromotionalReward === true;
 
   const seen = new Set();
   const cleanRows = [];
   for(const [k, item] of Object.entries(rawStats.rows || {})){
     const entry = Object.assign({ uid: k }, item || {});
-    if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
-    cleanRows.push(Object.assign({}, entry, { verified: isReferralVerifiedEligible(entry) }));
+    if(!isGenuineUniqueReferralRecord(entry, seen, me?.uid || '')) continue;
+    const isVer = isReferralVerifiedEligible(entry);
+    const isAct = isReferralMemberActivated(entry);
+    cleanRows.push(Object.assign({}, entry, { verified: isVer, activatedMember: isAct }));
   }
 
   const total = cleanRows.length;
-  const verified = cleanRows.filter(x => x.verified === true).length;
+  const activatedCount = cleanRows.filter(x => x.activatedMember === true).length;
 
   if($('referralCodeView')) $('referralCodeView').textContent = `Referral Code: ${code}`;
   if($('referralLinkView')) $('referralLinkView').textContent = link;
   ['referralCount','tpRefTotal'].forEach(id => { const el = $(id); if(el) el.textContent = String(total); });
-  ['referralActivatedCount','tpRefActive'].forEach(id => { const el = $(id); if(el) el.textContent = String(verified); });
-  ['tpRefProgressText'].forEach(id => { const el = $(id); if(el) el.textContent = `${Math.min(verified, target)} / ${target}`; });
+  ['referralActivatedCount','tpRefActive'].forEach(id => { const el = $(id); if(el) el.textContent = String(activatedCount); });
+  ['tpRefProgressText'].forEach(id => { const el = $(id); if(el) el.textContent = `${Math.min(activatedCount, target)} / ${target}`; });
   if($('tpRefCode')) $('tpRefCode').textContent = code;
   if($('tpRefUrl')) $('tpRefUrl').textContent = link;
 
@@ -3656,12 +3876,19 @@ function renderReferral(){
   }
 
   const sortedRows = cleanRows.sort((a,b) => Number(b.createdAt||0) - Number(a.createdAt||0));
+  window.__tpLatestReferralMembers = sortedRows.slice(0, 20);
   const listEl = $('tpRefList');
   if(listEl){
     if(!sortedRows.length){
       listEl.innerHTML = '<div class="tp-ref-empty">No referrals yet.</div>';
     }else{
-      listEl.innerHTML = sortedRows.slice(0, 20).map(x => `<div class="tp-ref-row"><div><b>${esc(x.userCode || x.uid || 'User')}</b><small>${esc(x.verified ? 'Verified Referral' : 'Registered')} • ${dt(x.createdAt)}</small></div><span>${x.verified ? '✓' : '…'}</span></div>`).join('');
+      listEl.innerHTML = sortedRows.slice(0, 20).map((x, idx) => {
+        const mName = resolveCleanMemberName(x);
+        const mCode = resolveCleanMemberUserId(x);
+        const stLabel = x.activatedMember ? 'Activated' : 'Registered';
+        const joinedStr = dt(x.createdAt);
+        return `<div class="tp-ref-row" data-ref-member-idx="${idx}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><b>${esc(mName)}</b><small>User ID: ${esc(mCode)}<br>Status: ${esc(stLabel)}<br>Joined: ${esc(joinedStr)}</small></div><span aria-hidden="true">›</span></div>`;
+      }).join('');
     }
   }
 }
@@ -5289,12 +5516,33 @@ $('registerBtn').onclick=async()=>{
     const stampNow = now();
     const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
     await set(ref(db,`users/${cred.user.uid}`),userData);
+    let regTxOk = true;
     if(regBonus>0){
-      await set(ref(db,`transactions/${cred.user.uid}/register-bonus`),{transactionId:'REGBONUS-'+String(stampNow).slice(-8),title:'Register Bonus',type:'bonus',amount:regBonus,status:'completed',source:'registration_bonus',createdAt:stampNow});
+      try{
+        await set(ref(db,`transactions/${cred.user.uid}/register-bonus`),{transactionId:'REGBONUS-'+String(stampNow).slice(-8),title:'Register Bonus',type:'bonus',amount:regBonus,status:'completed',source:'registration_bonus',createdAt:stampNow});
+      }catch(txErr){
+        regTxOk = false;
+        console.error('Registration bonus transaction write failed:', txErr);
+      }
     }
-    if(referralOwner) await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode);
+    let refRelOk = true;
+    if(referralOwner){
+      try{
+        await saveReferralRelationship(cred.user.uid,referralOwner,referralCode,userCode);
+      }catch(refErr){
+        refRelOk = false;
+        console.error('Referral relationship write failed:', refErr);
+      }
+    }
     const ar=push(ref(db,`activityLogs/${cred.user.uid}`));
-    await set(ar,{id:ar.key,type:'account',title:'Registration Completed',message:regBonus>0?`Welcome to Tiranga Pay! Register bonus ${money(regBonus)} credited.`:'Welcome to Tiranga Pay.',createdAt:stampNow});
+    try{
+      await set(ar,{id:ar.key,type:'account',title:'Registration Completed',message:regBonus>0?`Welcome to Tiranga Pay! Registration bonus ${money(regBonus)} credited.`:'Welcome to Tiranga Pay.',createdAt:stampNow});
+    }catch(actErr){
+      console.error('Registration activity write failed:', actErr);
+    }
+    if(!regTxOk || !refRelOk){
+      console.warn('Registration post-profile write status:', { regTxOk, refRelOk });
+    }
     toast('Registration successful.');
     const apkUrl=state.settings?.githubApkUrl||state.settings?.apkDownloadUrl||'./app.apk';
     const msg=$('registerMsg');
@@ -5323,12 +5571,25 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 
 document.addEventListener('click', function (event) {
   const dialog = document.getElementById('tpReferralInfoDialog');
-  if (!dialog) return;
-  if (event.target.closest('#tpReferralDetailsBtn')) {
-    if (!dialog.open) dialog.showModal();
+  if (dialog) {
+    if (event.target.closest('#tpReferralDetailsBtn')) {
+      if (!dialog.open) dialog.showModal();
+    }
+    if (event.target.closest('#tpReferralInfoBack')) {
+      if (dialog.open) dialog.close();
+    }
   }
-  if (event.target.closest('#tpReferralInfoBack')) {
-    if (dialog.open) dialog.close();
+  const memberDlg = document.getElementById('tpReferralMemberDialog');
+  if (memberDlg && event.target.closest('#tpReferralMemberBack')) {
+    if (memberDlg.open) memberDlg.close();
+  }
+  const memberRow = event.target.closest('[data-ref-member-idx]');
+  if (memberRow) {
+    const idx = Number(memberRow.getAttribute('data-ref-member-idx'));
+    const list = Array.isArray(window.__tpLatestReferralMembers) ? window.__tpLatestReferralMembers : [];
+    if (Number.isInteger(idx) && list[idx]) {
+      openReferralMemberDetailPopup(list[idx]);
+    }
   }
 });
 
