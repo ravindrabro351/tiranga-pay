@@ -3754,13 +3754,13 @@ function getDynamicFundPriceAndRule(fundKey){
   };
 }
 
-function resolveCleanMemberName(member){
-  const rawName = String(member?.username || member?.name || member?.fullName || '').trim();
-  if (!rawName) return 'Member Name Unavailable';
-  if (/^[A-Za-z0-9_-]{20,}$/.test(rawName) && !/^[A-Z]+\d+$/.test(rawName)) {
-    return 'Member Name Unavailable';
+function resolveCleanMemberUsername(member){
+  const rawUsername = String(member?.username || member?.name || member?.fullName || '').trim();
+  if (rawUsername && !/^[A-Za-z0-9_-]{20,}$/.test(rawUsername)) {
+    return rawUsername;
   }
-  return rawName;
+  const code = resolveCleanMemberUserId(member);
+  return code !== '—' ? code : 'User';
 }
 
 function resolveCleanMemberUserId(member){
@@ -3776,7 +3776,7 @@ function openReferralMemberDetailPopup(member){
   const bodyEl = document.getElementById('tpRefMemberBody');
   if(!dlg || !bodyEl) return;
 
-  const mName = resolveCleanMemberName(member);
+  const mUsername = resolveCleanMemberUsername(member);
   const mCode = resolveCleanMemberUserId(member);
   const regDone = member.registered === true || member.verified === true || member.activatedMember === true;
   const regStatusText = regDone ? 'Completed' : 'Pending';
@@ -3799,7 +3799,7 @@ function openReferralMemberDetailPopup(member){
   bodyEl.innerHTML = `
     <div class="tp-ref-info-row tp-ref-blue">
       <div class="tp-ref-card-content">
-        <b>Member Name: ${esc(mName)}</b>
+        <b>Username: ${esc(mUsername)}</b>
         <p>User ID: ${esc(mCode)}</p>
         <p>Registration Date &amp; Time: ${esc(regDateText)}</p>
         <p>Registration Status: ${esc(regStatusText)}</p>
@@ -3883,11 +3883,11 @@ function renderReferral(){
       listEl.innerHTML = '<div class="tp-ref-empty">No referrals yet.</div>';
     }else{
       listEl.innerHTML = sortedRows.slice(0, 20).map((x, idx) => {
-        const mName = resolveCleanMemberName(x);
+        const mUsername = resolveCleanMemberUsername(x);
         const mCode = resolveCleanMemberUserId(x);
         const stLabel = x.activatedMember ? 'Activated' : 'Registered';
         const joinedStr = dt(x.createdAt);
-        return `<div class="tp-ref-row" data-ref-member-idx="${idx}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><b>${esc(mName)}</b><small>User ID: ${esc(mCode)}<br>Status: ${esc(stLabel)}<br>Joined: ${esc(joinedStr)}</small></div><span aria-hidden="true">›</span></div>`;
+        return `<div class="tp-ref-row" data-ref-member-idx="${idx}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;"><div><b>${esc(mUsername)}</b><small>User ID: ${esc(mCode)}<br>Status: ${esc(stLabel)}<br>Joined: ${esc(joinedStr)}</small></div><span aria-hidden="true">›</span></div>`;
       }).join('');
     }
   }
@@ -5280,22 +5280,26 @@ async function refreshReferralRewardState(rowsOverride=null){
     const rawSource = rowsOverride || ((await get(ref(db, `referralStats/${me.uid}`))).val() || {});
     const seen = new Set();
     let verifiedCount = 0;
+    let activatedCount = 0;
     let totalCount = 0;
     const cleanRows = {};
 
     for(const [k, item] of Object.entries(rawSource || {})){
       const entry = Object.assign({ uid: k }, item || {});
-      if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
+      if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
       const isVer = isReferralVerifiedEligible(entry);
-      cleanRows[entry.uid] = Object.assign({}, entry, { verified: isVer });
+      const isAct = isReferralMemberActivated(entry);
+      cleanRows[entry.uid] = Object.assign({}, entry, { verified: isVer, activatedMember: isAct });
       totalCount += 1;
       if(isVer) verifiedCount += 1;
+      if(isAct) activatedCount += 1;
     }
 
     state.referralStats = Object.assign({}, state.referralStats || {}, {
       rows: cleanRows,
       total: totalCount,
-      active: verifiedCount,
+      active: activatedCount,
+      activatedCount,
       verifiedCount
     });
     renderReferral();
@@ -5304,7 +5308,7 @@ async function refreshReferralRewardState(rowsOverride=null){
     const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
     const autoPromoEnabled = state.settings?.autoReferralPromotionalReward === true;
 
-    if(verifiedCount >= target){
+    if(activatedCount >= target){
       const claimSnap = await get(ref(db, `referralRewardClaims/${me.uid}`));
       const c = claimSnap.exists() ? claimSnap.val() : null;
       state.referralRewardClaim = c || null;
@@ -5321,7 +5325,7 @@ async function refreshReferralRewardState(rowsOverride=null){
         await set(ref(db, `referralRewardClaims/${me.uid}`), {
           uid: me.uid,
           userCode: state.user?.userCode || '',
-          eligibleReferrals: verifiedCount,
+          eligibleReferrals: activatedCount,
           requiredTarget: target,
           bonusAmount: promoBonus,
           rewardType: 'promotional_referral_bonus',
@@ -5332,7 +5336,7 @@ async function refreshReferralRewardState(rowsOverride=null){
         });
         state.referralRewardClaim = {
           uid: me.uid,
-          eligibleReferrals: verifiedCount,
+          eligibleReferrals: activatedCount,
           requiredTarget: target,
           bonusAmount: promoBonus,
           status: 'pending',
@@ -5361,15 +5365,15 @@ async function claimReferralReward(fundKey){
   const snap = await get(ref(db, `referralStats/${me.uid}`));
   const rawRows = snap.val() || {};
   const seen = new Set();
-  let verifiedCount = 0;
+  let activatedCount = 0;
   for(const [k, item] of Object.entries(rawRows)){
     const entry = Object.assign({ uid: k }, item || {});
-    if(!isGenuineUniqueReferralRecord(entry, seen)) continue;
-    if(isReferralVerifiedEligible(entry)) verifiedCount += 1;
+    if(!isGenuineUniqueReferralRecord(entry, seen, me.uid)) continue;
+    if(isReferralMemberActivated(entry)) activatedCount += 1;
   }
   const target = Math.max(1, Number(state.settings?.referralRewardTarget ?? 3) || 3);
   const promoBonus = Math.max(0, Number(state.settings?.referralPromotionalBonus ?? 300) || 300);
-  if(verifiedCount < target) throw Error(`Complete ${target} verified referrals first.`);
+  if(activatedCount < target) throw Error(`Complete ${target} activated referrals first.`);
 
   const existing = await get(ref(db, `referralRewardClaims/${me.uid}`));
   const prevStatus = String(existing.val()?.status || '').trim().toLowerCase();
@@ -5379,7 +5383,7 @@ async function claimReferralReward(fundKey){
   const payload = {
     uid: me.uid,
     userCode: state.user?.userCode || '',
-    eligibleReferrals: verifiedCount,
+    eligibleReferrals: activatedCount,
     requiredTarget: target,
     bonusAmount: promoBonus,
     selectedFund: fundKey,
