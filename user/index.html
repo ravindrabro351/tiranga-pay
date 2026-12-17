@@ -9409,7 +9409,7 @@ function tpClose(){
 function tpExplain(e){
   const code=String(e?.code||'').toLowerCase();
   if(code.includes('too-many')||code.includes('quota')) return 'Firebase has limited email requests. Please try again later.';
-  if(code.includes('permission')) return 'Could not confirm registration. Check the timer or contact support.';
+  if((code+' '+e?.message).toLowerCase().includes('permission')) return 'Database access denied. Your sign-in is saved. Retry after the rules update.';
   if(code.includes('network')) return 'No connection. Reconnect and try again.';
   if(code.startsWith('auth/'))return 'Could not verify your email. Please sign in again or retry.';
   return e?.message||'Please try again.';
@@ -9426,7 +9426,7 @@ async function tpSend(g){
     await sendEmailVerification(g.user);
     if(tpStill(g))$('tpMailStatus').textContent='Verification link sent. Check your inbox.';
   }catch(e){
-    if(tpStill(g))$('tpMailStatus').textContent=tpExplain(e);
+    if(tpStill(g))$('tpMailStatus').textContent='[Send] '+tpExplain(e);
   }finally{g.busy=false;tpPaint(g);}
 }
 async function tpCheck(g,quiet=false){
@@ -9450,7 +9450,7 @@ async function tpCheck(g,quiet=false){
       if(tpStill(g))location.reload();
       return;
     }
-    const draft=(await get(ref(db,'signupDrafts/'+g.user.uid))).val();
+    const draft=g.draft || (await get(ref(db,'signupDrafts/'+g.user.uid))).val();
     if(!tpStill(g))return;
     g.draft=draft;
     if(!draft)throw Error('Complete the registration form to continue.');
@@ -9458,17 +9458,27 @@ async function tpCheck(g,quiet=false){
     if(tpStill(g))location.reload();
   }catch(e){
     if(!tpStill(g))return;
-    $('tpMailStatus').textContent=tpExplain(e);
+    $('tpMailStatus').textContent='[Profile] '+tpExplain(e);
     if(g.user.emailVerified){
       $('tpMailHint').textContent='Check your details or tap Continue to retry.';
       $('tpMailEdit').classList.remove('hidden');
     }
   }finally{g.busy=false;tpPaint(g);}
 }
-async function tpOpen(user,first=false){
+async function tpKeepSignup(user,details){
+  // Keep a private in-memory copy if Firebase refuses the draft.
+  // Never persist the password or allow a draft to create a verified profile.
+  try{
+    await user.getIdToken(true);
+    if(auth.currentUser?.uid!==user.uid)return;
+    await set(ref(db,'signupDrafts/'+user.uid),details);
+  }catch(err){console.warn('Signup draft unavailable',err.code);}
+  if(auth.currentUser?.uid===user.uid)await tpOpen(user,true,details);
+}
+async function tpOpen(user,first=false,details=null){
   tpClose();
   $('tpMailCheck').onclick=()=>tpGate&&tpCheck(tpGate);
-  const g=tpGate={user,until:0,offset:0,busy:false,ready:false,stamp:ref(db,'signupMailTime/'+user.uid)};
+  const g=tpGate={user,draft:details,until:0,offset:0,busy:false,ready:false,stamp:ref(db,'signupMailTime/'+user.uid)};
   clearUserListeners();me=null;window.__tpFirebaseUser=null;__tpAuthLoggedIn=false;__tpAuthKnown=true;
   $('appView').classList.add('hidden');$('authView').classList.add('hidden');
   $('tpMailGate').classList.remove('hidden');
@@ -9496,7 +9506,13 @@ async function tpOpen(user,first=false){
     if(user.emailVerified)await tpCheck(g);
     else if(first || !snap.exists())await tpSend(g);
     else await tpCheck(g,true);
-  }catch(e){if(tpStill(g))$('tpMailStatus').textContent=tpExplain(e);}
+  }catch(e){
+    if(tpStill(g)){
+      $('tpMailStatus').textContent='[Timer] '+tpExplain(e);
+      $('tpMailCheck').textContent='Retry';
+      $('tpMailCheck').onclick=()=>tpStill(g)&&tpOpen(user,first,g.draft);
+    }
+  }
 }
 $('tpMailSend').onclick=()=>tpGate&&tpSend(tpGate);
 $('tpMailCheck').onclick=()=>tpGate&&tpCheck(tpGate);
@@ -9511,7 +9527,7 @@ $('tpMailEdit').onclick=()=>{
   $('regUsername').value=d.username||'';$('regPhone').value=d.phone||'';
   $('regReferralCode').value=d.referralCode||'';$('regEmail').value=tpEditing.email;$('regEmail').readOnly=true;
   for(const id of ['regPassword','regConfirm'])$(id).parentElement.style.display='none';
-  $('registerMsg').textContent='Email verified. Confirm details and choose a photo.';
+  $('registerMsg').textContent='Email verified. Confirm details and choose a photo.'; refreshCaptcha();
   document.querySelector('#registerBox .back-link').onclick=()=>signOut(auth).then(()=>location.reload());
 };
 function tpReturn(){if(tpGate && tpGate.ready && !document.hidden)tpCheck(tpGate,true);}
@@ -9705,7 +9721,7 @@ $('loginBtn').onclick=async()=>{
     await signInWithEmailAndPassword(auth,em,pw);
   }catch(e){
     console.error('Login error:',e);
-    $('loginMsg').textContent=(e?.code?e.code+': ':'')+(e?.message||'Login failed.');
+    $('loginMsg').textContent=e.code==='auth/invalid-credential'?'Check email and password. If signup failed, tap Create New Account or use Forgot Password.':(e?.code?e.code+': ':'')+(e?.message||'Login failed.');
   }finally{
     showLoading(false);
   }
@@ -9733,8 +9749,6 @@ $('registerBtn').onclick=async()=>{
   if(!tpEditing && pass.length<6)return $('registerMsg').textContent='Password minimum 6 characters.';
   if(!tpEditing && pass!==confirm)return $('registerMsg').textContent='Passwords do not match.';
   if(code!==captcha && (!window.__tpFallbackCaptcha || code!==window.__tpFallbackCaptcha))return $('registerMsg').textContent='Verification code incorrect.';
-  let v78CreatedUser = null;
-  let v78ProfileSaved = false;
   $('registerBtn').disabled = true;
   try{
     showLoading(true);
@@ -9753,32 +9767,14 @@ $('registerBtn').onclick=async()=>{
     $('referralCodeStatus').textContent='✓ Valid referral code';
     tpCreating=true;
     const cred=tpEditing?{user:tpEditing}:await createUserWithEmailAndPassword(auth,email,pass);
-    if(!tpEditing)v78CreatedUser=cred.user;
-    const id=cred.user.uid;
-    const nameTaken=await get(ref(db,'uniqueRegistration/username/'+username.toLowerCase()));
-    const phoneTaken=await get(ref(db,'uniqueRegistration/phone/'+phone));
-    if(nameTaken.exists())throw Error('Username already taken. Please choose another username.');
-    if(phoneTaken.exists())throw Error('Mobile number already registered.');
-    await set(ref(db,'signupDrafts/'+id),{username,phone,registrationPhoto,referralCode});
-    v78ProfileSaved=true;
     $('regPassword').value='';$('regConfirm').value='';
-    await tpOpen(cred.user,true);
+    await tpKeepSignup(cred.user,{username,phone,registrationPhoto,referralCode});
     sessionStorage.removeItem('tpReferralCode');
   }catch(e){
     let message = e.message || 'Registration failed.';
 
     if(e.code === 'auth/email-already-in-use')
       message = 'Email already registered. Log in to continue verification.';
-
-    if(v78CreatedUser && !v78ProfileSaved){
-      try {
-        const saved = await get(ref(db,'users/'+v78CreatedUser.uid));
-        if(!saved.exists()) await deleteUser(v78CreatedUser);
-      } catch(cleanupErr) {
-        console.error('Registration cleanup failed:', cleanupErr);
-        message += ' Please contact support if retry fails.';
-      }
-    }
 
     $('registerMsg').textContent = message;
   }finally{
