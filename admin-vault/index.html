@@ -197,22 +197,22 @@ th { font-size: 9px; color: var(--gold-dark); text-transform: uppercase; backgro
 .mini-kpi span { display: block; color: var(--green); font-size: 10px; margin-top: 3px; font-weight: 800; }
 code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px; background: #FFF6E0; color: var(--gold-dark); padding: 3px 5px; border-radius: 6px; }
 .sidebar nav button span { display: block; }
-.sidebar nav button:nth-child(1)::before { content: '▦ '; }
-.sidebar nav button:nth-child(2)::before { content: '♟ '; }
-.sidebar nav button:nth-child(3)::before, .sidebar nav button:nth-child(4)::before, .sidebar nav button:nth-child(5)::before { content: '₹ '; }
-.sidebar nav button:nth-child(6)::before { content: '⌁ '; }
-.sidebar nav button:nth-child(7)::before { content: '⚠ '; }
-.sidebar nav button:nth-child(8)::before { content: '▣ '; }
-.sidebar nav button:nth-child(9)::before { content: '▤ '; }
-.sidebar nav button:nth-child(10)::before { content: '↕ '; }
-.sidebar nav button:nth-child(11)::before { content: '☷ '; }
-.sidebar nav button:nth-child(12)::before { content: '⇩ '; }
-.sidebar nav button:nth-child(13)::before { content: '🎁 '; }
-.sidebar nav button:nth-child(14)::before { content: '✎ '; }
-.sidebar nav button:nth-child(15)::before { content: '🔔 '; }
-.sidebar nav button:nth-child(16)::before { content: '⚙ '; }
-.sidebar nav button:nth-child(17)::before { content: '⌂ '; }
-.sidebar nav button:nth-child(18)::before { content: '☰ '; }
+.sidebar nav button[data-panel="dashboard"]::before { content: '▦ '; }
+.sidebar nav button[data-panel="users"]::before { content: '♟ '; }
+.sidebar nav button[data-panel="pendingPayments"]::before, .sidebar nav button[data-panel="approvedPayments"]::before, .sidebar nav button[data-panel="rejectedPayments"]::before { content: '₹ '; }
+.sidebar nav button[data-panel="activationCodes"]::before { content: '⌁ '; }
+
+.sidebar nav button[data-panel="referrals"]::before { content: '▣ '; }
+
+
+.sidebar nav button[data-panel="fundManagement"]::before { content: '☷ '; }
+.sidebar nav button[data-panel="manualActivation"]::before { content: '⇩ '; }
+
+.sidebar nav button[data-panel="userFundAccounts"]::before { content: '✎ '; }
+.sidebar nav button[data-panel="ledger"]::before { content: '🔔 '; }
+.sidebar nav button[data-panel="transactionHistory"]::before { content: '⚙ '; }
+
+
 .manual-fund-grid { display: grid; gap: 10px; }
 .partner-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border: 1.5px solid var(--line); border-radius: 12px; margin: 8px 0; background: #FFFFFF; }
 .partner-row .grow { flex: 1; min-width: 180px; }
@@ -285,30 +285,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
     <section id="panel-approvedPayments" class="panel"><div class="section-head"><div><h2>Approved Payments</h2><p>Completed approval history</p></div></div><div id="approvedPaymentsBody" class="feed"></div></section>
     <section id="panel-rejectedPayments" class="panel"><div class="section-head"><div><h2>Rejected Payments</h2><p>Rejected requests and reasons</p></div></div><div id="rejectedPaymentsBody" class="feed"></div></section>
     <section id="panel-activationCodes" class="panel"><div class="section-head"><div><h2>Activation Codes</h2><p>Fund-wise issued codes and activation state</p></div></div><div class="box table-wrap"><table><thead><tr><th>User</th><th>User ID</th><th>Fund</th><th>Code</th><th>Status</th><th>Active</th><th>Request</th></tr></thead><tbody id="activationCodesBody"></tbody></table></div></section>
-    <section id="panel-fundPopup" class="panel">
-      <div class="section-head"><div><h2>Fund Popup</h2><p>Send a selected fund activation popup to a specific user.</p></div></div>
-      <div class="box form-stack">
-        <label>Search User ID / Name<input id="popupUserSearch" placeholder="Search user ID / name..." autocomplete="off"></label>
-        <label>Select User<select id="popupUser"></select></label>
-        <label>Select Fund
-          <select id="popupFund">
-            <option value="gaming">🎮 Gaming Fund</option>
-            <option value="stock">📈 Stock Fund</option>
-            <option value="outside">🌐 Outside Fund</option>
-            <option value="mix">🔄 Mix Fund</option>
-            <option value="political">🏛️ Political Fund</option>
-          </select>
-        </label>
-        <div id="popupPreview" class="preview-box">Select a user and fund to preview the popup.</div>
-        <button id="sendFundPopupBtn" class="btn green">Send Fund Popup</button>
-      </div>
-      <div class="box">
-        <h3>Fund Payment / Work Notice Control</h3>
-        <p class="muted">User jab fund par tap karke payment/QR screen kholega tab enabled fund ka chhota notice dikhega.</p>
-        <div id="fundPopupPaymentControls" class="form-stack"></div>
-        <button id="saveFundPopupPaymentBtn" class="btn green">Save Fund Popup Controls</button>
-      </div>
-    </section>
+    
         <section id="panel-referrals" class="panel">
       <div class="section-head"><div><h2>Referral Management</h2><p>Live referral records, activation status and reward eligibility. Automatic sync is enabled.</p></div></div>
       <div class="mini-kpis">
@@ -325,31 +302,8 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
         <div id="referralRewardClaimsBody"><div class="box empty">No referral reward claims.</div></div>
       </div>
     </section>
-<section id="panel-appLock" class="panel">
-      <div class="section-head"><div><h2>App Lock Popup</h2><p>Lock a user's current device until Admin removes the lock.</p></div></div>
-      <div class="box form-stack">
-        <label>Search User ID / Name<input id="appLockUserSearch" placeholder="Search user..." autocomplete="off"></label>
-        <label>Select User<select id="appLockUser"></select></label>
-        <div id="appLockDeviceStatus" class="preview-box">Select a user.</div>
-      </div>
-      <div class="box form-stack">
-        <h3>Security Popup Content</h3>
-        <label>Popup Title<input id="appLockTitle" value="SECURITY ALERT"></label>
-        <label>Popup Heading<input id="appLockHeading" value="ACCESS RESTRICTED"></label>
-        <label>Main Message<textarea id="appLockMessage">This application access has been restricted for security reasons.</textarea></label>
-        <label>Status Message<textarea id="appLockStatus">Your access to this application is temporarily blocked.</textarea></label>
-      </div>
-      <div class="box form-stack">
-        <h3>Support Contact — Separate Edit</h3>
-        <label>Support Title<input id="appLockSupportTitle" value="SUPPORT CONTACT"></label>
-        <label>Support Message<textarea id="appLockSupportMessage">Please contact the support team for further assistance.</textarea></label>
-        <label>Phone<input id="appLockPhone" placeholder="+91 XXXXX XXXXX"></label>
-        <label>WhatsApp<input id="appLockWhatsapp" placeholder="+91 XXXXX XXXXX"></label>
-        <label>Button Text<input id="appLockButtonText" value="CONTACT SUPPORT"></label>
-      </div>
-      <div class="actions"><button id="appLockBtn" class="btn red">🔒 Lock App on Device</button><button id="appUnlockBtn" class="btn green">🔓 Remove App Lock</button></div>
-    </section>
-    <section id="panel-penaltyHistory" class="panel"><div class="section-head"><div><h2>Penalty & Block History</h2><p>Invalid / fake UTR rejection trail</p></div></div><div id="penaltyBody" class="feed"></div></section>
+
+    
 
     <section id="panel-fundManagement" class="panel">
       <div class="section-head"><div><h2>Fund Management</h2><p>Global activation fee, UPI, QR, fund rates and user-specific overrides</p></div></div>
@@ -366,55 +320,8 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
       <div class="box ledger-form"><div class="grid2"><label>Search User ID / Name<input id="ledgerUserSearch" placeholder="Search user..." autocomplete="off"><select id="ledgerUser"></select></label><label>Transaction Type<select id="ledgerType"><option value="credit">Credit</option><option value="debit">Debit</option><option value="commission">Commission</option><option value="bonus">Bonus</option></select></label><label>Fund (for auto commission)<select id="ledgerFund"><option value="gaming">Gaming Fund</option><option value="stock">Stock Fund</option><option value="mix">Mix Fund</option><option value="political">Political Fund</option><option value="outside">Outside Fund</option></select></label></div><div class="grid2"><label>Amount Per Transaction (₹1 – ₹10 Crore)<input id="ledgerAmount" type="number" min="1" max="100000000" step="1" placeholder="15000"></label><label>Repeat Count<input id="ledgerRepeat" type="number" min="1" step="1" value="1" placeholder="10"></label></div><label>Description / Remark<input id="ledgerTitle" placeholder="Manual Ledger Transaction"></label><div id="ledgerPreview" class="preview-box"></div><button id="addLedgerBtn" class="btn green">Create Transactions</button></div><div class="box ledger-form"><h3>Combined Credit + Auto Debit + Commission</h3><p>Enter a total amount and transaction count. Amount is split into realistic random entries; every credit gets a matching debit and fund-rate commission.</p><div class="grid2"><label>Search User ID / Name<input id="comboUserSearch" placeholder="Search user..." autocomplete="off"><select id="comboUser"></select></label><label>Select Fund<select id="comboFund"><option value="gaming">Gaming Fund (15%)</option><option value="stock">Stock Fund (30%)</option><option value="mix">Mix Fund (25%)</option><option value="political">Political Fund (30%)</option><option value="outside">Outside Fund (40%)</option></select></label></div><div class="grid2"><label>Total Credit Amount (₹1 – ₹10 Crore)<input id="comboTotal" type="number" min="1" max="100000000" step="1" placeholder="100000"></label><label>Total Transactions<input id="comboCount" type="number" min="1" max="500" value="30"></label></div><label>Remark<input id="comboTitle" placeholder="Daily Fund Batch"></label><div id="comboPreview" class="preview-box">Credit + matching Debit + automatic Commission</div><button id="comboCreateBtn" class="btn green">Generate Combined Batch</button></div>
     </section>
 
-    <section id="panel-paymentTransactionHistory" class="panel">
-      <div class="section-head"><div><h2>Payment Transaction History</h2><p>Internal payment ledger • manually entered records are clearly marked as internal records.</p></div><button id="openPaymentLedgerFormBtn" class="btn green">+ Add Payment Transaction</button></div>
-      <div class="mini-kpis payment-ledger-kpis">
-        <div class="mini-kpi"><small>Total Transaction</small><b id="ptTotalTransactions">0</b></div>
-        <div class="mini-kpi"><small>Total Amount Receive</small><b id="ptTotalAmount">₹0</b></div>
-        <div class="mini-kpi"><small>Today Amount Receive</small><b id="ptTodayAmount">₹0</b></div>
-        <div class="mini-kpi"><small>Successful Transaction</small><b id="ptSuccessfulTransactions">0</b></div>
-      </div>
-      <div id="paymentLedgerFormBox" class="box hidden">
-        <div class="box-title"><h3>Add Payment Transaction</h3><button id="closePaymentLedgerFormBtn">Close</button></div>
-        <p class="muted">Amount भरकर सीधे Save कर सकते हैं। बाकी खाली fields अपने-आप internal reference के रूप में भर जाएँगी। जो details आप manually डालेंगे, वही पूरी दिखाई जाएँगी।</p>
-        <div class="grid2">
-          <label>Amount (₹)<input id="ptAmount" type="number" min="0.01" step="0.01" placeholder="2838"></label>
-          <label>User Detail (full)<input id="ptUserDetail" placeholder="RAVAN12345"></label>
-          <label>Transaction ID (manual)<input id="ptTransactionId" placeholder="TXN123456789"></label>
-          <label>Transaction UPI ID / Reference (manual)<input id="ptUpiReference" placeholder="123456789012"></label>
-          <label>Payment Method<select id="ptPaymentMethod"><option value="UPI">UPI</option></select></label>
-          <label>Status<select id="ptStatus"><option value="success">Success</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></label>
-          <label>Date & Time<input id="ptDateTime" type="datetime-local"></label>
-          <label>Remark (optional)<input id="ptRemark" placeholder="Optional internal note"></label>
-        </div>
-        <div class="actions"><button id="savePaymentLedgerBtn" class="btn green">Save Transaction</button><button id="cancelPaymentLedgerBtn" class="btn outline">Cancel</button></div>
-      </div>
-      <div class="box filters">
-        <div class="grid3">
-          <label>Search<input id="ptSearch" placeholder="Transaction ID / UPI ID / User"></label>
-          <label>Status<select id="ptStatusFilter"><option value="all">All</option><option value="success">Success</option><option value="pending">Pending</option><option value="rejected">Rejected</option></select></label>
-          <label>Date<select id="ptDateFilter"><option value="all">All Dates</option><option value="today">Today</option></select></label>
-        </div>
-      </div>
-      <div class="box table-wrap"><table><thead><tr><th>#</th><th>Transaction ID</th><th>User Detail</th><th>Transaction UPI ID</th><th>Type</th><th>Amount</th><th>Payment Method</th><th>Status</th><th>Date Time</th><th>Remark</th></tr></thead><tbody id="paymentLedgerBody"></tbody></table></div>
-    </section>
-    <section id="panel-qrPayRequests" class="panel">
-      <div class="section-head"><div><h2>QR Pay Requests</h2><p>Free Firebase-only payment links • no Cloud Functions required</p></div></div>
-      <div class="box form-stack">
-        <div class="grid2">
-          <label>Amount (₹)<input id="qrReqAmount" type="number" min="1" step="0.01" placeholder="5000"></label>
-          <label>UPI ID<input id="qrReqUpi" placeholder="yourupi@bank"></label>
-        </div>
-        <div class="grid2">
-          <label>Payee Name<input id="qrReqPayee" value="Tiranga Pay"></label>
-          <label>Expiry<select id="qrReqExpiry"><option value="60">1 Minute</option><option value="300">5 Minutes</option><option value="900">15 Minutes</option></select></label>
-        </div>
-        <label>Note<input id="qrReqNote" placeholder="Payment for order / service"></label>
-        <button id="createQrPayRequestBtn" class="btn green">Generate QR Pay Request</button>
-        <div id="qrReqCreated" class="preview-box hidden"></div>
-      </div>
-      <div class="box table-wrap"><table><thead><tr><th>Request ID</th><th>Amount</th><th>UPI ID</th><th>Status</th><th>Expires</th><th>Link</th><th>Action</th></tr></thead><tbody id="qrPayRequestsBody"></tbody></table></div>
-    </section>
+    
+    
     <section id="panel-bankTransactions" class="panel">
       <div class="section-head"><div><h2>Bank SMS / RCS Transactions</h2><p>Real bank transaction messages received by the Tiranga Pay SMS/RCS Gateway. Matched UTRs are marked as used automatically.</p></div></div>
       <div class="mini-kpis payment-ledger-kpis">
@@ -461,7 +368,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 
     <section id="panel-manualActivation" class="panel"><div class="section-head"><div><h2>Manual Fund Activation</h2><p>Activate or deactivate a user's fund without payment / UTR.</p></div></div><div class="box form-stack"><label>Search User ID / Name<input id="manualUserSearch" placeholder="Search user..." autocomplete="off"><select id="manualUser"></select></label><div id="manualFundButtons" class="manual-fund-grid"></div><div class="form-grid" style="margin-top:8px;"><label>Diagnostic Fund<select id="bonusDiagnosticFund"><option value="gaming">Gaming Fund</option><option value="mix">Mix Fund</option><option value="stock">Stock Fund</option><option value="political">Political Fund</option><option value="outside">Outside Fund</option><option value="allFunds">All Fund</option></select></label></div><div class="actions"><button id="manualActivateAll" class="btn green">Activate All Funds</button><button id="manualDeactivateAll" class="btn outline">Deactivate All Funds</button><button id="reconcileOldUserBonusesBtn" type="button" class="btn outline">Reconcile Old User Bonuses</button><button id="checkBonusErrorBtn" type="button" class="btn outline">Check Bonus Error</button></div><div id="bonusDiagnosticWrap" style="margin-top:10px;position:relative;"><div id="bonusDiagnosticBox" class="notice-box" style="white-space:pre-line;font-size:12px;padding-right:34px;">Bonus Diagnostic: Ready (Spark Free Plan — no background Cloud Functions)</div><button id="dismissBonusDiagBtn" type="button" aria-label="Close Diagnostic" title="Close" style="position:absolute;top:6px;right:8px;border:0;background:transparent;font-weight:800;font-size:15px;line-height:1;cursor:pointer;color:#475569;">×</button></div></div></section>
-    <section id="panel-partnerships" class="panel"><div class="section-head"><div><h2>Company Partnership Management</h2><p>Manage names/icons shown in the User App partnership popup. Mark Verified only where you have a real agreement.</p></div></div><div class="box filters"><input id="partnerSearch" placeholder="Search name"><button id="seedPartnersBtn" class="btn green">Reload Missing Names</button><button id="addPartnerBtn" class="btn">+ Add Company</button></div><div id="partnerList" class="feed"></div></section>
+    
     <section id="panel-audit" class="panel"><div class="section-head"><div><h2>Audit Logs</h2><p>Admin actions with date/time and target user</p></div></div><div id="auditBody" class="feed"></div></section>
   </main>
 </div>
@@ -1655,14 +1562,14 @@ function randomDisplayName(previous=''){let pool=DISPLAY_NAMES.filter(n=>n!==pre
 const MAX_LEDGER_REPEAT = 10000;
 
 let me=null;
-let partnerships={};
-let users={}, activationPayments={}, withdrawals={}, transactions={}, paymentLedger={}, bankSmsTransactions={}, fundAccounts={}, fundSetupCodes={}, overrides={}, settings={}, audits={}, bonusClaims={}, adminFeed={}, banks={}, verificationSubmissions={}, deviceLocks={}, qrPayRequests={};
+
+let users={}, activationPayments={}, withdrawals={}, transactions={}, bankSmsTransactions={}, fundAccounts={}, fundSetupCodes={}, overrides={}, settings={}, audits={}, bonusClaims={}, adminFeed={}, banks={}, verificationSubmissions={};
 let planQrDrafts={}, overrideQrDraft='';
 
 const MENU = [
   ['dashboard','Dashboard'],['users','Users List'],['pendingPayments','Pending Payments'],['approvedPayments','Approved Payments'],['rejectedPayments','Rejected Payments'],
-  ['activationCodes','Activation Codes'],['fundPopup','Fund Popup'],['referrals','Referral Management'],['appLock','App Lock Popup'],['penaltyHistory','Penalty & Block History'],['fundManagement','Fund Management'],['manualActivation','Manual Fund Activation'],['partnerships','Company Partnerships'],['userFundAccounts','User Fund Accounts'],
-  ['ledger','Commission & Ledger'],['transactionHistory','Transaction History'],['paymentTransactionHistory','Payment Transaction History'],['qrPayRequests','QR Pay Requests'],['bankTransactions','Bank SMS / RCS Transactions'],['withdrawals','Withdrawal Management'],['bonus','Bonus Management'],
+  ['activationCodes','Activation Codes'],['referrals','Referral Management'],['fundManagement','Fund Management'],['manualActivation','Manual Fund Activation'],['userFundAccounts','User Fund Accounts'],
+  ['ledger','Commission & Ledger'],['transactionHistory','Transaction History'],['bankTransactions','Bank SMS / RCS Transactions'],['withdrawals','Withdrawal Management'],['bonus','Bonus Management'],
   ['policies','Policies & App Content'],['notificationsActivity','Notifications & Activity'],['settings','General Settings'],['bankDirectory','All India Bank Directory'],['audit','Audit Logs']
 ];
 
@@ -1686,7 +1593,7 @@ function flattenMaybeNested(obj,kind){
 }
 function paymentRows(){return flattenMaybeNested(activationPayments,'payment').filter(x=>!x.migratedTo).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
 function withdrawalRows(){return flattenMaybeNested(withdrawals,'withdrawal').filter(x=>!x.migratedTo).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
-function paymentLedgerRows(){return Object.entries(paymentLedger||{}).map(([id,v])=>({id,...v})).sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));}
+
 function bankTransactionRows(){return Object.entries(bankSmsTransactions||{}).map(([utr,v])=>({utr,...v})).sort((a,b)=>(Number(b.receivedAt)||0)-(Number(a.receivedAt)||0));}
 function transactionRows(){const rows=[];for(const [uid,obj] of Object.entries(transactions||{})){for(const [id,t] of Object.entries(obj||{})){if(t&&typeof t==='object')rows.push({uid,id,...t});}}return rows.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));}
 function fundAccountRows(){const rows=[];for(const [uid,funds] of Object.entries(fundAccounts||{})){for(const [fund,obj] of Object.entries(funds||{})){for(const [id,a] of Object.entries(obj||{})){if(a&&typeof a==='object')rows.push({uid,fund,id,...a});}}}return rows;}
@@ -1697,48 +1604,6 @@ async function audit(action,details={}){if(!me)return;const r=push(ref(db,'audit
 async function userActivity(uid,type,title,message){const r=push(ref(db,`activityLogs/${uid}`));await set(r,{id:r.key,type,title,message,createdAt:now(),createdBy:'admin'});}
 async function adminActivity(title,message){const r=push(ref(db,'adminActivityFeed'));await set(r,{id:r.key,title,message,unread:true,createdAt:now(),adminUid:me?.uid||''});}
 
-function getLocalQrRequests(){
-  try{return JSON.parse(localStorage.getItem('ravanPayQrRequests')||'[]')||[];}catch(_){return [];}
-}
-function saveLocalQrRequests(rows){
-  try{localStorage.setItem('ravanPayQrRequests',JSON.stringify(rows.slice(0,100)));}catch(_){}
-}
-function qrRequestRows(){return getLocalQrRequests().sort((a,b)=>(Number(b.createdAt)||0)-(Number(a.createdAt)||0));}
-function renderQrPayRequests(){
-  const body=$('qrPayRequestsBody'); if(!body)return;
-  const rows=qrRequestRows();
-  body.innerHTML=rows.map(r=>{
-    const expired=Number(r.expiresAt||0)<=Date.now();
-    const status=expired?'expired':String(r.status||'pending');
-    const link=`${location.origin}/pay/${encodeURIComponent(r.token)}`;
-    return `<tr><td><code>${esc(r.id)}</code></td><td><b>${money(Number(r.amount||0))}</b></td><td>${esc(r.upi||'')}</td><td><span class="pill ${status==='pending'?'orange':status==='expired'?'gray':'green'}">${esc(status.toUpperCase())}</span></td><td>${r.expiresAt?new Date(r.expiresAt).toLocaleString('en-IN'):'—'}</td><td><button class="tiny" data-copy-pay-link="${esc(link)}">Copy Link</button></td><td><button class="tiny green" data-open-pay-link="${esc(link)}">Open</button></td></tr>`;
-  }).join('')||'<tr><td colspan="7">No QR pay requests yet.</td></tr>';
-  body.querySelectorAll('[data-copy-pay-link]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.copyPayLink);toast('Payment link copied.');}catch(e){prompt('Copy payment link',b.dataset.copyPayLink);}});
-  body.querySelectorAll('[data-open-pay-link]').forEach(b=>b.onclick=()=>window.open(b.dataset.openPayLink,'_blank'));
-}
-function randomRequestId(){return 'RP'+Math.random().toString(36).slice(2,10).toUpperCase()+Date.now().toString(36).slice(-3).toUpperCase();}
-function encodeQrPayload(obj){
-  const json=JSON.stringify(obj);
-  const bytes=new TextEncoder().encode(json);
-  let binary=''; for(const b of bytes) binary+=String.fromCharCode(b);
-  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-}
-async function createQrPayRequest(){
-  const amount=Number($('qrReqAmount').value), upi=String($('qrReqUpi').value||'').trim(), payee=String($('qrReqPayee').value||'Tiranga Pay').trim(), expiry=Number($('qrReqExpiry').value||60), note=String($('qrReqNote').value||'').trim();
-  if(!Number.isFinite(amount)||amount<=0) return toast('Valid amount enter karo.');
-  if(!upi || !upi.includes('@')) return toast('Valid UPI ID enter karo.');
-  const id=randomRequestId(), createdAt=Date.now(), expiresAt=createdAt+expiry*1000;
-  const data={id,amount:Number(amount.toFixed(2)),upi,payee:payee||'Tiranga Pay',note,expirySeconds:expiry,createdAt,expiresAt,status:'pending'};
-  const token=encodeQrPayload(data); data.token=token;
-  const rows=[data,...getLocalQrRequests().filter(x=>x.id!==id)]; saveLocalQrRequests(rows);
-  const link=`${location.origin}/pay/${encodeURIComponent(token)}`;
-  $('qrReqCreated').classList.remove('hidden');$('qrReqCreated').innerHTML=`<b>Payment link ready</b><br><code>${esc(link)}</code><br><button class="btn green" id="copyNewQrLink">Copy Link</button> <button class="btn outline" id="openNewQrLink">Open Payment Page</button><div class="muted" style="margin-top:8px">Free mode: request details are encoded in the link; no Cloud Functions or paid Firebase plan is required.</div>`;
-  $('copyNewQrLink').onclick=async()=>{try{await navigator.clipboard.writeText(link);toast('Payment link copied.');}catch(e){prompt('Copy payment link',link);}};
-  $('openNewQrLink').onclick=()=>window.open(link,'_blank');
-  $('qrReqAmount').value='';$('qrReqNote').value='';
-  renderQrPayRequests(); toast('QR Pay Request created.');
-}
-
 function initMenu(){
   $('menu').innerHTML=MENU.map(([k,n],i)=>`<button class="${i===0?'active':''}" data-panel="${k}"><span>${esc(n)}</span></button>`).join('');
   $('menu').querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>showPanel(b.dataset.panel,b));
@@ -1746,13 +1611,13 @@ function initMenu(){
 }
 function showPanel(k,b){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===`panel-${k}`));document.querySelectorAll('#menu button').forEach(x=>x.classList.remove('active'));(b||document.querySelector(`[data-panel="${k}"]`))?.classList.add('active');$('panelTitle').textContent=MENU.find(x=>x[0]===k)?.[1]||'Tiranga Pay';window.scrollTo({top:0,behavior:'smooth'});}
 
-function render(){ if(!me)return; renderDashboard();renderUsers();renderPayments();renderActivationCodes();renderReferralManagement();renderReferralRewardClaims();renderPenaltyHistory();renderFundManagement();renderFundPopupPanel();renderFundPopupPaymentControls();renderAppLockPanel();renderManualActivation();renderPartnerships();renderUserFundAccounts();renderLedger();renderTransactions();renderWithdrawals();renderBonus();renderPolicies();renderNotifications();renderSettings();renderBanks();renderAudit();renderPaymentLedger();renderBankTransactions();renderQrPayRequests(); }
+function render(){ if(!me)return; renderDashboard();renderUsers();renderPayments();renderActivationCodes();renderReferralManagement();renderReferralRewardClaims();renderFundManagement();renderManualActivation();renderUserFundAccounts();renderLedger();renderTransactions();renderWithdrawals();renderBonus();renderPolicies();renderNotifications();renderSettings();renderBanks();renderAudit();renderBankTransactions(); }
 function renderUserSelects(){
   const options=['<option value="">Select User</option>',...Object.keys(users).sort((a,b)=>(users[a]?.username||'').localeCompare(users[b]?.username||'')).map(uid=>`<option value="${esc(uid)}">${esc(userLabel(uid))}</option>`)].join('');
   ['overrideUser','fundAccountUser','ledgerUser','comboUser','txAdminUser','notifyUser'].forEach(id=>{const el=$(id);if(!el)return;const prev=el.value;el.innerHTML=(id==='txAdminUser'?'<option value="all">All Users</option>':id==='notifyUser'?'<option value="all">All Users</option>':'')+options.replace('<option value="">Select User</option>','');if([...el.options].some(o=>o.value===prev))el.value=prev;});
   applyUserSelectSearch();
 }
-function applyUserSelectSearch(){['overrideUser','fundAccountUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser','popupUser'].forEach(id=>{const input=$(id+'Search'),sel=$(id);if(!input||!sel)return;const q=input.value.trim().toLowerCase();const current=sel.value;[...sel.options].forEach(o=>{if(o.value==='all'||o.value==='')o.hidden=false;else o.hidden=!!q&&!o.textContent.toLowerCase().includes(q);});if([...sel.options].some(o=>o.value===current&&!o.hidden))sel.value=current;});}
+function applyUserSelectSearch(){['overrideUser','fundAccountUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search'),sel=$(id);if(!input||!sel)return;const q=input.value.trim().toLowerCase();const current=sel.value;[...sel.options].forEach(o=>{if(o.value==='all'||o.value==='')o.hidden=false;else o.hidden=!!q&&!o.textContent.toLowerCase().includes(q);});if([...sel.options].some(o=>o.value===current&&!o.hidden))sel.value=current;});}
 function renderDashboard(){
   const ua=Object.values(users||{}),pa=paymentRows(),wa=withdrawalRows(),ta=transactionRows(),fa=fundAccountRows();
   const kpis=[
@@ -1883,7 +1748,7 @@ function renderReferralManagement(){
   }).join('')||'<tr><td colspan="6">No referral records found.</td></tr>';
 }
 
-function renderPenaltyHistory(){const arr=auditRows().filter(a=>a.action==='PAYMENT_REJECTED'||a.action==='USER_BLOCK'||a.action==='USER_BLOCKED');$('penaltyBody').innerHTML=arr.map(a=>{const d=a.details||{},u=users[d.uid]||{};return `<div class="feed-item"><b>${esc(u.username||d.uid||'User')} • ${esc(a.action)}</b><small>Attempt ${d.attempt??'—'}/4 • Penalty ${money(d.penalty||0)} • ${esc(d.reason||'')} • ${dt(a.createdAt)}</small></div>`}).join('')||'<div class="box empty">No penalty history.</div>';}
+
 
 function renderFundManagement(){
   const rates=[...FUND_KEYS,'performance'];$('fundRateForm').innerHTML=rates.map(k=>`<label>${esc(FUND_INFO[k].name)} %<input id="rate-${k}" type="number" step="0.01" min="0" value="${esc(settings[FUND_INFO[k].rateKey]??FUND_INFO[k].fallbackRate)}"></label>`).join('');
@@ -2021,152 +1886,6 @@ async function manualAll(active){
     }
   }
 
-async function addPartner(){const name=prompt('New company name');if(!name?.trim())return;const k=partnerKey(name);await set(ref(db,`partnerships/${k}`),{name:name.trim(),logo:'',icon:(name.match(/[A-Za-z0-9]/)||['P'])[0].toUpperCase(),active:true,verified:false,order:Object.keys(partnerships||{}).length+1,message:''});toast('Company added.');}
-async function savePartner(k){const p=partnerships[k]||{};const name=prompt('Company name',p.name||k);if(!name)return;const logo=prompt('Logo path / URL (optional)',p.logo||'')??p.logo??'';const message=prompt('Admin note (optional)',p.message||'')??p.message??'';await update(ref(db,`partnerships/${k}`),{name:name.trim(),logo:logo.trim(),message:message.trim()});toast('Company updated.');}
-
-
-function renderAppLockPanel(){
-  const sel=$('appLockUser');if(!sel)return;const old=sel.value;
-  sel.innerHTML='<option value="">Select user</option>'+Object.keys(users||{}).map(uid=>`<option value="${esc(uid)}">${esc(userLabel(uid))}</option>`).join('');
-  if(users[old])sel.value=old;updateAppLockStatus();applyUserSelectSearch();
-}
-function updateAppLockStatus(){
-  const uid=$('appLockUser')?.value||'',u=users[uid]||{},deviceId=u.deviceId||'',lock=deviceId?deviceLocks?.[deviceId]:null,el=$('appLockDeviceStatus');if(!el)return;
-  if(!uid){el.textContent='Select a user.';return}
-  if(!deviceId){el.textContent='This user has not opened the current app version yet, so no device ID is registered.';return}
-  el.innerHTML=`<b>Device ID:</b> <code>${esc(deviceId)}</code><br><b>Status:</b> <span class="pill ${lock?.locked?'red':'green'}">${lock?.locked?'APP LOCKED':'UNLOCKED'}</span>`;
-  if(lock?.locked){$('appLockTitle').value=lock.title||'SECURITY ALERT';$('appLockHeading').value=lock.heading||'ACCESS RESTRICTED';$('appLockMessage').value=lock.message||'';$('appLockStatus').value=lock.status||'';$('appLockSupportTitle').value=lock.support?.title||'SUPPORT CONTACT';$('appLockSupportMessage').value=lock.support?.message||'';$('appLockPhone').value=lock.support?.phone||'';$('appLockWhatsapp').value=lock.support?.whatsapp||'';$('appLockButtonText').value=lock.support?.buttonText||'CONTACT SUPPORT';}
-}
-async function lockSelectedDevice(){
-  const uid=$('appLockUser')?.value||'',u=users[uid]||{},deviceId=u.deviceId||'';if(!uid||!u)return toast('Select a valid user.');if(!deviceId)return toast('This user must open the current app once before device lock can be applied.');
-  const payload={locked:true,uid,deviceId,title:$('appLockTitle').value.trim()||'SECURITY ALERT',heading:$('appLockHeading').value.trim()||'ACCESS RESTRICTED',message:$('appLockMessage').value.trim()||'This application access has been restricted for security reasons.',status:$('appLockStatus').value.trim()||'Your access to this application is temporarily blocked.',support:{title:$('appLockSupportTitle').value.trim()||'SUPPORT CONTACT',message:$('appLockSupportMessage').value.trim()||'Please contact the support team for further assistance.',phone:$('appLockPhone').value.trim(),whatsapp:$('appLockWhatsapp').value.trim(),buttonText:$('appLockButtonText').value.trim()||'CONTACT SUPPORT'},lockedAt:now(),lockedBy:me.uid,lockedByEmail:me.email||''};
-  try{showLoading(true);await set(ref(db,`deviceLocks/${deviceId}`),payload);await audit('APP_LOCK_ENABLED',{uid,deviceId});await adminActivity('App lock enabled',`${userLabel(uid)} • device locked`);toast('App lock enabled.')}catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
-}
-async function unlockSelectedDevice(){
-  const uid=$('appLockUser')?.value||'',u=users[uid]||{},deviceId=u.deviceId||'';if(!uid||!deviceId)return toast('Select a user with a registered device.');
-  try{showLoading(true);await remove(ref(db,`deviceLocks/${deviceId}`));await audit('APP_LOCK_REMOVED',{uid,deviceId});await adminActivity('App lock removed',`${userLabel(uid)} • device unlocked`);toast('App lock removed.')}catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
-}
-function renderFundPopupPanel(){
-  const sel=$('popupUser');
-  if(!sel)return;
-  const old=sel.value;
-  sel.innerHTML='<option value="">Select user</option>'+Object.keys(users||{}).map(uid=>`<option value="${uid}">${esc(userLabel(uid))}</option>`).join('');
-  if(users[old])sel.value=old;
-  updateFundPopupPreview();
-  applyUserSelectSearch();
-}
-
-function updateFundPopupPreview(){
-  const uid=$('popupUser')?.value||'';
-  const fund=$('popupFund')?.value||'gaming';
-  const u=users[uid]||{};
-  const info=FUND_INFO[fund]||{name:fund,icon:'✓'};
-  const fee=Number(planConfig(fund).amount||0);
-  if(!$('popupPreview'))return;
-  $('popupPreview').innerHTML=uid
-    ? `<b>${esc(info.icon)} ${esc(info.name)}</b><br>User: ${esc(u.username||u.userCode||uid)}<br>Activation Fee: ${money(fee)}<br><span class="pill green">ACTIVE POPUP</span>`
-    : 'Select a user and fund to preview the popup.';
-}
-
-
-function renderFundPopupPaymentControls(){
-  const el=$('fundPopupPaymentControls');
-  if(!el)return;
-  const notices=settings.fundPaymentNotices||{};
-  el.innerHTML=FUND_KEYS.map(k=>{
-    const n=notices[k]||{};
-    return `<div class="partner-row" style="margin:8px 0;gap:10px;align-items:center">
-      <div style="flex:1">
-        <b>${esc(FUND_INFO[k].name)}</b>
-        <small>${n.enabled===true?'Popup ON':'Popup OFF'}</small>
-        <input data-popup-payment-msg="${k}" value="${esc(n.message||'Is fund mein abhi payment na karein.')}"
-          placeholder="Notice message..." style="width:100%;margin-top:6px">
-      </div>
-      <button type="button" class="tiny ${n.enabled===true?'red':'green'}" data-popup-payment-toggle="${k}">
-        ${n.enabled===true?'Disable':'Enable'}
-      </button>
-    </div>`;
-  }).join('');
-
-  document.querySelectorAll('[data-popup-payment-toggle]').forEach(btn=>{
-    btn.onclick=()=>{
-      const k=btn.dataset.popupPaymentToggle;
-      const current=settings.fundPaymentNotices||{};
-      settings.fundPaymentNotices={
-        ...current,
-        [k]:{
-          ...(current[k]||{}),
-          enabled:!(current[k]?.enabled===true),
-          message:$(`[data-popup-payment-msg="${k}"]`)?.value?.trim()||current[k]?.message||'Is fund mein abhi payment na karein.'
-        }
-      };
-      renderFundPopupPaymentControls();
-    };
-  });
-}
-
-async function saveFundPopupPaymentControls(){
-  const fundPaymentNotices={};
-
-  FUND_KEYS.forEach(k=>{
-    const input=document.querySelector(`[data-popup-payment-msg="${k}"]`);
-    const current=settings.fundPaymentNotices?.[k]||{};
-    const typedText=(input?.value ?? '').trim();
-
-    fundPaymentNotices[k]={
-      enabled:current.enabled===true,
-      message:typedText || current.message || 'Is fund mein abhi payment na karein.'
-    };
-  });
-
-  await update(ref(db,'settings'),{fundPaymentNotices});
-
-  // Keep the exact saved values in memory so a re-render does not restore
-  // the old/default message.
-  settings.fundPaymentNotices=fundPaymentNotices;
-
-  toast('Fund popup controls saved.');
-  renderFundPopupPaymentControls();
-}
-
-async function sendFundPopup(){
-  const uid=$('popupUser')?.value||'';
-  const fund=$('popupFund')?.value||'';
-  if(!uid||!users[uid])return toast('Select a valid user.');
-  if(!FUND_INFO[fund])return toast('Select a valid fund.');
-
-  const stamp=now();
-  const noticeId=`POP-${stamp.toString(36).toUpperCase()}-${fund}-${Math.random().toString(36).slice(2,7).toUpperCase()}`;
-  const fee=Number(planConfig(fund).amount||0);
-  const notice={
-    id:noticeId,
-    fund,
-    fundName:FUND_INFO[fund].name,
-    activationFee:fee,
-    status:'success',
-    activationMethod:'admin_popup',
-    createdAt:stamp,
-    createdBy:me.uid
-  };
-
-  try{
-    showLoading(true);
-    await set(ref(db,`users/${uid}/activationPopups/${noticeId}`),notice);
-    await Promise.allSettled([
-      audit('FUND_POPUP_SENT',{uid,fund,activationFee:fee,noticeId}),
-      adminActivity('Fund popup sent',`${userLabel(uid)} • ${FUND_INFO[fund].name}`)
-    ]);
-    toast(`${FUND_INFO[fund].name} popup sent.`);
-  }catch(e){
-    console.error('Fund popup failed:',e);
-    toast(e?.message||'Could not send popup.');
-  }finally{
-    showLoading(false);
-  }
-}
-
-function renderPartnerships(){const el=$('partnerList');if(!el)return;const q=($('partnerSearch')?.value||'').toLowerCase();const rows=Object.entries(partnerships||{}).filter(([k,p])=>!q||(p.name||k).toLowerCase().includes(q)).sort((a,b)=>(a[1].order||999)-(b[1].order||999));el.innerHTML=rows.map(([k,p])=>`<div class="partner-row"><div class="partner-icon">${p.logo?`<img src="${esc(p.logo)}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="partner-fallback" style="display:none">${esc(p.icon||'P')}</span>`:esc(p.icon||'P')}</div><div class="grow"><b>${esc(p.name||k)}</b><small>${p.active?'Active':'Inactive'} • ${p.verified?'Verified':'Unverified'}</small></div><button class="tiny outline" data-partner-edit="${k}">Edit</button><button class="tiny ${p.active?'red':'green'}" data-partner-toggle="${k}">${p.active?'Deactivate':'Activate'}</button><button class="tiny outline" data-partner-verify="${k}">${p.verified?'Unverify':'Verify'}</button></div>`).join('')||'<div class="empty">Company list loading…</div>';document.querySelectorAll('[data-partner-edit]').forEach(b=>b.onclick=()=>savePartner(b.dataset.partnerEdit));document.querySelectorAll('[data-partner-toggle]').forEach(b=>b.onclick=()=>update(ref(db,`partnerships/${b.dataset.partnerToggle}`),{active:!partnerships[b.dataset.partnerToggle]?.active}));document.querySelectorAll('[data-partner-verify]').forEach(b=>b.onclick=()=>update(ref(db,`partnerships/${b.dataset.partnerVerify}`),{verified:!partnerships[b.dataset.partnerVerify]?.verified}));}
-
 function renderUserFundAccounts(){const uid=$('fundAccountUser')?.value;if(!uid){$('fundAccountsBody').innerHTML='<div class="box empty">Select a user to view fund accounts.</div>';return;}const blocks=[...FUND_KEYS,'performance'].map(k=>{const arr=Object.entries(fundAccounts?.[uid]?.[k]||{});return `<article class="box"><h3>${esc(FUND_INFO[k].name)} <span class="pill ${k==='performance'?activeFundCount(users[uid])?'green':'gray':isFundActive(users[uid],k)?'green':'gray'}">${arr.length}/10 Accounts</span></h3>${arr.map(([id,a])=>`<div class="account-row"><b>${esc(a.holder||'Account')}</b><small>${esc(a.bank||'')} • ****${esc(String(a.account||'').slice(-4))} • IFSC ${esc(a.ifsc||'')} • ${esc(a.status||'active')}</small><div class="row-actions" style="margin-top:7px"><button class="tiny green" onclick="window.editFundAccount('${esc(uid)}','${esc(k)}','${esc(id)}')">Edit Account</button><button class="tiny orange" onclick="window.toggleFundAccount('${esc(uid)}','${esc(k)}','${esc(id)}')">${a.status==='active'?'Disable':'Enable'}</button></div></div>`).join('')||'<div class="empty">No account saved.</div>'}</article>`;}).join('');$('fundAccountsBody').innerHTML=blocks;}
 
 function renderLedger(){const rows=transactionRows().filter(t=>['credit','debit','commission','bonus'].includes(t.type));const stats=['credit','debit','commission','bonus'].map(type=>{const a=rows.filter(t=>t.type===type);return [type,a.length,a.reduce((s,t)=>s+Number(t.amount||0),0)]});$('ledgerStats').innerHTML=stats.map(([t,c,a])=>`<div class="mini-kpi"><small>${t[0].toUpperCase()+t.slice(1)} Transactions</small><b>${c.toLocaleString('en-IN')}</b><span>${money(a)}</span></div>`).join('');updateLedgerPreview();}
@@ -2211,9 +1930,6 @@ async function addCombinedBatch(){
     await update(ref(db),updates);await audit('COMBINED_LEDGER_BATCH_CREATED',{uid,batchId,fund,total,count,rate,commissionTotal});await adminActivity('Combined batch created',`${userLabel(uid)} • ${FUND_INFO[fund].name} • ${count} transactions`);toast('Combined batch created successfully.');
   }catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
 }
-function localDateKey(ts){const d=new Date(Number(ts)||Date.now());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
-function paymentLedgerStatusClass(status){return status==='success'?'green':status==='rejected'?'red':'orange';}
-function formatLedgerDate(ts){const d=new Date(Number(ts)||Date.now());const dd=String(d.getDate()).padStart(2,'0'),mm=String(d.getMonth()+1).padStart(2,'0'),yyyy=d.getFullYear();let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0');const ap=h>=12?'PM':'AM';h=h%12||12;return `${dd}-${mm}-${yyyy} [ ${String(h).padStart(2,'0')}:${m} ${ap} ]`;}
 function renderBankTransactions(){
   const rows=bankTransactionRows();
   const q=String($('bankTxSearch')?.value||'').trim().toLowerCase();
@@ -2227,68 +1943,6 @@ function renderBankTransactions(){
   $('bankTxBody').innerHTML=filtered.slice(0,5000).map((r,i)=>`<tr><td>${i+1}</td><td><code>${esc(r.utr||'—')}</code></td><td><b class="amount-green">${money(r.amount)}</b></td><td>${esc(r.sender||'—')}</td><td>${dt(r.receivedAt)}</td><td>${esc(r.source||'—')}</td><td><span class="pill ${r.used===true?'green':'orange'}">${r.used===true?'USED / VERIFIED':'AVAILABLE'}</span></td><td style="max-width:520px;white-space:normal;line-height:1.35">${esc(r.smsBody||'—')}</td></tr>`).join('')||'<tr><td colspan="8">No bank SMS/RCS transactions found.</td></tr>';
 }
 
-function renderPaymentLedger(){
-  const rows=paymentLedgerRows();
-  const today=localDateKey(Date.now());
-  const successRows=rows.filter(r=>r.status==='success');
-  const todaySuccess=successRows.filter(r=>localDateKey(r.dateTime||r.createdAt)===today);
-  $('ptTotalTransactions').textContent=rows.length.toLocaleString('en-IN');
-  $('ptTotalAmount').textContent=money(successRows.reduce((sum,r)=>sum+Number(r.amount||0),0));
-  $('ptTodayAmount').textContent=money(todaySuccess.reduce((sum,r)=>sum+Number(r.amount||0),0));
-  $('ptSuccessfulTransactions').textContent=successRows.length.toLocaleString('en-IN');
-  const q=($('ptSearch')?.value||'').trim().toLowerCase(), sf=$('ptStatusFilter')?.value||'all', df=$('ptDateFilter')?.value||'all';
-  let filtered=rows;
-  if(q)filtered=filtered.filter(r=>[r.transactionId,r.upiReference,r.userDetail,r.remark].some(v=>String(v||'').toLowerCase().includes(q)));
-  if(sf!=='all')filtered=filtered.filter(r=>r.status===sf);
-  if(df==='today')filtered=filtered.filter(r=>localDateKey(r.dateTime||r.createdAt)===today);
-  $('paymentLedgerBody').innerHTML=filtered.slice(0,5000).map((r,i)=>`<tr><td>${i+1}</td><td><code>${esc(r.transactionId||r.id)}</code></td><td><b>${esc(r.userDetail||'—')}</b></td><td><code>${esc(r.upiReference||'—')}</code></td><td><span class="pill green">PAYMENT</span></td><td><b class="amount-green">${money(r.amount)}</b></td><td><span class="payment-method-badge">UPI</span></td><td><span class="pill ${paymentLedgerStatusClass(r.status)}">${esc(String(r.status||'pending').toUpperCase())}</span></td><td>${formatLedgerDate(r.dateTime||r.createdAt)}</td><td>${esc(r.remark||'—')}</td></tr>`).join('')||'<tr><td colspan="10">No payment records found.</td></tr>';
-}
-function openPaymentLedgerForm(){
-  $('paymentLedgerFormBox').classList.remove('hidden');
-  const d=new Date();d.setSeconds(0,0);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('ptDateTime').value=d.toISOString().slice(0,16);
-  applyPaymentLedgerEntryMode();
-  $('ptAmount').focus();
-}
-function closePaymentLedgerForm(){$('paymentLedgerFormBox').classList.add('hidden');}
-function applyPaymentLedgerEntryMode(){
-  const quick=$('ptEntryMode')?.value==='quick';
-  ['ptUserDetail','ptTransactionId','ptUpiReference','ptStatus','ptDateTime','ptRemark'].forEach(id=>{const el=$(id);if(el)el.disabled=quick;});
-  if(quick){
-    const stamp=Date.now().toString(36).toUpperCase(),rand=Math.random().toString(36).slice(2,7).toUpperCase();
-    $('ptUserDetail').value='Internal Entry';
-    $('ptTransactionId').value=`INT-TXN-${stamp}-${rand}`;
-    $('ptUpiReference').value=`INT-UPI-${stamp}-${rand}`;
-    $('ptStatus').value='success';
-    $('ptRemark').value='Auto-generated internal ledger record';
-    const d=new Date();d.setSeconds(0,0);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('ptDateTime').value=d.toISOString().slice(0,16);
-  }
-}
-async function savePaymentLedger(){
-  const quick=$('ptEntryMode')?.value==='quick';
-  const amount=Number($('ptAmount').value||0);
-  if(!amount||amount<=0)return toast('Valid amount required.');
-  let userDetail=$('ptUserDetail').value.trim(),transactionId=$('ptTransactionId').value.trim(),upiReference=$('ptUpiReference').value.trim(),status=$('ptStatus').value||'success',remark=$('ptRemark').value.trim();
-  if(quick){
-    applyPaymentLedgerEntryMode();
-    userDetail=$('ptUserDetail').value.trim();transactionId=$('ptTransactionId').value.trim();upiReference=$('ptUpiReference').value.trim();status='success';remark=$('ptRemark').value.trim();
-  }else{
-    // Manual fields are optional: any value entered by the admin is preserved in full.
-    // Missing fields are completed automatically so Amount-only entry can be saved.
-    const stamp=Date.now().toString(36).toUpperCase(),rand=Math.random().toString(36).slice(2,8).toUpperCase();
-    if(!userDetail){const firstRavanUser=Object.values(users||{}).find(u=>String(u?.userCode||'').toUpperCase().startsWith('RAVAN'));userDetail=firstRavanUser?.userCode||('RAVAN'+String(Math.floor(10000+Math.random()*90000)));}
-    if(!transactionId) transactionId=`TXN-${stamp}-${rand}`;
-    if(!upiReference) upiReference=`REF-${stamp}-${rand}`;
-    if(!status) status='success';
-    if(!remark) remark='Auto-completed internal ledger record';
-  }
-  const localValue=$('ptDateTime').value;
-  if(!localValue){
-    const d=new Date();d.setSeconds(0,0);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$('ptDateTime').value=d.toISOString().slice(0,16);
-  }
-  const dateTime=new Date($('ptDateTime').value).getTime();
-  if(!Number.isFinite(dateTime))return toast('Invalid date & time.');
-  try{showLoading(true);const r=push(ref(db,'paymentLedger'));const record={id:r.key,transactionId,upiReference,userDetail,type:'payment',amount,paymentMethod:'UPI',status,dateTime,remark,recordType:quick?'auto_internal':'manual_internal',createdAt:now(),createdBy:me.uid,createdByEmail:me.email||''};await set(r,record);try{await audit('PAYMENT_LEDGER_RECORD_CREATED',{id:r.key,amount,status,userDetail,transactionId,upiReference,recordType:record.recordType});}catch(logErr){console.warn('Payment ledger audit log failed:',logErr);}try{await adminActivity('Payment ledger record added',`${userDetail} • ${money(amount)} • ${status}`);}catch(feedErr){console.warn('Payment ledger admin activity log failed:',feedErr);}$('ptAmount').value='';$('ptUserDetail').value='';$('ptTransactionId').value='';$('ptUpiReference').value='';$('ptRemark').value='';closePaymentLedgerForm();renderPaymentLedger();toast('Payment transaction record saved.');}catch(e){console.error(e);toast(e.message||'Could not save record.');}finally{showLoading(false)}
-}
 function renderTransactions(){const uid=$('txAdminUser')?.value||'all',type=$('txAdminType')?.value||'all',q=($('txBatchSearch')?.value||'').trim().toLowerCase();let arr=transactionRows();if(uid!=='all')arr=arr.filter(t=>t.uid===uid);if(type!=='all')arr=arr.filter(t=>t.type===type);if(q)arr=arr.filter(t=>[t.id,t.transactionId,t.batchId,t.title].some(x=>String(x||'').toLowerCase().includes(q)));$('transactionsBody').innerHTML=arr.slice(0,5000).map(t=>`<tr><td>${dt(t.createdAt)}</td><td>${esc(users[t.uid]?.username||t.username||'User')}</td><td>${esc(users[t.uid]?.userCode||t.userCode||t.uid.slice(0,10))}</td><td><span class="pill ${t.type==='debit'||t.type==='withdrawal'?'red':t.type==='commission'?'purple':'green'}">${esc(t.type||'credit')}</span></td><td>${money(t.amount)}</td><td><code>${esc(t.transactionId||t.id)}</code></td><td>${esc(t.batchId||'—')} ${t.sequenceText?`• ${esc(t.sequenceText)}`:''}</td><td>${esc(t.source||'system')}</td></tr>`).join('')||'<tr><td colspan="8">No transactions found.</td></tr>';}
 
 function withdrawalCard(w){const u=users[w.uid]||{},dest=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?w.details?.upi:`${w.details?.bank||''} • ****${String(w.details?.account||'').slice(-4)}`);return `<article class="payment-card"><div class="payment-main"><b>${esc(u.username||w.username||w.email||w.uid||'User')} • ${money(w.amount)}</b><small>${esc(w.withdrawalId||w.id)} • ${esc(w.type||'bank')} • ${esc(dest||'')}</small>${w.type==='crypto'?`<small>Wallet: ${esc(w.details?.wallet||'')} • Network: ${esc(w.details?.network||'')}</small>`:''}<div class="payment-meta"><span>${dt(w.createdAt)}</span><span class="pill ${w.status==='success'||w.status==='paid'?'green':w.status==='rejected'?'red':'orange'}">${esc(w.status||'pending')}</span></div>${w.rejectReason?`<div class="danger-note">Reason: ${esc(w.rejectReason)}</div>`:''}${w.referenceId?`<div class="success-note">Reference: ${esc(w.referenceId)}</div>`:''}</div>${w.status==='pending'?`<div class="row-actions"><button class="tiny green" data-wd-action="success" data-path="${esc(w._path)}">Success</button><button class="tiny red" data-wd-action="reject" data-path="${esc(w._path)}">Reject</button></div>`:''}</article>`;}
@@ -2326,33 +1980,6 @@ async function savePolicies(){const d={};for(const k of ['fundPolicy','privacyPo
 function renderNotifications(){$('activityFeedBody').innerHTML=feedRows().slice(0,150).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(a.message||'')} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';}
 async function sendNotification(){const target=$('notifyUser').value,title=$('notifyTitle').value.trim(),message=$('notifyMessage').value.trim();if(!title||!message)return toast('Title and message required.');const path=target==='all'?'globalNotifications':`notifications/${target}`;const r=push(ref(db,path));await set(r,{id:r.key,title,message,createdAt:now(),createdBy:me.uid});await audit('NOTIFICATION_SENT',{target,title});await adminActivity('Notification sent',`${target==='all'?'All Users':userLabel(target)} • ${title}`);$('notifyTitle').value='';$('notifyMessage').value='';toast('Notification sent.');}
 
-function renderFundPaymentNotices(){
-  const el=$('fundPaymentNotices');
-  if(!el)return;
-  const notices=settings.fundPaymentNotices||{};
-  el.innerHTML=FUND_KEYS.map(k=>{
-    const n=notices[k]||{};
-    return `<div class="partner-row" style="margin:8px 0;gap:10px;align-items:center">
-      <div style="flex:1"><b>${esc(FUND_INFO[k].name)}</b>
-        <small>${n.enabled?'Payment notice ON':'Payment notice OFF'}</small>
-        <input data-fund-notice-msg="${k}" value="${esc(n.message||'')}"
-          placeholder="e.g. Is fund mein abhi payment na karein." style="width:100%;margin-top:6px">
-      </div>
-      <button class="tiny ${n.enabled?'red':'green'}" data-fund-notice-toggle="${k}">
-        ${n.enabled?'Disable':'Enable'}
-      </button>
-    </div>`;
-  }).join('');
-  document.querySelectorAll('[data-fund-notice-toggle]').forEach(btn=>{
-    btn.onclick=()=>{
-      const k=btn.dataset.fundNoticeToggle;
-      const current=settings.fundPaymentNotices||{};
-      const next={...current,[k]:{...(current[k]||{}),enabled:!(current[k]?.enabled===true)}};
-      settings.fundPaymentNotices=next;
-      renderFundPaymentNotices();
-    };
-  });
-}
 /* TP_EMAIL_POLICY_V1 */
 let tpPolicySaving=false, tpPolicyReady=false, tpPolicyOn=true;
 function tpDrawPolicy(){
@@ -2396,16 +2023,10 @@ function renderSettings(){
   if(document.activeElement!==$('apkDownloadUrl'))$('apkDownloadUrl').value=settings.apkDownloadUrl||'';
   if($('bonusClaimApiUrl')&&document.activeElement!==$('bonusClaimApiUrl'))$('bonusClaimApiUrl').value=settings.bonusClaimApiUrl||'';
   if(document.activeElement!==$('paymentWarning'))$('paymentWarning').value=settings.paymentWarning||'Fake / invalid UTR submit na karein. Repeated rejection par penalty aur ID block ho sakti hai.';
-  renderFundPaymentNotices();
+
 }
 async function saveGeneral(){
   if(!me?.uid) return toast('Admin session required.');
-  const current=settings.fundPaymentNotices||{};
-  const fundPaymentNotices={};
-  FUND_KEYS.forEach(k=>{
-    const msg=$(`[data-fund-notice-msg="${k}"]`)?.value?.trim()||'Is fund mein abhi payment na karein.';
-    fundPaymentNotices[k]={enabled:current[k]?.enabled===true,message:msg};
-  });
   const regBonusVal = Math.max(0, Number($('regBonusAmountSetting')?.value ?? 299));
   const refPromoVal = Math.max(0, Number($('refPromoBonusSetting')?.value ?? 300));
   const refTargetVal = Math.max(1, Math.floor(Number($('refRewardTargetSetting')?.value ?? 3) || 3));
@@ -2424,8 +2045,7 @@ async function saveGeneral(){
     paymentWarning:$('paymentWarning').value.trim(),
     githubApkUrl:$('githubApkUrl').value.trim(),
     apkDownloadUrl:$('apkDownloadUrl').value.trim(),
-    bonusClaimApiUrl:($('bonusClaimApiUrl')?.value||'').trim(),
-    fundPaymentNotices
+    bonusClaimApiUrl:($('bonusClaimApiUrl')?.value||'').trim()
   };
   await update(ref(db,'settings'),d);
   Object.assign(settings,d);
@@ -2555,7 +2175,7 @@ function startAdminSubscriptions(){
   subscribe('activationPayments',v=>{activationPayments=v;schedulePaidScan('activationPayments');});
   subscribe('withdrawals',v=>withdrawals=v);
   subscribe('transactions',v=>{transactions=v;schedulePaidScan('transactions');});
-  subscribe('paymentLedger',v=>paymentLedger=v);
+
   subscribe('bankSmsTransactions',v=>{bankSmsTransactions=v;schedulePaidScan('bankSmsTransactions');});
   subscribe('fundAccounts',v=>fundAccounts=v);
   subscribe('fundSetupCodes',v=>fundSetupCodes=v);
@@ -2572,8 +2192,8 @@ function startAdminSubscriptions(){
   subscribe('adminActivityFeed',v=>adminFeed=v);
   subscribe('bankDirectory',v=>banks=v);
   subscribe('verificationSubmissions',v=>verificationSubmissions=v);
-  subscribe('deviceLocks',v=>deviceLocks=v);
-  subscribe('partnerships',v=>{partnerships=v;});
+
+
   subscribe('referralRewardClaims',v=>{referralRewardClaims=v;renderReferralRewardClaims();});
   subscribeReferralLive();
 }
@@ -2636,15 +2256,15 @@ function bindStatic(){
   };
   $('adminLogoutBtn').onclick=async()=>{adminSubscriptionsStartedFor='';await signOut(auth);};
   $('userSearch').addEventListener('input',renderUsers);$('referralAdminSearch')?.addEventListener('input',renderReferralManagement);$('syncReferralCodesBtn')?.addEventListener('click',async()=>{try{showLoading(true);await repairReferralStatsFromUsers();renderReferralManagement();toast('Existing referral data synced.');}catch(e){console.error(e);toast(e.message||'Referral sync failed.');}finally{showLoading(false);}});
-  ['overrideUser','fundAccountUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser','popupUser','appLockUser'].forEach(id=>{const input=$(id+'Search');if(input)input.addEventListener('input',applyUserSelectSearch);});
-  $('appLockUser').onchange=updateAppLockStatus;$('appLockBtn').onclick=()=>lockSelectedDevice().catch(e=>toast(e.message));$('appUnlockBtn').onclick=()=>unlockSelectedDevice().catch(e=>toast(e.message));$('saveFundRatesBtn').onclick=()=>saveFundRates().catch(e=>toast(e.message));$('saveActivationPlansBtn').onclick=()=>saveActivationPlans().catch(e=>toast(e.message));
+  ['overrideUser','fundAccountUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search');if(input)input.addEventListener('input',applyUserSelectSearch);});
+  $('saveFundRatesBtn').onclick=()=>saveFundRates().catch(e=>toast(e.message));$('saveActivationPlansBtn').onclick=()=>saveActivationPlans().catch(e=>toast(e.message));
   $('overrideUser').onchange=loadOverrideForm;$('overridePlan').onchange=loadOverrideForm;$('overrideQrFile').onchange=async e=>{try{overrideQrDraft=await imageFileToDataUrl(e.target.files?.[0]);$('overrideQrPreview').innerHTML=overrideQrDraft?`<img src="${esc(overrideQrDraft)}" class="qr-preview-small">`:'';}catch(err){toast(err.message)}};
-  $('saveOverrideBtn').onclick=()=>saveOverride().catch(e=>toast(e.message));$('popupUser').onchange=updateFundPopupPreview;$('popupFund').onchange=updateFundPopupPreview;$('sendFundPopupBtn').onclick=()=>sendFundPopup().catch(e=>toast(e.message));$('saveFundPopupPaymentBtn').onclick=()=>saveFundPopupPaymentControls().catch(e=>toast(e.message));$('resetOverrideBtn').onclick=()=>resetOverride().catch(e=>toast(e.message));$('fundAccountUser').onchange=renderUserFundAccounts;$('manualUser').onchange=renderManualActivation;$('manualActivateAll').onclick=()=>manualAll(true);$('manualDeactivateAll').onclick=()=>manualAll(false);if($('reconcileOldUserBonusesBtn'))$('reconcileOldUserBonusesBtn').onclick=()=>tpReconcileUserFundBonuses().catch(e=>toast(e.message));if($('checkBonusErrorBtn'))$('checkBonusErrorBtn').onclick=()=>runReadOnlyBonusDiagnostic().catch(e=>setBonusDiagnosticText('Diagnostic error: '+(e?.message||e)));if($('dismissBonusDiagBtn'))$('dismissBonusDiagBtn').onclick=()=>dismissBonusDiagnosticBox();if($('seedPartnersBtn'))$('seedPartnersBtn').onclick=()=>seedPartners();if($('addPartnerBtn'))$('addPartnerBtn').onclick=()=>addPartner().catch(e=>toast(e.message));if($('partnerSearch'))$('partnerSearch').oninput=renderPartnerships;
+  $('saveOverrideBtn').onclick=()=>saveOverride().catch(e=>toast(e.message));$('resetOverrideBtn').onclick=()=>resetOverride().catch(e=>toast(e.message));$('fundAccountUser').onchange=renderUserFundAccounts;$('manualUser').onchange=renderManualActivation;$('manualActivateAll').onclick=()=>manualAll(true);$('manualDeactivateAll').onclick=()=>manualAll(false);if($('reconcileOldUserBonusesBtn'))$('reconcileOldUserBonusesBtn').onclick=()=>tpReconcileUserFundBonuses().catch(e=>toast(e.message));if($('checkBonusErrorBtn'))$('checkBonusErrorBtn').onclick=()=>runReadOnlyBonusDiagnostic().catch(e=>setBonusDiagnosticText('Diagnostic error: '+(e?.message||e)));if($('dismissBonusDiagBtn'))$('dismissBonusDiagBtn').onclick=()=>dismissBonusDiagnosticBox();
   ['ledgerAmount','ledgerRepeat','ledgerType','ledgerFund'].forEach(id=>$(id).addEventListener('input',updateLedgerPreview));$('addLedgerBtn').onclick=()=>addLedger();$('comboCreateBtn').onclick=()=>addCombinedBatch();
   ['txAdminUser','txAdminType','txBatchSearch'].forEach(id=>$(id).addEventListener(id==='txBatchSearch'?'input':'change',renderTransactions));
-  $('openPaymentLedgerFormBtn').onclick=openPaymentLedgerForm;$('closePaymentLedgerFormBtn').onclick=closePaymentLedgerForm;$('cancelPaymentLedgerBtn').onclick=closePaymentLedgerForm;$('savePaymentLedgerBtn').onclick=()=>savePaymentLedger();$('ptEntryMode')?.addEventListener('change',applyPaymentLedgerEntryMode);['ptSearch','ptStatusFilter','ptDateFilter'].forEach(id=>$(id).addEventListener(id==='ptSearch'?'input':'change',renderPaymentLedger));
+
   $('bankTxSearch')?.addEventListener('input',renderBankTransactions);
-  $('createQrPayRequestBtn')?.addEventListener('click',()=>createQrPayRequest().catch(e=>{console.error(e);toast(e.message||'Could not create request.')}));
+
   $('saveBonusBtn').onclick=()=>saveBonus().catch(e=>toast(e.message));$('saveFundBonusBtn').onclick=()=>saveFundBonuses().catch(e=>toast(e.message));$('savePoliciesBtn').onclick=()=>savePolicies().catch(e=>toast(e.message));$('sendNotificationBtn').onclick=()=>sendNotification().catch(e=>toast(e.message));$('saveGeneralBtn').onclick=()=>saveGeneral().catch(e=>toast(e.message));
   $('seedBanksBtn').onclick=()=>seedBanks();$('addBankBtn').onclick=()=>addBank().catch(e=>toast(e.message));$('bankSearch').oninput=renderBanks;
   const migrate=document.createElement('button');migrate.className='btn outline';migrate.textContent='Migrate Legacy Payment / Withdrawal Data';migrate.onclick=()=>migrateLegacyData();$('panel-settings').querySelector('.box')?.appendChild(migrate);
@@ -2662,7 +2282,6 @@ function firebasePermissionMessage(error,path='',operation='read/write'){
 function subscribe(path,cb){return onValue(ref(db,path),s=>{cb(s.val()||{});render();},e=>{console.error(path,e);$('syncState').textContent='● Permission / Sync Error';toast(firebasePermissionMessage(e,path,'read'));});}
 
 bindStatic();
-renderQrPayRequests();
 onAuthStateChanged(auth,async user=>{
   me=user||null;
   if(!user){
