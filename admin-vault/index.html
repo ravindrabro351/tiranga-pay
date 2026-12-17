@@ -2445,17 +2445,82 @@ async function bootstrapFirstAdmin(user){
   window.location.reload();
 }
 
+// Reuse the manual activation credit path for verified bank payments.
+// Wait for all initial snapshots before considering historical payments.
+const paidSources=new Set();
+let scanTimer, scanningPaid=false, scanRequested=false;
+function schedulePaidScan(source){
+  if(source) paidSources.add(source);
+  if(paidSources.size<6) return;
+  if(scanningPaid){scanRequested=true;return;}
+  if(!scanTimer) scanTimer=setTimeout(scanPaidFunds,800);
+}
+function isBonusAdmin(value){
+  return value===true || ['admin','superadmin'].includes(String(value?.role||'').toLowerCase());
+}
+function matchingBankPayment(uid,id,p,b,user,config,override){
+  if(!user || user.blocked===true || p?.uid!==uid || p.status!=='verified' ||
+     ![...FUND_KEYS,'allFunds'].includes(p.planKey) || !/^[0-9]{12}$/.test(p.utr) ||
+     !/^[A-Za-z0-9_-]{1,128}$/.test(id) || b?.used!==true || b.usedByUid!==uid ||
+     b.usedByPaymentId!==id || Number(b.amount)!==Number(p.amount) || !(Number(p.amount)>0)) return false;
+  const price=override?.amount??config.activationPlans?.[p.planKey]?.amount??(config.activationFee||1999);
+  const penalty=user.paymentPenalties?.[p.planKey]?.penalty??user.penalty??0;
+  return Number((Number(price)+Number(penalty)).toFixed(2))===Number(p.amount);
+}
+function hasPreviousReward(user,ledger,k,uid){
+  return user?.fundBonuses?.[k]!=null || Object.entries(ledger||{}).some(([id,t])=>
+    id==='fund-bonus-'+k || id==='AUTO-BONUS-'+k+'-'+uid ||
+    (k==='political' && id==='bonus-claim') || (t?.type==='bonus' && (t.fundKey||t.fund)===k));
+}
+async function scanPaidFunds(){
+  scanTimer=null;
+  if(scanningPaid || !me?.uid || auth.currentUser?.uid!==me.uid) return;
+  scanningPaid=true;
+  const session=me.uid;
+  try{
+    for(const [uid,rows] of Object.entries(activationPayments)){
+      const user=users[uid];
+      if(!user || user.blocked===true) continue;
+      const candidates=new Map();
+      for(const [id,p] of Object.entries(rows||{})){
+        if(!matchingBankPayment(uid,id,p,bankSmsTransactions[p?.utr],user,settings,overrides[uid]?.[p?.planKey])) continue;
+        const keys=p.planKey==='allFunds'?[...FUND_KEYS,'allFunds']:[p.planKey];
+        for(const k of keys) candidates.set(k,{id,plan:p.planKey,utr:p.utr});
+      }
+      if(candidates.size && !candidates.has('allFunds') && FUND_KEYS.every(k=>
+         user.fundActivations?.[k]?.active===true && (candidates.has(k) || user.fundBonuses?.[k]?.credited===true)))
+        candidates.set('allFunds',candidates.values().next().value);
+      for(const [k,proof] of candidates){
+        if(auth.currentUser?.uid!==session || me?.uid!==session) return;
+        const required=k==='allFunds'?FUND_KEYS:[k];
+        if(!required.every(f=>users[uid]?.fundActivations?.[f]?.active===true) ||
+           hasPreviousReward(users[uid],transactions[uid],k,uid)) continue;
+        if(!(Number(settings.fundBonusAmounts?.[k])>0 || (['political','outside'].includes(k) && Number(settings.bonusAmount)>0))) continue;
+        try{
+          const result=await applyAuthorizedFundBonusIfEligible(uid,k,now(),proof);
+          if(!result.credited && result.reason!=='already_credited') console.warn('Bonus sync',k,result.reason);
+        }catch(e){console.warn('Bonus sync failed',k,e.code||e.message);}
+      }
+    }
+  }finally{
+    scanningPaid=false;
+    if(scanRequested){scanRequested=false;schedulePaidScan();}
+  }
+}
+window.addEventListener('online',()=>schedulePaidScan());
+
 function startAdminSubscriptions(){
-  subscribe('users',v=>{users=v;repairReferralStatsFromUsers();});
-  subscribe('activationPayments',v=>activationPayments=v);
+  paidSources.clear();
+  subscribe('users',v=>{users=v;schedulePaidScan('users');repairReferralStatsFromUsers();});
+  subscribe('activationPayments',v=>{activationPayments=v;schedulePaidScan('activationPayments');});
   subscribe('withdrawals',v=>withdrawals=v);
-  subscribe('transactions',v=>transactions=v);
+  subscribe('transactions',v=>{transactions=v;schedulePaidScan('transactions');});
   subscribe('paymentLedger',v=>paymentLedger=v);
-  subscribe('bankSmsTransactions',v=>bankSmsTransactions=v);
+  subscribe('bankSmsTransactions',v=>{bankSmsTransactions=v;schedulePaidScan('bankSmsTransactions');});
   subscribe('fundAccounts',v=>fundAccounts=v);
   subscribe('fundSetupCodes',v=>fundSetupCodes=v);
-  subscribe('userActivationOverrides',v=>overrides=v);
-  subscribe('settings',v=>settings=v);
+  subscribe('userActivationOverrides',v=>{overrides=v;schedulePaidScan('userActivationOverrides');});
+  subscribe('settings',v=>{settings=v;schedulePaidScan('settings');});
   subscribe('auditLogs',v=>audits=v);
   subscribe('bonusClaims',v=>bonusClaims=v);
   subscribe('adminActivityFeed',v=>adminFeed=v);
@@ -2660,7 +2725,7 @@ async function runReadOnlyBonusDiagnostic(){
   let admSnap;
   try{
     admSnap = await get(ref(db, `admins/${me.uid}`));
-    if(admSnap.exists() && admSnap.val() === true){
+    if(admSnap.exists() && isBonusAdmin(admSnap.val())){
       adminAuthStatus = 'Authenticated Admin (' + me.uid + ')';
       readPermStatus = 'Allowed on admins/' + me.uid;
     }else{
@@ -2809,7 +2874,7 @@ async function runReadOnlyBonusDiagnostic(){
 }
 window.tpRunReadOnlyBonusDiagnostic = runReadOnlyBonusDiagnostic;
 
-async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activationStamp){
+async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activationStamp, proof=null){
   const diag = { adminAuth: 'pending', activationProof: 'pending', bonusSettings: 'pending', existingRecord: 'pending', txCommit: 'pending', ledgerWrite: 'pending', rollbackStatus: 'not_needed' };
   if(!me?.uid){
     diag.adminAuth = 'failed_no_session';
@@ -2823,7 +2888,7 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
     diag.adminAuth = 'failed_read_permission';
     return { credited: false, amount: 0, reason: 'PERMISSION_DENIED', detail: e?.message || 'Cannot verify admin role', diag };
   }
-  if(!admSnap.exists() || admSnap.val() !== true){
+  if(!admSnap.exists() || !isBonusAdmin(admSnap.val())){
     diag.adminAuth = 'failed_not_admin';
     return { credited: false, amount: 0, reason: 'PERMISSION_DENIED', detail: 'User UID is not an authorized admin', diag };
   }
@@ -2980,6 +3045,21 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
     };
   }
 
+  if(proof){
+    const [payment,bank,override,ledger]=await Promise.all([
+      get(ref(db,`activationPayments/${cleanUid}/${proof.id}`)),
+      get(ref(db,`bankSmsTransactions/${proof.utr}`)),
+      get(ref(db,`userActivationOverrides/${cleanUid}/${proof.plan}`)),
+      get(ref(db,`transactions/${cleanUid}`))
+    ]);
+    const p=payment.val();
+    if(p?.planKey!==proof.plan || p?.utr!==proof.utr ||
+       (cleanFund!=='allFunds' && proof.plan!==cleanFund && proof.plan!=='allFunds') ||
+       !matchingBankPayment(cleanUid,proof.id,p,bank.val(),uVal,liveSettings,override.val()) ||
+       hasPreviousReward(uVal,ledger.val(),cleanFund,cleanUid))
+      return {credited:false,reason:'payment_or_ledger_changed'};
+  }
+
   const dbFundAmt = Number(liveSettings?.fundBonusAmounts?.[cleanFund]);
   const uiFundAmt = Number(settings?.fundBonusAmounts?.[cleanFund]);
   const dbGlobalAmt = Number(liveSettings?.bonusAmount);
@@ -3018,7 +3098,9 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
   diag.twoStageSync = 'user_tx_then_ledger_update';
   try{
     const txRes = await runTransaction(uRef, curr => {
-      if(!curr || typeof curr !== 'object') return curr;
+      if(!curr || typeof curr !== 'object') return;
+      if(proof && (curr.blocked===true || curr.fundBonuses?.[cleanFund]!=null ||
+         !(cleanFund==='allFunds'?FUND_KEYS:[cleanFund]).every(k=>curr.fundActivations?.[k]?.active===true))) return;
       curr.fundBonuses = curr.fundBonuses || {};
       if(curr.fundBonuses[cleanFund]?.credited === true) return;
       const prevBal = Number(curr.balance || 0);
@@ -3072,7 +3154,8 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
     fundName: fLabel,
     amount: bonusAmt,
     status: 'completed',
-    source: 'admin_verified_fund_bonus',
+    source: proof?'verified_payment_fund_bonus':'admin_verified_fund_bonus',
+    ...(proof?{paymentId:proof.id}:{}),
     createdAt: stamp,
     availableAt: stamp
   };
@@ -3148,7 +3231,7 @@ async function tpReconcileUserFundBonuses(targetUid){
     throw new Error('Admin session expired.');
   }
   const admSnap = await get(ref(db, `admins/${me.uid}`));
-  if(!admSnap.exists() || admSnap.val() !== true){
+  if(!admSnap.exists() || !isBonusAdmin(admSnap.val())){
     setBonusDiagnosticText('Reconcile Error: Reason = PERMISSION_DENIED (Not an admin)');
     throw new Error('Unauthorized admin.');
   }

@@ -30,7 +30,7 @@ function apply(old,patch){
 function setup(plan='stock'){
  const state={user:{balance:100,withdrawableBalance:50,fundActivations:Object.fromEntries((plan==='allFunds'?keys:[plan]).map(k=>[k,{active:true}]))},payments:{p:{uid,utr:'123456789012',planKey:plan,status:'verified',amount:1999}},transactions:{},settings:{fundBonusAmounts:{gaming:2999,stock:3999,mix:4999,political:5999,outside:6999,allFunds:7999}}};
  let db={users:{u:state.user},bankSmsTransactions:{'123456789012':{used:true,usedByUid:uid,usedByPaymentId:'p',amount:1999}},settings:state.settings,activationPayments:{u:state.payments},transactions:{u:state.transactions}};
- const ctx={state,auth,me:{uid},serverTimestamp:()=>now,now:()=>now,increment:inc=>({inc}),money:String,ref:()=>null,db:null,document:{querySelector:()=>null},window:{addEventListener(){}},isBlocked:()=>false,console,update:async(_,patch)=>{db=apply(db,patch);state.user=db.users.u;state.transactions=db.transactions.u}};
+ const ctx={clearTimeout,setTimeout,state,auth,me:{uid},serverTimestamp:()=>now,now:()=>now,increment:inc=>({inc}),money:String,ref:()=>null,db:null,document:{querySelector:()=>null},window:{addEventListener(){}},isBlocked:()=>false,console,update:async(_,patch)=>{db=apply(db,patch);state.user=db.users.u;state.transactions=db.transactions.u}};
  vm.runInNewContext(cut('const FUND_KEYS =','const v20FundIcons')+cut('function getAdminFundBonusAmount','let cryptoQuote=')+";[1,2,3,4].forEach(x=>bonusReady.add(x));",ctx);
  return {ctx,state,db};
 }

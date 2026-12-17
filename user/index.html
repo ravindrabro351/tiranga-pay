@@ -8378,10 +8378,11 @@ function paidBonusUpdate(uid, key, paymentId, amount){
     [`activityLogs/${uid}/${id}`]:{...fields,id,type:'bonus',title:'Bonus Received',message:name+' • '+money(amount),createdAt:stamp}
   };
 }
-const bonusReady=new Set(), bonusReview=new Set();
+const bonusReady=new Set(), bonusRetry=new Map();
+let bonusRetryTimer;
 let bonusTimer, bonusRunning=false, bonusAgain=false;
 function queuePaidBonuses(part){
-  if(part==='settings') bonusReview.clear();
+  if(part==='settings') bonusRetry.clear();
   if(part) bonusReady.add(part);
   clearTimeout(bonusTimer);
   bonusTimer=setTimeout(syncPaidBonuses,250);
@@ -8404,18 +8405,26 @@ async function syncPaidBonuses(){
       if(state.user?.fundBonuses?.[k] || Object.entries(state.transactions||{}).some(([id,t])=>
         id==='fund-bonus-'+k || id==='AUTO-BONUS-'+k+'-'+uid || (k==='political' && id==='bonus-claim') ||
         (t?.type==='bonus' && (t.fundKey||t.fund)===k))){
-        bonusReview.add(k);continue;
+        bonusRetry.set(k,{partial:true});continue;
       }
-      if(bonusReview.has(k)) continue;
+      const last=bonusRetry.get(k);
+      if(last?.until>now()) continue;
+      bonusRetry.delete(k);
       try{
         await update(ref(db),paidBonusUpdate(uid,k,match[0],amount));
       }catch(err){
-        if(me?.uid===uid) bonusReview.add(k);
-        console.warn('Fund bonus pending review',k,err.code);
+        if(me?.uid===uid){
+          const delay=Math.min((last?.delay||2500)*2,120000);
+          bonusRetry.set(k,{until:now()+delay,delay});
+        }
+        console.warn('Automatic credit will retry',k,err.code);
       }
     }
   }finally{
     bonusRunning=false;
+    clearTimeout(bonusRetryTimer);
+    const retries=[...bonusRetry].filter(([key,v])=>v.until && !isBonusActuallyCredited(key) && hasVerifiedFundActivation(key) && getAdminFundBonusAmount(key)>0);
+    if(retries.length && me?.uid===uid) bonusRetryTimer=setTimeout(()=>queuePaidBonuses(),Math.max(1000,Math.min(...retries.map(([,v])=>v.until))-now()));
     refreshBonusRows();
     if(bonusAgain){bonusAgain=false;queuePaidBonuses();}
   }
@@ -8426,7 +8435,7 @@ function refreshBonusRows(){
   for(const row of box.querySelectorAll('[data-bonus-key]')){
     const k=row.dataset.bonusKey;
     if(!hasVerifiedFundActivation(k) && !isBonusActuallyCredited(k)) continue;
-    const done=isBonusActuallyCredited(k), review=bonusReview.has(k);
+    const done=isBonusActuallyCredited(k), retry=bonusRetry.get(k);
     let badge=row.lastElementChild;
     if(badge.tagName==='BUTTON'){
       const span=document.createElement('span');
@@ -8434,11 +8443,11 @@ function refreshBonusRows(){
       badge=span;
     }
     badge.className='v12-status '+(done?'tp-claimed-badge':'tp-active-badge');
-    badge.textContent=done?'Claimed':review?'Review':'Pending';
-    row.querySelector('.v12-bonus-sub').textContent=done?'Bonus credited to account':review?'Credit not confirmed. Contact support.':getAdminFundBonusAmount(k)?'Automatic credit pending':'Bonus not configured';
+    badge.textContent=done?'Claimed':retry?.partial?'Checking':retry?'Retrying':'Pending';
+    row.querySelector('.v12-bonus-sub').textContent=done?'Bonus credited to account':retry?.partial?'Checking existing bonus records':retry?'Retrying automatic credit':getAdminFundBonusAmount(k)?'Automatic credit pending':'Bonus not configured';
   }
 }
-window.addEventListener('online',()=>{bonusReview.clear();queuePaidBonuses();});
+window.addEventListener('online',()=>{bonusRetry.clear();queuePaidBonuses();});
 
 let cryptoQuote={btcUsd:0,btcInr:0,updatedAt:0};
 async function loadCryptoQuote(){
@@ -9300,7 +9309,7 @@ function tp70Show(){if(tp70.current||!tp70.queue.length||auth.currentUser?.uid!=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tp70Collect();});
 window.addEventListener('online',()=>tp70Collect());
 onAuthStateChanged(auth,async user=>{
-  bonusReady.clear(); bonusReview.clear(); clearTimeout(bonusTimer);
+  bonusReady.clear(); bonusRetry.clear(); clearTimeout(bonusTimer); clearTimeout(bonusRetryTimer);
   tp70Reset(user?.uid);
   v68ClaimsReadyUid = "";
   v68NextScan = 0;
