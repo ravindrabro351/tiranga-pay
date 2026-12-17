@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${FIREBASE_API_KEY}" ]; then
-            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets. Add FIREBASE_API_KEY in repo Settings -> Secrets and variables -> Actions." >&2
+            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets." >&2
             exit 1
           fi
 
@@ -34,8 +34,27 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Configure Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "PATH=$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/16.0/bin:$SDK_ROOT/cmdline-tools/bin:$SDK_ROOT/platform-tools:$PATH" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for cand in "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
+              if [ -x "$cand" ]; then
+                SDKMANAGER="$cand"
+                break
+              fi
+            done
+          fi
+          [ -n "$SDKMANAGER" ] || { echo "ERROR: sdkmanager not found under $SDK_ROOT" >&2; exit 1; }
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
