@@ -4940,6 +4940,59 @@ html body svg {
 
 </script>
 
+<style id="tp-compact-registration">html body #authView.tp-register:not(.hidden){
+ --unit:1vh; --unit:1dvh;
+ --field:clamp(39px,calc(var(--unit)*5.9),52px);
+ --space:clamp(6px,calc(var(--unit)*1.25),14px);
+ --logo:clamp(38px,calc(var(--unit)*7),66px);
+ position:fixed!important;inset:0!important;height:100vh!important;height:100dvh!important;
+ max-height:none!important;min-height:0!important;overflow:auto!important;overscroll-behavior:contain;
+ box-sizing:border-box!important;margin:0 auto!important;display:flex!important;flex-direction:column!important;
+ justify-content:flex-start!important;align-items:center!important;gap:var(--space)!important;
+ padding:max(6px,env(safe-area-inset-top)) 12px max(6px,env(safe-area-inset-bottom))!important;
+}
+html:has(#authView.tp-register:not(.hidden)),body:has(#authView.tp-register:not(.hidden)){overflow:hidden!important}
+html body #authView.tp-register .auth-brand{display:grid!important;grid-template-columns:auto auto;column-gap:10px;align-items:center;text-align:left!important;margin:auto 0 0!important;flex:none!important}
+html body #authView.tp-register .auth-brand .ravan-logo{grid-row:1/3;margin:0!important;min-height:0!important;height:var(--logo)!important;width:var(--logo)!important}
+html body #authView.tp-register .auth-brand .ravan-logo img.v16-brand{min-height:0!important;height:var(--logo)!important;max-height:var(--logo)!important;width:var(--logo)!important;flex:0 0 var(--logo)!important}
+html body #authView.tp-register .auth-brand h1{font-size:22px!important;line-height:1.12!important;margin:0!important;align-self:end}
+html body #authView.tp-register #authTagline{font-size:11px!important;line-height:14px!important;align-self:start}
+html body #authView #registerBox:not(.hidden){
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space) 10px!important;align-items:end;
+ margin:0 auto auto!important;padding:clamp(10px,3.7vw,19px)!important;flex:none!important;width:100%!important;
+ max-width:460px!important;min-height:0!important;border-radius:22px!important;box-sizing:border-box!important
+}
+#authView #registerBox>*{grid-column:1/-1;min-width:0!important;margin:0!important}
+#authView #registerBox>.pair{grid-column:auto}
+#authView #registerBox .reg-head{display:flex;align-items:center;gap:12px}
+#authView #registerBox .reg-head h2{margin:0!important;font-size:21px!important;line-height:1.2!important}
+#authView #registerBox .back-link{margin:0!important;padding:0 8px 0 0!important;min-height:36px!important;font-size:14px!important}
+html body #authView #registerBox label{font-size:12px!important;line-height:15px!important;gap:4px!important;min-width:0!important}
+html body #authView #registerBox input:not([type=file]){width:100%!important;min-width:0!important;box-sizing:border-box!important;height:var(--field)!important;min-height:0!important;margin:0!important;padding:0 10px!important;font-size:14px!important;border-radius:13px!important}
+#authView #registerBox .captcha-row{display:flex!important;align-items:center;justify-content:space-between;gap:1px!important;height:var(--field)!important;box-sizing:border-box;min-height:0!important;padding:0 2px 0 8px!important;border-radius:13px!important}
+#authView #registerBox #captchaCode{display:block;font-size:clamp(15px,4.7vw,20px)!important;letter-spacing:2px!important;white-space:nowrap}
+#authView #registerBox #refreshCaptcha{padding:0!important;margin:0!important;min-width:0!important;min-height:0!important;width:35px!important;height:35px!important;flex:none!important}
+#authView #registerBox .reg-photo-box{position:relative;display:flex!important;align-items:center;gap:9px!important;border:1px dashed #bd9444;border-radius:15px;padding:6px 9px;background:#fffbef;cursor:pointer}
+#authView #registerBox .reg-photo-box:focus-within{outline:2px solid #12783d}
+html body #authView #registerBox #regProfilePhoto{position:absolute!important;inset:0!important;opacity:0!important;width:100%!important;height:100%!important;cursor:pointer;z-index:2;margin:0!important;padding:0!important}
+#authView #registerBox #regPhotoPreview{width:40px;height:40px;flex:0 0 40px}
+#regPhotoNote{margin:2px 0 0!important;font-size:10px!important;line-height:13px;color:#635739}
+#regPhotoAction{margin-left:auto;padding:7px 9px;border-radius:20px;background:#e3f4e6;color:#07602e;font-weight:700;font-size:12px}
+#authView #registerBox #registerBtn{height:clamp(42px,6vh,52px)!important;min-height:0!important;padding:0!important}
+#authView #registerBox .form-msg{min-height:0!important;font-size:12px;line-height:15px}
+#authView #registerBox .form-msg:empty{display:none!important}
+@media(max-height:710px){
+ html body #authView.tp-register{--space:6px;--field:39px;--logo:38px}
+ html body #authView #registerBox:not(.hidden){padding:10px!important}
+}
+@media(max-height:590px){
+ html body #authView.tp-register .auth-brand{display:none!important}
+ html body #authView #registerBox:not(.hidden){margin-top:auto!important}
+}
+@media(max-height:530px),(orientation:landscape){
+ html body #authView #registerBox:not(.hidden){margin-top:0!important;margin-bottom:0!important}
+}
+</style>
 </head>
 <body>
 
@@ -4997,22 +5050,21 @@ html body svg {
       <div class="pr-dialog help-reset v17-auth-reset"><div class="help-emblem v17-reset-logo" aria-label="Tiranga Pay"></div><h2>Forgot Password?</h2><p>Send a password reset link to your registered email.</p><label class="reset-email"><input id="forgotEmail" aria-label="Registered email" type="email" autocomplete="email" placeholder="Enter email"></label><div class="pr-dialog-buttons"><button type="button" id="forgotCancel">Cancel</button><button type="button" id="forgotBtn">Send</button></div><p id="forgotMsg" role="status"></p></div>
     </section>
     <section id="registerBox" class="auth-card hidden">
-      <button class="back-link" data-auth="welcome">← Back</button>
+      <div class="reg-head"><button class="back-link" data-auth="welcome">← Back</button>
       <h2>Create Account</h2>
-      <p class="muted">Fill your details to get started</p>
-      <label>Username<input id="regUsername" maxlength="40" placeholder="Enter username"></label>
-      <label>Mobile Number<input id="regPhone" inputmode="numeric" maxlength="10" placeholder="10 digit mobile number"></label>
+      </div>
+      <label class="pair">Username<input id="regUsername" maxlength="40" placeholder="Enter username"></label>
+      <label class="pair">Mobile Number<input id="regPhone" inputmode="numeric" maxlength="10" placeholder="10 digits"></label>
       <label>Email<input id="regEmail" type="email" autocomplete="email" placeholder="Enter email"></label>
-      <label>Password<input id="regPassword" type="password" autocomplete="new-password" placeholder="Create password"></label>
-      <label>Confirm Password<input id="regConfirm" type="password" autocomplete="new-password" placeholder="Confirm password"></label>
-      <label>Referral Code <span class="muted small">(Optional)</span><input id="regReferralCode" maxlength="30" autocomplete="off" placeholder="Enter referral code — optional"></label>
+      <label class="pair">Password<input id="regPassword" type="password" autocomplete="new-password" placeholder="Password"></label>
+      <label class="pair">Confirm Password<input id="regConfirm" type="password" autocomplete="new-password" placeholder="Repeat password"></label>
+      <label>Referral Code (optional)<input id="regReferralCode" maxlength="30" autocomplete="off" placeholder="Enter referral code"></label>
       <div id="referralCodeStatus" class="form-msg"></div>
-      <div class="captcha-row"><div><span class="muted small">Verification Code</span><strong id="captchaCode">------</strong></div><button class="icon-btn" id="refreshCaptcha">↻</button></div>
-      <label>Enter Code<input id="captchaInput" autocomplete="off" placeholder="Enter code shown above"></label>
-      <label for="regProfilePhoto">Profile Photo (Required)</label>
-<div class="reg-photo-box"><div id="regPhotoPreview" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13" r="4"/><path d="m8 6 2-3h4l2 3"/></svg></div><input id="regProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="regPhotoNote"></div><small id="regPhotoNote">Your photo is saved with your account. JPG, PNG or WebP, up to 8 MB.</small>
+      <div class="captcha-row pair"><div><strong id="captchaCode">------</strong></div><button class="icon-btn" id="refreshCaptcha" aria-label="Refresh verification code">↻</button></div>
+      <label class="pair">Enter Code<input id="captchaInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit code"></label>
+      <label class="reg-photo-box" for="regProfilePhoto"><span id="regPhotoPreview" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13" r="4"/><path d="m8 6 2-3h4l2 3"/></svg></span><span>Profile photo (required)<small id="regPhotoNote">JPG, PNG or WebP · up to 8 MB</small></span><span id="regPhotoAction" aria-live="polite">Choose</span><input id="regProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="regPhotoNote"></label>
       <button class="primary wide" id="registerBtn">Register</button>
-      <div id="registerMsg" class="form-msg"></div>
+      <div id="registerMsg" role="alert" class="form-msg"></div>
     </section>
   </main>
 
@@ -5945,7 +5997,8 @@ function showAuth(which){
   return __tpRunRecordedAction(() => ({ kind: 'auth', which: targetKey }), () => {
     ['welcomeBox','loginBox','registerBox','forgotBox'].forEach(id=>$(id).classList.add('hidden'));
     $({welcome:'welcomeBox',login:'loginBox',register:'registerBox',forgot:'forgotBox'}[targetKey]).classList.remove('hidden');
-    if(targetKey==='register') refreshCaptcha();
+    $('authView').classList.toggle('tp-register',targetKey==='register');
+    if(targetKey==='register'){ $('authView').scrollTop=0; refreshCaptcha(); }
     if(targetKey==='forgot') $('forgotEmail').value=$('loginEmail').value;
   });
 }
@@ -5983,7 +6036,7 @@ if (!window.__tpAuthDelegateBound) {
   });
 }
 
-function refreshCaptcha(){ captcha=String(Math.floor(100000+Math.random()*900000)); $('captchaCode').textContent=captcha.split('').join(' '); $('captchaInput').value=''; }
+function refreshCaptcha(){ captcha=String(Math.floor(100000+Math.random()*900000)); $('captchaCode').textContent=captcha; $('captchaInput').value=''; }
 function modal(html){ return __tpRunRecordedAction(() => ({ kind: 'genericModal', modalHtml: String(html || ''), modalFullscreen: !!($('modal')?.classList.contains('rp-fullscreen')) }), () => { $('modalBody').innerHTML=html; $('modal').classList.remove('hidden'); bindModal(); }); }
 function modalFullscreen(html){ return __tpRunRecordedAction(() => ({ kind: 'genericModal', modalHtml: String(html || ''), modalFullscreen: true }), () => { modal(html); $('modal').classList.add('rp-fullscreen'); }); }
 function closeModal(){ const prevSuppress = __tpSuppressNavRecord; __tpSuppressNavRecord = true; try { stopPaymentQrTimer(); $('modal').classList.remove('rp-fullscreen'); $('modal').classList.add('hidden'); $('modalBody').innerHTML=''; } finally { __tpSuppressNavRecord = prevSuppress; } }
@@ -9519,7 +9572,7 @@ $('registerBtn').onclick=async()=>{
 };
 $('supportBeforeLogin').onclick=supportModal;
  $('logoutHome').onclick=()=>signOut(auth); $('notificationBtn').onclick=notificationsModal;
-$('regProfilePhoto').onchange=async()=>{const input=$('regProfilePhoto'), file=input.files?.[0], preview=$('regPhotoPreview');preview.style.backgroundImage='';preview.classList.remove('has-photo');if(!file)return;try{const data=await prepareRegistrationPhoto(file);if(input.files?.[0]!==file)return;preview.style.backgroundImage=`url(${JSON.stringify(data)})`;preview.classList.add('has-photo');$('registerMsg').textContent='';}catch(e){if(input.files?.[0]===file){input.value='';$('registerMsg').textContent=e.message;}}};
+$('regProfilePhoto').onchange=async()=>{const input=$('regProfilePhoto'), file=input.files?.[0], preview=$('regPhotoPreview');preview.style.backgroundImage='';preview.classList.remove('has-photo');$('regPhotoAction').textContent='Choose';if(!file)return;try{const data=await prepareRegistrationPhoto(file);if(input.files?.[0]!==file)return;preview.style.backgroundImage=`url(${JSON.stringify(data)})`;preview.classList.add('has-photo');$('regPhotoAction').textContent='Change';$('registerMsg').textContent='';}catch(e){if(input.files?.[0]===file){input.value='';$('registerMsg').textContent=e.message;}}};
 document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>goPage(b.dataset.page));
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){closeModal();__tpUnwindOneLevel();}});
 

@@ -24,6 +24,95 @@ import org.json.JSONObject;
 public class MainActivity extends Activity {
     private static final String USER_PANEL_URL = "https://tirangapayroyalhub.web.app/user/";
     private WebView webView;
+    private static final int REQUEST_PROFILE_PHOTO = 4512;
+    private android.webkit.ValueCallback<Uri[]> pendingPhoto;
+
+    private boolean isAccountPage() {
+        String current = webView.getUrl();
+        if (current == null) return false;
+        Uri page = Uri.parse(current);
+        return "https".equalsIgnoreCase(page.getScheme())
+                && "tirangapayroyalhub.web.app".equalsIgnoreCase(page.getHost())
+                && (page.getPort() == -1 || page.getPort() == 443)
+                && page.getPath() != null && page.getPath().startsWith("/user/");
+    }
+
+    private void installPhotoPicker() {
+        webView.setWebChromeClient(new android.webkit.WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, android.webkit.ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (!isAccountPage() || pendingPhoto != null) {
+                    callback.onReceiveValue(null);
+                    return true;
+                }
+                pendingPhoto = callback;
+                Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                pick.addCategory(Intent.CATEGORY_OPENABLE);
+                pick.setType("image/*");
+                pick.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/jpeg", "image/png", "image/webp"});
+                pick.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                try {
+                    startActivityForResult(pick, REQUEST_PROFILE_PHOTO);
+                } catch (android.content.ActivityNotFoundException missing) {
+                    pick.setAction(Intent.ACTION_GET_CONTENT);
+                    try {
+                        startActivityForResult(Intent.createChooser(pick, "Choose photo"), REQUEST_PROFILE_PHOTO);
+                    } catch (RuntimeException error) {
+                        finishPhoto(null);
+                        showPhotoError();
+                    }
+                } catch (SecurityException denied) {
+                    finishPhoto(null);
+                    showPhotoError();
+                }
+                return true;
+            }
+        });
+    }
+
+    private void showPhotoError() {
+        android.widget.Toast.makeText(this, "Choose a readable JPG, PNG or WebP photo.",
+                android.widget.Toast.LENGTH_LONG).show();
+    }
+
+    private void finishPhoto(Uri uri) {
+        android.webkit.ValueCallback<Uri[]> callback = pendingPhoto;
+        pendingPhoto = null;
+        if (callback != null) callback.onReceiveValue(uri == null ? null : new Uri[]{uri});
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != REQUEST_PROFILE_PHOTO || pendingPhoto == null) return;
+        if (result != RESULT_OK || data == null || !isAccountPage()) {
+            finishPhoto(null);
+            return;
+        }
+        Uri uri = data.getData();
+        if (uri == null && data.getClipData() != null && data.getClipData().getItemCount() == 1)
+            uri = data.getClipData().getItemAt(0).getUri();
+        boolean valid = false;
+        if (uri != null && "content".equals(uri.getScheme())) {
+            try {
+                String type = getContentResolver().getType(uri);
+                valid = "image/jpeg".equals(type) || "image/png".equals(type) || "image/webp".equals(type);
+            } catch (RuntimeException ignored) {
+                valid = false;
+            }
+        }
+        finishPhoto(valid ? uri : null);
+        if (!valid) showPhotoError();
+    }
+
+    @Override
+    protected void onDestroy() {
+        finishPhoto(null);
+        super.onDestroy();
+    }
+
+
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -38,7 +127,7 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(false);
-        settings.setAllowContentAccess(false);
+        settings.setAllowContentAccess(true);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
@@ -82,6 +171,7 @@ public class MainActivity extends Activity {
             }
         });
 
+        installPhotoPicker();
         webView.loadUrl(USER_PANEL_URL);
         checkForAppUpdate();
     }
