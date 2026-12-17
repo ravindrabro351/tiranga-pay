@@ -9532,6 +9532,7 @@ async function tpSend(g){
 }
 async function tpCheck(g,quiet=false){
   if(!tpStill(g)||g.busy)return;
+  if(!g.required)return tpDirectSignup(g);
   g.busy=true;tpPaint(g);
   try{
     if(g.required)await g.user.reload();
@@ -9576,6 +9577,68 @@ async function tpKeepSignup(user,details){
   }catch(err){console.warn('Signup draft unavailable',err.code);}
   if(auth.currentUser?.uid===user.uid)await tpOpen(user,true,details);
 }
+// OFF is a registration policy, not evidence of email ownership.
+async function tpDirectSignup(g){
+ if(!tpStill(g)||g.busy)return;
+ const user=g.user,uid=user.uid;
+ g.busy=true;
+ $('tpMailGate').classList.add('hidden');
+ showLoading(true);
+ let step='AUTH';
+ try{
+  for(let attempt=0;attempt<2;attempt++){
+   try{
+    step='AUTH';
+    await user.reload();
+    await user.getIdToken(true);
+    if(!tpStill(g))return;
+    step='ACCOUNT';
+    if((await get(ref(db,'users/'+uid))).exists())break;
+    step='POLICY';
+    if(await tpNeedsLink()){g.pendingPolicy=true;return;}
+    step='DETAILS';
+    if(!g.draft)g.draft=(await get(ref(db,'signupDrafts/'+uid))).val();
+    if(!tpStill(g))return;
+    if(!g.draft)throw Error('Registration की जानकारी भरें और फोटो चुनें।');
+    step='SAVE';
+    await tpFinishRegistration(user,g.draft,true);
+    break;
+   }catch(e){
+    if(!tpStill(g))return;
+    if(!attempt && /permission|network|disconnect/i.test(String(e.code)+' '+e.message)){
+     await new Promise(resolve=>setTimeout(resolve,500));
+     if(!tpStill(g))return;
+     continue;
+    }
+    throw e;
+   }
+  }
+  if(!tpStill(g))return;
+  g.done=true;
+  try{sessionStorage.removeItem('tpReferralCode');}catch{}
+  location.reload();
+ }catch(e){
+  if(!tpStill(g))return;
+  if(await tpNeedsLink().catch(()=>false)){g.pendingPolicy=true;return;}
+  if(!tpStill(g))return;
+  const code=e.tpStep||step;
+  const denied=/permission/i.test(String(e.code)+' '+e.message);
+  $('tpMailGate').classList.remove('hidden');
+  $('tpMailGuide').hidden=true;
+  $('tpMailTitle').textContent='Registration पूरा नहीं हुआ';
+  $('tpMailHint').textContent='दोबारा भुगतान या नई ID बनाने की ज़रूरत नहीं है।';
+  $('tpMailAddress').textContent=user.email||'';
+  $('tpMailSend').classList.add('hidden');
+  $('tpMailEdit').classList.remove('hidden');
+  $('tpMailStatus').textContent=(denied?'डेटाबेस ने अनुरोध स्वीकार नहीं किया।':tpExplain(e))+' ['+code+']';
+  $('tpMailCheck').textContent='फिर कोशिश करें';
+  $('tpMailCheck').onclick=()=>tpDirectSignup(g);
+  showLoading(false);
+ }finally{
+  if(!g.done)tpPolicyIdle(g);
+ }
+}
+
 async function tpOpen(user,first=false,details=null){
   tpClose();
   $('tpMailCheck').onclick=()=>tpGate&&tpCheck(tpGate);
@@ -9605,6 +9668,7 @@ async function tpOpen(user,first=false,details=null){
     else tpPolicyChanged(g,required);
   });
   if(!tpStill(g))return;
+  if(!g.required)return tpDirectSignup(g);
   $('tpMailGate').classList.remove('hidden');
   $('tpMailGuide').hidden=false;
   $('tpMailAddress').textContent=user.email||'';
@@ -9614,14 +9678,6 @@ async function tpOpen(user,first=false,details=null){
   $('tpMailSend').classList.remove('hidden');
   $('tpMailEdit').classList.add('hidden');
   $('tpMailCheck').textContent="मैंने Email Verify कर लिया है";
-  if(!g.required){
-    $('tpMailTitle').textContent='Registration';
-    $('tpMailHint').textContent='Registration पूरा हो रहा है…';
-    $('tpMailStatus').textContent='';
-    $('tpMailGuide').hidden=true;$('tpMailSend').classList.add('hidden');
-    $('tpMailCheck').textContent='फिर कोशिश करें';
-    showLoading(false);return tpCheck(g);
-  }
   showLoading(false);tpPaint(g);
   g.clock=onValue(ref(db,'.info/serverTimeOffset'),s=>{g.offset=Number(s.val()||0);tpPaint(g);});
   g.timer=setInterval(()=>tpPaint(g),500);
@@ -9668,7 +9724,7 @@ window.addEventListener('focus',tpReturn);
 document.addEventListener('visibilitychange',tpReturn);
 window.addEventListener('online',()=>{if(tpGate && !tpGate.ready)location.reload();else tpReturn();});
 
-async function tpFinishRegistration(user,draft){
+async function tpFinishRegistration(user,draft,direct=false){
     if(auth.currentUser?.uid!==user.uid)throw Error('दोबारा Login करें।');
     const {username,phone,registrationPhoto,referralCode}=draft;
     const referralOwner=await validateReferralCode(referralCode);
@@ -9701,17 +9757,25 @@ async function tpFinishRegistration(user,draft){
     try {
       await update(ref(db), {
         ['users/'+cred.user.uid]: userData,
-        ['signupDrafts/'+cred.user.uid]:null,
+        ...(!direct?{['signupDrafts/'+cred.user.uid]:null}:{}),
         ['uniqueRegistration/username/'+v78Name]: cred.user.uid,
         ['uniqueRegistration/phone/'+phone]: cred.user.uid
       });
 
     } catch(writeErr) {
+      if(direct){
+        if((await get(ref(db,'users/'+user.uid))).exists())return;
+        writeErr.tpStep='PROFILE_WRITE';
+      }
       if((await get(v78NameRef)).exists())
         throw new Error('यह Username पहले से लिया गया है। दूसरा चुनें।');
       if((await get(v78PhoneRef)).exists())
         throw new Error('यह मोबाइल नंबर पहले से रजिस्टर है।');
       throw writeErr;
+    }
+    if(direct){
+      // Draft cleanup cannot block a completed signup.
+      await set(ref(db,'signupDrafts/'+user.uid),null).catch(()=>console.warn('Draft cleanup pending'));
     }
     let regTxOk = true;
     if(regBonus>0){
@@ -9907,7 +9971,7 @@ $('registerBtn').onclick=async()=>{
     let message = e.message || 'Registration failed.';
 
     if(e.code === 'auth/email-already-in-use')
-      message = 'Email already registered. Log in to continue verification.';
+      message = 'इस ईमेल से ID बन चुकी है। इसी ईमेल और पासवर्ड से Login करें।';
 
     $('registerMsg').textContent = message;
   }finally{
