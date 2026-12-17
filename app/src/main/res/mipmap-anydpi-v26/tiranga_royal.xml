@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background><shape android:shape="rectangle"><solid android:color="#001539"/></shape></background>
+    <foreground>
+        <inset android:inset="19%" android:drawable="@drawable/tiranga_royal_art"/>
+    </foreground>
+</adaptive-icon>
