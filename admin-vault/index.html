@@ -438,7 +438,17 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
     <section id="panel-notificationsActivity" class="panel"><div class="section-head"><div><h2>Notifications & Activity</h2><p>Send global or user-specific notifications</p></div></div><div class="two-col"><div class="box form-stack"><label>Recipient<select id="notifyUser"></select></label><label>Title<input id="notifyTitle" placeholder="Notification title"></label><label>Message<textarea id="notifyMessage" placeholder="Message"></textarea></label><button id="sendNotificationBtn" class="btn green">Send Notification</button></div><div class="box"><h3>Recent Admin Activity</h3><div id="activityFeedBody" class="feed"></div></div></div></section>
 
 
-<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Legacy Claim Worker URL (not used for automatic bonuses)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><div class="box" style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;">
+<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box" id="tpEmailPolicy">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+<h3 style="margin:0">Email Verification</h3>
+<button type="button" role="switch" aria-label="Email Verification" aria-checked="true" id="tpEmailToggle" class="btn green" style="min-width:94px;border-radius:28px;min-height:44px" disabled>Loading…</button>
+</div>
+<p><b>ON</b> — ईमेल लिंक Verify करने के बाद ही Registration पूरा होगा।</p>
+<p><b>OFF</b> — बिना लिंक भेजे Registration पूरा होगा। ईमेल का मालिक कौन है, इसकी पुष्टि नहीं होगी।</p>
+<small>यह सेटिंग नए और अधूरे Registration पर लागू है।</small>
+<p role="status" id="tpEmailSaved"></p>
+</div>
+<div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Legacy Claim Worker URL (not used for automatic bonuses)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><div class="box" style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;">
   <h3 style="margin:0 0 8px;">Referral Settings</h3>
   <label>Registration Bonus (₹)<input id="regBonusAmountSetting" type="number" min="0" step="0.01" placeholder="299"></label>
   <label>Verified Referral Promotional Bonus (₹)<input id="refPromoBonusSetting" type="number" min="0" step="0.01" placeholder="300"></label>
@@ -2343,6 +2353,36 @@ function renderFundPaymentNotices(){
     };
   });
 }
+/* TP_EMAIL_POLICY_V1 */
+let tpPolicySaving=false, tpPolicyReady=false, tpPolicyOn=true;
+function tpDrawPolicy(){
+ const el=$('tpEmailToggle');
+ el.disabled=tpPolicySaving||!tpPolicyReady;
+ el.setAttribute('aria-checked',String(tpPolicyOn));
+ el.textContent=tpPolicySaving?'Saving…':!tpPolicyReady?'Loading…':tpPolicyOn?'ON  ●':'○  OFF';
+ el.style.background=tpPolicyOn?'#087644':'#934500';
+ el.style.color='white';
+}
+$('tpEmailToggle').onclick=async()=>{
+ if(!tpPolicyReady||tpPolicySaving||!me)return;
+ const next=!tpPolicyOn;
+ if(!confirm(next?'Email Verification ON करें? अब ईमेल लिंक Verify करना होगा।':'Email Verification OFF करें? कोई भी बिना ईमेल की पुष्टि के रजिस्टर कर सकेगा।'))return;
+ tpPolicySaving=true;tpDrawPolicy();
+ const msg=$('tpEmailSaved');
+ msg.textContent='';
+ try{
+   const result=await runTransaction(ref(db,'settings/emailVerificationRequired'),old=>{
+     if((old!==false)!==!next)return;
+     return next;
+   },{applyLocally:false});
+   tpPolicyOn=result.snapshot.val()!==false;
+   if(!result.committed){msg.textContent='सेटिंग बदल चुकी है। ऊपर की स्थिति चेक करें।';return;}
+   msg.textContent='Saved • Email Verification '+(next?'ON':'OFF');
+   try{await audit('EMAIL_VERIFICATION_CHANGED',{required:next});}catch{msg.textContent+=' • Audit log नहीं लिख पाए।';}
+ }catch{msg.textContent='सेटिंग सेव नहीं हुई। दोबारा कोशिश करें।';}
+ finally{tpPolicySaving=false;tpDrawPolicy();}
+};
+
 function renderSettings(){
   if(document.activeElement!==$('minWithdrawal'))$('minWithdrawal').value=settings.minWithdrawal??settings.minimumWithdrawal??0;
   if($('minimumUSDTWithdrawal')&&document.activeElement!==$('minimumUSDTWithdrawal'))$('minimumUSDTWithdrawal').value=settings.minimumUSDTWithdrawal??'';
@@ -2520,7 +2560,13 @@ function startAdminSubscriptions(){
   subscribe('fundAccounts',v=>fundAccounts=v);
   subscribe('fundSetupCodes',v=>fundSetupCodes=v);
   subscribe('userActivationOverrides',v=>{overrides=v;schedulePaidScan('userActivationOverrides');});
-  subscribe('settings',v=>{settings=v;schedulePaidScan('settings');});
+  subscribe('settings',v=>{
+    settings=v;
+    const was=tpPolicyOn;
+    tpPolicyReady=true;tpPolicyOn=v.emailVerificationRequired!==false;
+    if(was!==tpPolicyOn&&!tpPolicySaving)$('tpEmailSaved').textContent='';
+    tpDrawPolicy();schedulePaidScan('settings');
+  });
   subscribe('auditLogs',v=>audits=v);
   subscribe('bonusClaims',v=>bonusClaims=v);
   subscribe('adminActivityFeed',v=>adminFeed=v);
