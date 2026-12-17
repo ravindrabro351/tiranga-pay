@@ -7399,6 +7399,33 @@ function supportBlocked(){ modal(`<div class="status-hero"><div class="status-ic
 
 // V79_FUND_ACTIVATION_UI
 
+function tpResetFundLayout(){
+  const popup=$('modal');
+  popup.classList.remove('rp-fullscreen');
+  for(const el of [popup,popup.querySelector('.modal-card'),$('modalBody')])if(el)el.scrollTop=0;
+}
+function tpBackFromUtr(key){
+  if(!PLAN_INFO[key] || __tpPendingCloseBack)return;
+  const current=__tpRouteStack[__tpActiveDepth];
+  let i=__tpActiveDepth-1;
+  if(current?.kind==='utrEntry' && current.planKey===key){
+    while(i>0){
+      const r=__tpRouteStack[i];
+      if((r.kind==='fundPayment' && r.planKey===key) ||
+          (r.kind==='genericModal' && r.modalHtml?.includes('id="fundPaymentNoticeContinue"')))i--;
+      else break;
+    }
+    const prev=__tpRouteStack[i];
+    if(prev?.kind==='fundPlan' && prev.planKey===key){
+      if(i===__tpActiveDepth-1)return __tpUnwindOneLevel();
+      __tpPendingCloseBack=true;
+      try{history.go(i-__tpActiveDepth);return;}catch{__tpPendingCloseBack=false;}
+    }
+  }
+  // A restored or deep-linked UTR screen may have no plan in its history.
+  __tpRouteStack[__tpActiveDepth]={kind:'fundPlan',planKey:key};
+  __tpRestoreDirect(__tpRouteStack[__tpActiveDepth]);
+}
 function openActivation(preselect=null){
  return __tpRunRecordedAction(
  () => (preselect ? {kind:'fundPlan',planKey:preselect} : {kind:'fundList'}),
@@ -7444,6 +7471,7 @@ function openActivation(preselect=null){
     </article>`;
   }).join('');
 
+  tpResetFundLayout();
   modal(`
     <section class="v80-fund-page">
       <header class="v80-header">
@@ -7492,6 +7520,7 @@ function openPlan(key){ return __tpRunRecordedAction(() => ({ kind: 'fundPlan', 
     ? `<div class="fund-payment-mini-notice"><span class="mini-notice-icon">⚠️</span><div><b>IMPORTANT NOTICE</b><span>${esc(notice.message||'Is fund mein abhi payment na karein.')}</span></div></div>` : '';
   const rejectedHtml=latest?.status==='rejected'
     ? `<div class="danger-box"><b>Previous payment rejected</b><br>Reason: ${esc(latest.rejectReason||'Invalid / Unverified UTR')}<br>Failed attempts: ${fundPenaltyAttempts(key)} • Current penalty: ${money(penalty)}</div>` : '';
+  tpResetFundLayout();
   modal(`
     <div class="fund-activate-shell">
       <div class="fund-activate-head"><div class="fund-title-wrap"><div class="fund-title-icon v82-fund-icon" aria-hidden="true" style="background-image:url(${v82FundArt[key]})!important"></div><div><h2>${esc(p.name)}</h2><p>Activate this fund to start using its benefits</p></div></div><button class="fund-close-btn" id="fundCloseBtn" type="button">×</button></div>
@@ -9214,7 +9243,7 @@ function bindModal(){
   $('iHavePaidBtn')?.addEventListener('click',()=>openUtrEntryPage($('iHavePaidBtn').dataset.paidPlan));
   $('backToFundPayment')?.addEventListener('click',()=>{
     const key=$('backToFundPayment')?.dataset.backPlan;
-    if(key)openPlan(key);
+    if(key)tpBackFromUtr(key);
   });
   $('closePaymentResult')?.addEventListener('click',()=>{closeModal();const prevS=__tpSuppressNavRecord;__tpSuppressNavRecord=true;try{if(typeof renderHome==='function')renderHome();if(typeof goPage==='function')goPage('home');}finally{__tpSuppressNavRecord=prevS;}__tpSyncCurrentAsRoot();});
   $('retryUtrBtn')?.addEventListener('click',()=>openUtrEntryPage($('retryUtrBtn').dataset.retryPlan));
