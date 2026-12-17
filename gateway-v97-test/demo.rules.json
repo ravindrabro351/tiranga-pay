@@ -1,0 +1,11 @@
+{
+ "rules":{
+   ".read":false, ".write":false,
+   "demoClaims":{
+     "$ref":{
+       ".read":"auth != null",
+       ".write":"auth != null && auth.token.firebase.sign_in_provider == 'anonymous' && !data.exists() && newData.exists() && $ref == '000000000097' && newData.child('paise').val() == 199900 && newData.child('owner').val() == auth.uid"
+     }
+   }
+ }
+}

@@ -1,0 +1,59 @@
+name: V97 isolated demo checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Package only demo files
+        run: |
+          echo "Synthetic test only. No V96 verification." > demo.log
+          git archive --format=zip -o demo-source.zip HEAD gateway-v97-test/{settings.gradle,gradle.properties,build.gradle,firebase.json,demo.rules.json,check.mjs,app/build.gradle,app/src/main/AndroidManifest.xml,app/src/main/java/com/tirangapay/v97demo/{MainActivity,DemoRecord}.java,app/src/test/java/com/tirangapay/v97demo/DemoTest.java} .github/workflows/gateway-v97-test.yml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run isolated emulator tests
+        working-directory: gateway-v97-test
+        run: |
+          set -euo pipefail
+          npx --yes firebase-tools@14 emulators:exec --only auth,database --project demo-v97 --config firebase.json 'node check.mjs' 2>&1 | tee -a ../demo.log
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.5'
+      - name: Test and build offline sample
+        working-directory: gateway-v97-test
+        run: |
+          set -euo pipefail
+          gradle testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee -a ../demo.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: v97-offline-demo-only
+          path: gateway-v97-test/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v97-demo-source
+          path: demo-source.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v97-demo-log
+          path: demo.log
