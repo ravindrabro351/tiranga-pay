@@ -9,17 +9,6 @@ import android.service.notification.StatusBarNotification;
 
 public class RcsNotificationListener extends NotificationListenerService {
 
-    private static String extractCreditedOrReceivedAmount(String body) {
-        if (body == null) return "";
-        java.util.regex.Matcher c = java.util.regex.Pattern.compile("credited\s+(?:for\s+)?(?:INR|Rs\.?|\u20B9)\s*([0-9]+(?:\.[0-9]{1,2})?)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        if (c.find()) return c.group(1).trim();
-        java.util.regex.Matcher r = java.util.regex.Pattern.compile("(?:INR|Rs\.?|\u20B9)\s*([0-9]+(?:\.[0-9]{1,2})?)\s+received", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        if (r.find()) return r.group(1).trim();
-        java.util.regex.Matcher anyAmt = java.util.regex.Pattern.compile("(?:INR|Rs\.?|\u20B9)\s*([0-9]+(?:\.[0-9]{1,2})?)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        if (anyAmt.find()) return anyAmt.group(1).trim();
-        return "";
-    }
-
     private static boolean isCreditOrReceivePaymentText(String body) {
         if (body == null) return false;
         String low = body.toLowerCase(java.util.Locale.ROOT);
