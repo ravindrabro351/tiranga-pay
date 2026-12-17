@@ -5058,8 +5058,8 @@ html body #authView #registerBox #regProfilePhoto{position:absolute!important;in
       <label>Email<input id="regEmail" type="email" autocomplete="email" placeholder="Enter email"></label>
       <label class="pair">Password<input id="regPassword" type="password" autocomplete="new-password" placeholder="Password"></label>
       <label class="pair">Confirm Password<input id="regConfirm" type="password" autocomplete="new-password" placeholder="Repeat password"></label>
-      <label>Referral Code (optional)<input id="regReferralCode" maxlength="30" autocomplete="off" placeholder="Enter referral code"></label>
-      <div id="referralCodeStatus" class="form-msg"></div>
+      <label>Referral Code (required)<input id="regReferralCode" required aria-required="true" aria-describedby="referralCodeStatus" maxlength="30" autocomplete="off" placeholder="Enter referral code"></label>
+      <div id="referralCodeStatus" role="status" class="form-msg"></div>
       <div class="captcha-row pair"><div><strong id="captchaCode">------</strong></div><button class="icon-btn" id="refreshCaptcha" aria-label="Refresh verification code">↻</button></div>
       <label class="pair">Enter Code<input id="captchaInput" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="6-digit code"></label>
       <label class="reg-photo-box" for="regProfilePhoto"><span id="regPhotoPreview" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="6" width="18" height="15" rx="3"/><circle cx="12" cy="13" r="4"/><path d="m8 6 2-3h4l2 3"/></svg></span><span>Profile photo (required)<small id="regPhotoNote">JPG, PNG or WebP · up to 8 MB</small></span><span id="regPhotoAction" aria-live="polite">Choose</span><input id="regProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="regPhotoNote"></label>
@@ -5348,11 +5348,13 @@ function getReferralCodeFromUrl(){
   try{return new URLSearchParams(location.search).get('ref')?.trim().toUpperCase()||'';}catch(_){return '';}
 }
 async function validateReferralCode(code){
-  if(!code) return null;
-  const snap=await get(ref(db,`referralCodes/${code}`));
-  if(!snap.exists()) throw Error('Invalid Referral Code.');
-  const uid=String(snap.val()||'').trim();
-  if(!uid) throw Error('Invalid Referral Code.');
+  if(!code) throw Error('Referral code is required.');
+  if(!/^[A-Z0-9_-]{1,30}$/.test(code)) throw Error('Invalid referral code.');
+  let snap;
+  try { snap=await get(ref(db,'referralCodes/'+code)); }
+  catch { throw Error('Could not verify the referral code. Check your connection and retry.'); }
+  const uid=snap.val();
+  if(typeof uid!=='string'||!uid.trim()) throw Error('Invalid referral code.');
   return {uid,userCode:code};
 }
 async function saveReferralRelationship(uid, referrer, code, referredUserCode, username){
@@ -9431,7 +9433,9 @@ $(`regReferralCode`)?.addEventListener('input',e=>{
   const v=String(e.target.value||'').trim().toUpperCase();
   e.target.value=v;
   window.__referralCode=v;
+  $('referralCodeStatus').textContent='';
   if(v) sessionStorage.setItem('tpReferralCode',v);
+  else sessionStorage.removeItem('tpReferralCode');
 });
 const initialRegRef=(getReferralCodeFromUrl()||sessionStorage.getItem('tpReferralCode')||'').trim().toUpperCase();
 if(initialRegRef && $('regReferralCode')){ $('regReferralCode').value=initialRegRef; window.__referralCode=initialRegRef; }
@@ -9454,6 +9458,16 @@ $('loginBtn').onclick=async()=>{
 $('forgotCancel').onclick=()=>__tpUnwindOneLevel();
 $('forgotBtn').onclick=async()=>{const email=$('forgotEmail').value.trim();if(!email)return $('forgotMsg').textContent='Email enter karein.';try{await sendPasswordResetEmail(auth,email);$('forgotMsg').style.color='#138808';$('forgotMsg').textContent='Password reset email sent.'}catch(e){$('forgotMsg').textContent=e.message}};
 $('registerBtn').onclick=async()=>{
+  if($('registerBtn').disabled) return;
+  const referralInput=$('regReferralCode');
+  const referralCode=referralInput.value.trim().toUpperCase();
+  referralInput.value=referralCode;
+  if(!referralCode){
+    $('registerMsg').textContent='';
+    $('referralCodeStatus').textContent='Referral code is required.';
+    referralInput.focus();
+    return;
+  }
   $('registerMsg').textContent='';
   if($('referralCodeStatus'))$('referralCodeStatus').textContent='';
   const username=$('regUsername').value.trim(),phone=$('regPhone').value.trim(),email=$('regEmail').value.trim(),pass=$('regPassword').value,confirm=$('regConfirm').value,code=$('captchaInput').value.replace(/\s/g,'');
@@ -9464,20 +9478,24 @@ $('registerBtn').onclick=async()=>{
   if(pass.length<6)return $('registerMsg').textContent='Password minimum 6 characters.';
   if(pass!==confirm)return $('registerMsg').textContent='Passwords do not match.';
   if(code!==captcha && (!window.__tpFallbackCaptcha || code!==window.__tpFallbackCaptcha))return $('registerMsg').textContent='Verification code incorrect.';
-  let registrationPhoto;
-  try{registrationPhoto=await prepareRegistrationPhoto($('regProfilePhoto').files?.[0]);}catch(e){return $('registerMsg').textContent=e.message;}
-  const referralCode=(String($('regReferralCode')?.value||window.__referralCode||getReferralCodeFromUrl()||sessionStorage.getItem('tpReferralCode')||'')).trim().toUpperCase();
-  let referralOwner=null;
-  if(referralCode){
-    try{referralOwner=await validateReferralCode(referralCode); if($('referralCodeStatus'))$('referralCodeStatus').textContent='✓ Valid referral code';}catch(e){return $('registerMsg').textContent=e.message;}
-  }else if($('referralCodeStatus')){
-    $('referralCodeStatus').textContent='Referral code is optional.';
-  }
   let v78CreatedUser = null;
   let v78ProfileSaved = false;
   $('registerBtn').disabled = true;
   try{
     showLoading(true);
+    let referralOwner;
+    try{ referralOwner=await validateReferralCode(referralCode); }
+    catch(err){
+      $('referralCodeStatus').textContent=err.message;
+      referralInput.focus();
+      return;
+    }
+    const registrationPhoto=await prepareRegistrationPhoto($('regProfilePhoto').files?.[0]);
+    if(referralInput.value.trim().toUpperCase()!==referralCode){
+      $('referralCodeStatus').textContent='Referral code changed. Tap Register again.';
+      return;
+    }
+    $('referralCodeStatus').textContent='✓ Valid referral code';
     const cred=await createUserWithEmailAndPassword(auth,email,pass);
     v78CreatedUser = cred.user;
     const v78Name = username.toLowerCase();
@@ -9499,7 +9517,7 @@ $('registerBtn').onclick=async()=>{
     const rawRegBonus = state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 299;
     const regBonus = Math.max(0, Number(rawRegBonus));
     const stampNow = now();
-    const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
+    const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode,referredByUid:referralOwner.uid,balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
     userData.email = cred.user.email;
 
     try {

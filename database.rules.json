@@ -118,7 +118,7 @@
         "referredByUid": {
           ".read": "auth != null && root.child('users').child($uid).child('referredByUid').val() == auth.uid"
         },
-        ".validate": "!data.exists() || (newData.child('username').val() == data.child('username').val() && newData.child('phone').val() == data.child('phone').val() && newData.child('email').val() == data.child('email').val())",
+        ".validate": "(!data.exists() || (newData.child('username').val() == data.child('username').val() && newData.child('phone').val() == data.child('phone').val() && newData.child('email').val() == data.child('email').val())) && (data.exists() || (newData.child('referredByCode').isString() && newData.child('referredByCode').val().matches(/^[A-Z0-9_-]{1,30}$/) && newData.child('referredByUid').isString() && newData.child('referredByUid').val() != '' && newData.child('referredByUid').val() != $uid && root.child('referralCodes').child(newData.child('referredByCode').val()).val() == newData.child('referredByUid').val() && root.child('users').child(newData.child('referredByUid').val()).child('userCode').val() == newData.child('referredByCode').val()))",
         "lastPaidBonus": {
           ".write": "auth != null && auth.uid == $uid && root.child('users').child($uid).exists() && newData.parent().child('lastPaidBonus').isString() && !root.child('users').child($uid).child('fundBonuses').child(newData.parent().child('lastPaidBonus').val()).exists() && newData.parent().child('fundBonuses').child(newData.parent().child('lastPaidBonus').val()).child('credited').val() == true"
         }
