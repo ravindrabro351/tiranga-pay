@@ -2101,6 +2101,389 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 #tp70Overlay .tp70brand{color:#8b4908;font-weight:800;font-size:13px;letter-spacing:1px}#tp70Overlay .tp70icon{display:grid;place-items:center;width:64px;height:64px;margin:12px auto;border:2px solid #a9db37;border-radius:50%;background:#efffdc;color:#08771c}#tp70Overlay h2{color:#8e0712;font-size:25px;line-height:1.2;margin:10px 0}#tp70Overlay p{color:#344656;font-size:15px;line-height:1.45;margin:10px 0;overflow-wrap:anywhere}#tp70Overlay .tp70sub{color:#08771c;font-weight:700}#tp70Overlay .tp70amount{background:linear-gradient(#f3ffed,#dff9d7);border:1px solid #b7e8aa;border-radius:18px;padding:12px;color:#075c13;font-size:32px;font-weight:800;margin:14px 0}#tp70Overlay button{width:100%;min-height:46px;border:1px solid #b7e8aa;border-radius:40px;background:linear-gradient(#f3ffed,#e1fbd9);color:#075c13;font-size:18px;font-weight:750;margin-top:12px}
 @media(prefers-reduced-motion:reduce){#tp70Overlay .tp70card{animation:none}}
 </style>
+
+<style id="V73_REFERRAL_ENTRY_POPUP">
+#tpReferralInfoDialog {
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+#tpReferralInfoDialog .tp-ref-info-row {
+  margin-bottom: 10px;
+}
+#tpReferralInfoDialog .tp-ref-card-content b {
+  font-size: 16px;
+  line-height: 1.3;
+}
+#tpReferralInfoDialog .tp-ref-card-content strong {
+  display: block;
+  color: #087a28;
+  font-weight: 800;
+  font-size: 22px;
+  margin: 5px 0;
+}
+#tpReferralInfoDialog .tp-ref-card-content p {
+  font-size: 13px;
+  line-height: 1.45;
+}
+#tpReferralInfoDialog #v73RewardPercent {
+  font-size: 16px;
+}
+#tpReferralInfoDialog #tpReferralInfoBack {
+  background: linear-gradient(135deg,#16a800,#087719)!important;
+  color: white!important;
+  font-weight: 800!important;
+  font-size: 23px!important;
+}
+.v73-code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#v73CopyCode {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #87c79a;
+  border-radius: 9px;
+  background: #e8f8eb;
+  color: #086b25;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
+
+
+<style id="v76CompactReferralPopup">
+#tpReferralInfoDialog {
+  box-sizing:border-box!important;
+  width:90vw!important;
+  max-width:420px!important;
+  max-height:90dvh!important;
+  padding:12px!important;
+  overflow-y:auto!important;
+}
+#tpReferralInfoDialog .tp-ref-info-header {
+  padding:8px 4px!important;
+  margin-bottom:8px!important;
+}
+#tpReferralInfoDialog .tp-ref-info-icon {
+  width:44px!important;
+  height:44px!important;
+  margin:0 auto 6px!important;
+}
+#tpReferralInfoDialog h2 {
+  font-size:23px!important;
+  margin:5px 0!important;
+}
+#tpReferralInfoDialog .tp-ref-info-header p {
+  font-size:12px!important;
+  margin:3px 0!important;
+}
+#tpReferralInfoDialog .tp-ref-info-row {
+  padding:9px!important;
+  margin:7px 0!important;
+  gap:8px!important;
+}
+#tpReferralInfoDialog .tp-ref-card-icon {
+  font-size:22px!important;
+  width:30px!important;
+  min-width:30px!important;
+}
+#tpReferralInfoDialog .tp-ref-card-content b {
+  font-size:14px!important;
+  line-height:1.2!important;
+}
+#tpReferralInfoDialog .tp-ref-card-content strong {
+  font-size:20px!important;
+  margin:3px 0!important;
+}
+#tpReferralInfoDialog .tp-ref-card-content p {
+  font-size:11.5px!important;
+  line-height:1.35!important;
+  margin:3px 0!important;
+}
+#tpReferralInfoDialog #v73RewardPercent {
+  font-size:14px!important;
+}
+#v74RewardExample {
+  padding:6px!important;
+  margin-top:5px!important;
+}
+#v74ExampleAmount {
+  font-size:16px!important;
+  line-height:1.3!important;
+}
+#tpReferralInfoDialog #tpReferralInfoBack {
+  min-height:40px!important;
+  padding:7px!important;
+  font-size:20px!important;
+  margin-top:7px!important;
+}
+</style>
+
+<style id="V77_MEMBER_DETAILS_DESIGN">
+
+#tpReferralMemberDialog {
+  box-sizing:border-box!important;
+  width:min(92vw,460px)!important;
+  max-width:92vw!important;
+  max-height:94dvh!important;
+  padding:12px!important;
+  border:3px solid white!important;
+  border-radius:25px!important;
+  background:linear-gradient(150deg,#fff,#f5f8fc)!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain;
+  box-shadow:0 20px 65px #0005!important;
+}
+
+#tpReferralMemberDialog .tp-ref-info-header {
+  position:relative!important;
+  margin:-12px -12px 8px!important;
+  padding:10px 8px 6px!important;
+  text-align:center!important;
+  background:linear-gradient(160deg,#ffad08 0%,#fff0b4 25%,transparent 26%),
+  linear-gradient(200deg,#16b600 0%,#c8ffc2 25%,transparent 26%)!important;
+}
+
+#tpReferralMemberDialog .tp-ref-info-icon {
+  width:48px!important;
+  height:48px!important;
+  margin:0 auto 6px!important;
+  background:#e7ffdf!important;
+  border:2px solid #38bb19!important;
+  color:#087819!important;
+  border-radius:50%!important;
+}
+
+#tpRefMemberTitle {
+  font-size:27px!important;
+  line-height:1.1!important;
+  color:#a60008!important;
+  font-weight:800!important;
+  margin:5px 0!important;
+}
+
+#tpReferralMemberDialog .tp-ref-info-header p {
+  display:inline-block!important;
+  background:#d1fac8!important;
+  border-radius:30px!important;
+  padding:5px 10px!important;
+  font-size:12px!important;
+  color:#075b12!important;
+  font-weight:700!important;
+  margin:3px 0!important;
+}
+
+#tpRefMemberBody {
+  display:flex!important;
+  flex-direction:column!important;
+  gap:8px!important;
+}
+
+.v77-member-info {
+  background:linear-gradient(135deg,#edf7ff,#dcecf9);
+  border:1px solid #c5dff4;
+  border-radius:15px;
+  padding:10px;
+  box-shadow:0 3px 7px #0000000c;
+}
+
+.v77-info-line {
+  display:grid;
+  grid-template-columns:18px minmax(0,1fr) minmax(0,1.12fr);
+  gap:5px;
+  align-items:center;
+  padding:4px 0;
+  font-size:clamp(10px,2.9vw,13px);
+  line-height:1.25;
+  color:#15202a;
+}
+
+.v77-info-icon {
+  color:#07851c;
+}
+
+.v77-info-icon svg {
+  width:17px;
+  height:17px;
+  display:block;
+}
+
+.v77-info-label {
+  font-weight:500;
+}
+
+.v77-info-value {
+  font-weight:650;
+  overflow-wrap:anywhere;
+}
+
+.v77-reward-card {
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  border-radius:15px;
+  padding:10px;
+  box-shadow:0 3px 8px #0000000c;
+}
+
+.v77-gold {
+  background:linear-gradient(135deg,#fff9e8,#fff0cb);
+  border:1px solid #ffdb87;
+}
+
+.v77-green {
+  background:linear-gradient(135deg,#f3fff0,#e0f7d9);
+  border:1px solid #bdeab5;
+}
+
+.v77-reward-icon {
+  flex:0 0 30px;
+  color:#e99a00;
+  margin-top:5px;
+}
+
+.v77-reward-icon svg {
+  width:30px;
+  height:30px;
+}
+
+.v77-reward-content {
+  flex:1;
+  min-width:0;
+}
+
+.v77-reward-content > b {
+  display:block;
+  font-size:clamp(13px,3.7vw,17px);
+  font-weight:800;
+  color:#850008;
+  line-height:1.2;
+  margin-bottom:4px;
+}
+
+.v77-reward-content p {
+  font-size:12px;
+  line-height:1.35;
+  color:#374151;
+  margin:2px 0;
+}
+
+#tpReferralMemberDialog .tp-ref-amt-action-row {
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:6px!important;
+  margin-top:6px!important;
+}
+
+#tpReferralMemberDialog .tp-ref-amt-action-row > strong {
+  color:#00670b!important;
+  font-size:27px!important;
+  font-weight:850!important;
+  line-height:1.1!important;
+}
+
+#tpReferralMemberDialog .tp-ref-claim-btn {
+  font-size:12px!important;
+  padding:7px 12px!important;
+  border-radius:30px!important;
+  font-weight:750!important;
+  white-space:nowrap!important;
+}
+
+#tpReferralMemberDialog .tp-ref-claim-btn.is-claimed {
+  color:#075c0d!important;
+  background:#d6ffcf!important;
+  border:1px solid #83d97b!important;
+  opacity:1!important;
+}
+
+.v77-total {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:9px;
+  padding:12px 10px;
+  border-radius:14px;
+  background:linear-gradient(135deg,#087324,#075a1c);
+  color:white;
+}
+
+.v77-total svg {
+  width:25px;
+  height:25px;
+  flex-shrink:0;
+}
+
+.v77-total b {
+  font-size:17px;
+  flex:1;
+}
+
+.v77-total strong {
+  font-size:25px;
+  color:#ffeb19;
+  border-left:1px solid #ffffffaa;
+  padding-left:12px;
+  font-weight:850;
+}
+
+#tpReferralMemberBack {
+  width:100%!important;
+  margin:10px 0 0!important;
+  min-height:43px!important;
+  padding:8px!important;
+  border-radius:30px!important;
+  background:linear-gradient(135deg,#28b900,#087500)!important;
+  color:#fff!important;
+  border:1px solid #087500!important;
+  font-size:22px!important;
+  font-weight:800!important;
+}
+
+@media(max-height:700px) {
+  #tpReferralMemberDialog {
+    padding:9px!important;
+  }
+  #tpReferralMemberDialog .tp-ref-info-header {
+    margin:-9px -9px 5px!important;
+    padding:6px!important;
+  }
+  #tpReferralMemberDialog .tp-ref-info-icon {
+    width:36px!important;
+    height:36px!important;
+  }
+  #tpRefMemberTitle {
+    font-size:23px!important;
+  }
+  #tpRefMemberBody {
+    gap:5px!important;
+  }
+  .v77-member-info,.v77-reward-card {
+    padding:7px!important;
+  }
+  .v77-info-line {
+    padding:2px 0!important;
+  }
+  .v77-reward-content p {
+    font-size:11px!important;
+  }
+  .v77-total {
+    padding:8px!important;
+  }
+  #tpReferralMemberBack {
+    margin-top:6px!important;
+    min-height:36px!important;
+  }
+}
+
+</style>
+
 </head>
 <body>
 
@@ -2327,39 +2710,52 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 <dialog id="tpReferralInfoDialog" class="tp-ref-info-dialog" aria-labelledby="tpReferralInfoTitle">
   <div class="tp-ref-info-header">
     <div class="tp-ref-info-icon">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
         <circle cx="9" cy="7" r="3"/>
         <path d="M3 20v-3a6 6 0 0 1 12 0v3"/>
         <path d="M16 4a3 3 0 0 1 0 6"/>
         <path d="M17 13a5 5 0 0 1 4 5v2"/>
       </svg>
     </div>
-    <h2 id="tpReferralInfoTitle">Referral Details</h2>
-    <p>Referral Rewards &amp; Information</p>
+    <h2 id="tpReferralInfoTitle">Refer &amp; Earn</h2>
+    <p>Referral Rewards &amp; Complete Information</p>
   </div>
+
   <div class="tp-ref-info-row tp-ref-blue">
     <span class="tp-ref-card-icon">🎁</span>
     <div class="tp-ref-card-content">
-      <b>Registration Bonus</b>
-      <strong id="tpReferralRegistrationAmount">—</strong>
-      <p>नए User को सफल Registration पर मिलने वाला Bonus.</p>
+      <b>Referral Registration Bonus (For You)</b>
+      <strong id="v73ReferralAmount">—</strong>
+      <p>जब आपके Referral Link या Code से नया User सफल Registration करेगा, तब आपको लागू Referral Registration Bonus मिलेगा।</p>
     </div>
   </div>
+
   <div class="tp-ref-info-row tp-ref-gold">
-    <span class="tp-ref-card-icon">👥</span>
+    <span class="tp-ref-card-icon">👤</span>
     <div class="tp-ref-card-content">
-      <b>Referral Registration Bonus</b>
-      <p>Referral Link से Registration पर लागू वास्तविक और सत्यापित Referral Reward की जानकारी।</p>
+      <b>Registration Bonus (For Referred User)</b>
+      <strong id="tpReferralRegistrationAmount">—</strong>
+      <p>जिस User को आप Refer करेंगे, उसे सफल Registration पूरा करने पर लागू Welcome Bonus मिलेगा।</p>
     </div>
   </div>
+
   <div class="tp-ref-info-row tp-ref-green">
-    <span class="tp-ref-card-icon">✓</span>
+    <span class="tp-ref-card-icon">⚡</span>
     <div class="tp-ref-card-content">
-      <b>Membership Benefits</b>
-      <p>Company की प्रकाशित Membership और Reward Eligibility की शर्तें देखें।</p>
+      <b>Referral Activation Reward (For You)</b>
+      <p>आपके Referral से जुड़ा User कोई Fund Activate करता है, तो आपको उस Fund Price के अनुसार Referral Reward मिलेगा।</p>
+      <strong id="v73RewardPercent">—</strong>
+<div id="v74RewardExample" style="margin-top:10px;padding:10px;border:1px solid #c5dfc5;border-radius:12px;background:#f7fff5;font-size:13px;line-height:1.5;color:#23452a;">
+  <b>उदाहरण (Example):</b>
+  <p id="v74ExampleText" style="margin:5px 0;"></p>
+  <div id="v74ExampleAmount" style="text-align:center;font-size:20px;font-weight:800;color:#087b24;"></div>
+</div>
+
+      <p id="v73RewardExample"></p>
     </div>
   </div>
-  <button type="button" id="tpReferralInfoBack" class="tp-ref-info-back">Back</button>
+
+  <button type="button" id="tpReferralInfoBack" class="tp-ref-info-back">OK</button>
 </dialog>
 <dialog id="tpReferralMemberDialog" class="tp-ref-info-dialog" aria-labelledby="tpRefMemberTitle">
   <div class="tp-ref-info-header">
@@ -2386,7 +2782,7 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
     <strong>Refer &amp; Earn</strong>
   </div>
   <main class="tp-ref-content">
-    <section class="tp-ref-hero"><button type="button" id="tpReferralDetailsBtn" class="tp-ref-details-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-3a6 6 0 0 1 12 0v3zM4 9a3 3 0 0 0 0 6M20 9a3 3 0 0 1 0 6M4 15q-3 1-3 6h3m16-6q3 1 3 6h-3"/></svg><span>Refer की Detail देखने के लिए यहाँ Tap करें</span><span class="v72-arrow" aria-hidden="true">›</span></button></section>
+    
 
     <h2 class="tp-ref-section-title">Referral Summary</h2>
     <section class="tp-ref-stats">
@@ -2402,7 +2798,13 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 
     <h2 class="tp-ref-section-title">Your Referral Link</h2>
     <section class="tp-ref-card">
+      <div class="v73-code-head">
       <small class="tp-ref-label">PERSONAL REFERRAL CODE</small>
+      <button type="button" id="v73CopyCode">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="3" width="12" height="15" rx="2"/><path d="M5 7H4v14h12"/></svg>
+        Copy
+      </button>
+    </div>
       <div class="tp-ref-code" id="tpRefCode">—</div>
       <div class="tp-ref-url" id="tpRefUrl">—</div>
       <div class="tp-ref-buttons">
@@ -2419,7 +2821,7 @@ html body #transactionList > .list-card,html body #activityList > .list-card{fle
 <script type="module">
 /* RAVAN_PAY_FIX_V2_2026_09_06 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
 import { getDatabase, ref, get, set, update, push, onValue, runTransaction, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 
 const firebaseConfig = {
@@ -4169,38 +4571,59 @@ function openReferralMemberDetailPopup(member){
   const userPlusSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>';
   const giftSvg = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></svg>';
 
+  const v77Info = [
+    ['user', 'Username', mUsername],
+    ['id', 'User ID', mCode],
+    ['date', 'Registration Date & Time', regDateText],
+    ['check', 'Registration Status', regStatusText],
+    ['check', 'Fund Activation Status', fundStatusText],
+    ['fund', 'Activated Fund Name', isAct ? fundNameText : '—'],
+    ['date', 'Fund Activation Date & Time', actDateText]
+  ];
+
+  const v77Icons = {
+    user:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/>',
+    id:'<rect x="2" y="4" width="20" height="16" rx="2"/><circle cx="8" cy="10" r="2"/><path d="M4 16q4-6 8 0M15 9h4M15 13h4"/>',
+    date:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 2v6M17 2v6M3 10h18M7 14h2M14 14h2M7 18h2"/>',
+    check:'<circle cx="12" cy="12" r="10"/><path d="m7 12 3 3 7-7"/>',
+    fund:'<path d="m12 2 10 6-10 6L2 8zM2 12l10 6 10-6M2 16l10 6 10-6"/>',
+    gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v9h14v-9M12 8v14M12 8C2 8 5-3 12 8M12 8C22 8 19-3 12 8"/>',
+    coins:'<ellipse cx="16" cy="5" rx="6" ry="3"/><path d="M10 5v5c0 4 12 4 12 0V5M22 10v5c0 3-5 4-8 3"/><ellipse cx="7" cy="14" rx="6" ry="3"/><path d="M1 14v5c0 4 12 4 12 0v-5"/>',
+    wallet:'<rect x="2" y="6" width="20" height="16" rx="3"/><path d="m4 6 13-5 2 5M22 12h-6a3 3 0 0 0 0 6h6"/>'
+  };
+
+  const v77Icon = name => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${v77Icons[name]}</svg>`;
+
   bodyEl.innerHTML = `
-    <div class="tp-ref-info-row tp-ref-blue">
-      <div class="tp-ref-card-content">
-        <b>Username: ${esc(mUsername)}</b>
-        <p>User ID: ${esc(mCode)}</p>
-        <p>Registration Date &amp; Time: ${esc(regDateText)}</p>
-        <p>Registration Status: ${esc(regStatusText)}</p>
-        <p>Fund Activation Status: ${esc(fundStatusText)}</p>
-        <p>Activated Fund Name: ${esc(fundNameText)}</p>
-        <p>Fund Activation Date &amp; Time: ${esc(actDateText)}</p>
-      </div>
+    <div class="v77-member-info">
+      ${v77Info.map(([icon,label,value]) => `
+        <div class="v77-info-line">
+          <span class="v77-info-icon">${v77Icon(icon)}</span>
+          <span class="v77-info-label">${esc(label)}</span>
+          <span class="v77-info-value">${esc(String(value ?? '—'))}</span>
+        </div>
+      `).join('')}
     </div>
 
-    <div class="tp-ref-info-row tp-ref-gold">
-      <span class="tp-ref-card-icon">${userPlusSvg}</span>
-      <div class="tp-ref-card-content">
+    <div class="v77-reward-card v77-gold">
+      <span class="v77-reward-icon">${v77Icon('gift')}</span>
+      <div class="v77-reward-content">
         <b>Referral Registration Reward</b>
+        <p>Registration referral reward (instant claim).</p>
         <div class="tp-ref-amt-action-row">
           <strong>${esc(money(regRewardAmt))}</strong>
           ${regBtnHtml}
         </div>
-        <p>Registration referral reward (instant claim).</p>
       </div>
     </div>
 
-    <div class="tp-ref-info-row tp-ref-green">
-      <span class="tp-ref-card-icon">${giftSvg}</span>
-      <div class="tp-ref-card-content">
+    <div class="v77-reward-card v77-green">
+      <span class="v77-reward-icon">${v77Icon('coins')}</span>
+      <div class="v77-reward-content">
         <b>Referral Activation Reward</b>
-        <p>Fund: ${esc(fRule.label)}</p>
-        <p>Fund Price: ${esc(money(fRule.price))}</p>
-        <p>Reward Percentage: ${esc(String(fRule.percent))}%</p>
+        <p>Fund: <strong>${esc(isAct ? fRule.label : '—')}</strong></p>
+        <p>Fund Price: <strong>${esc(money(fRule.price))}</strong></p>
+        <p>Reward Percentage: <strong>${esc(String(fRule.percent))}%</strong></p>
         <div class="tp-ref-amt-action-row">
           <strong>${esc(money(actRewardAmt))}</strong>
           ${actBtnHtml}
@@ -4208,15 +4631,18 @@ function openReferralMemberDetailPopup(member){
       </div>
     </div>
 
-    <div class="tp-ref-info-row tp-ref-blue">
-      <div class="tp-ref-card-content">
-        <b>Total Reward</b>
-        <strong>${esc(money(totalRewardAmt))}</strong>
-      </div>
+    <div class="v77-total">
+      ${v77Icon('wallet')}
+      <b>Total Reward</b>
+      <strong>${esc(money(totalRewardAmt))}</strong>
     </div>
 
     <div id="tpRefClaimFeedback" class="tp-ref-claim-feedback" role="status"></div>
   `;
+
+  const subtitle = dlg.querySelector('.tp-ref-info-header p');
+  if(subtitle) subtitle.textContent =
+    'Referral Member & ' + fRule.percent + '% Activation Reward';
 
   const showFeedback = (msg, isErr) => {
     const fb = document.getElementById('tpRefClaimFeedback');
@@ -5959,7 +6385,9 @@ $('registerBtn').onclick=async()=>{
   $('registerMsg').textContent='';
   if($('referralCodeStatus'))$('referralCodeStatus').textContent='';
   const username=$('regUsername').value.trim(),phone=$('regPhone').value.trim(),email=$('regEmail').value.trim(),pass=$('regPassword').value,confirm=$('regConfirm').value,code=$('captchaInput').value.replace(/\s/g,'');
-  if(username.length<2)return $('registerMsg').textContent='Username required.';
+  // V78_UNIQUE_REGISTRATION
+  if(!/^[A-Za-z0-9_ -]{2,40}$/.test(username))
+    return $('registerMsg').textContent='Username must contain 2-40 valid characters.';
   if(!/^[6-9][0-9]{9}$/.test(phone))return $('registerMsg').textContent='Valid 10 digit mobile number required.';
   if(pass.length<6)return $('registerMsg').textContent='Password minimum 6 characters.';
   if(pass!==confirm)return $('registerMsg').textContent='Passwords do not match.';
@@ -5973,9 +6401,22 @@ $('registerBtn').onclick=async()=>{
   }else if($('referralCodeStatus')){
     $('referralCodeStatus').textContent='Referral code is optional.';
   }
+  let v78CreatedUser = null;
+  let v78ProfileSaved = false;
+  $('registerBtn').disabled = true;
   try{
     showLoading(true);
     const cred=await createUserWithEmailAndPassword(auth,email,pass);
+    v78CreatedUser = cred.user;
+    const v78Name = username.toLowerCase();
+    const v78NameRef = ref(db,'uniqueRegistration/username/'+v78Name);
+    const v78PhoneRef = ref(db,'uniqueRegistration/phone/'+phone);
+
+    if((await get(v78NameRef)).exists())
+      throw new Error('Username already taken. Please choose another username.');
+
+    if((await get(v78PhoneRef)).exists())
+      throw new Error('Mobile number already registered.');
     let userCode='';
     for(let i=0;i<10;i++){
       const candidate='TIRANGA'+String(Math.floor(10000+Math.random()*90000));
@@ -5987,7 +6428,22 @@ $('registerBtn').onclick=async()=>{
     const regBonus = Math.max(0, Number(rawRegBonus));
     const stampNow = now();
     const userData={uid:cred.user.uid,userCode,username,phone,email,profilePhoto:registrationPhoto,registeredAt:stampNow,accountStatus:'stopped',activationStatus:'not_submitted',referredByCode:referralCode||'',referredByUid:referralOwner?.uid||'',balance:regBonus,withdrawableBalance:regBonus,registerBonusCredited:regBonus,commission:0,bonusClaimed:false,invalidAttempts:0,penalty:0,blocked:false,fundActivations:{gaming:{active:false},stock:{active:false},mix:{active:false},political:{active:false},outside:{active:false},allFunds:{active:false}}};
-    await set(ref(db,`users/${cred.user.uid}`),userData);
+    userData.email = cred.user.email;
+
+    try {
+      await update(ref(db), {
+        ['users/'+cred.user.uid]: userData,
+        ['uniqueRegistration/username/'+v78Name]: cred.user.uid,
+        ['uniqueRegistration/phone/'+phone]: cred.user.uid
+      });
+      v78ProfileSaved = true;
+    } catch(writeErr) {
+      if((await get(v78NameRef)).exists())
+        throw new Error('Username already taken. Please choose another username.');
+      if((await get(v78PhoneRef)).exists())
+        throw new Error('Mobile number already registered.');
+      throw writeErr;
+    }
     let regTxOk = true;
     if(regBonus>0){
       try{
@@ -6020,7 +6476,27 @@ $('registerBtn').onclick=async()=>{
     const msg=$('registerMsg');
     if(msg)msg.innerHTML=`Registration successful. <a href=\"${esc(apkUrl)}\" target=\"_blank\" rel=\"noopener\" style=\"display:inline-block;margin-top:10px\">📱 Download App APK</a>`;
     sessionStorage.removeItem('tpReferralCode');
-  }catch(e){$('registerMsg').textContent=e.message||'Registration failed.';}finally{showLoading(false);}
+  }catch(e){
+    let message = e.message || 'Registration failed.';
+
+    if(e.code === 'auth/email-already-in-use')
+      message = 'Email already registered.';
+
+    if(v78CreatedUser && !v78ProfileSaved){
+      try {
+        const saved = await get(ref(db,'users/'+v78CreatedUser.uid));
+        if(!saved.exists()) await deleteUser(v78CreatedUser);
+      } catch(cleanupErr) {
+        console.error('Registration cleanup failed:', cleanupErr);
+        message += ' Please contact support if retry fails.';
+      }
+    }
+
+    $('registerMsg').textContent = message;
+  }finally{
+    $('registerBtn').disabled = false;
+    showLoading(false);
+  }
 };
 $('supportBeforeLogin').onclick=supportModal;
  $('logoutHome').onclick=()=>signOut(auth); $('notificationBtn').onclick=notificationsModal;
@@ -6096,7 +6572,46 @@ setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome
     } finally { __tpSuppressNavRecord = prevSuppress; }
   }
   document.addEventListener('click',e=>{
-    if(e.target.closest('#openReferralPage')){e.preventDefault();open();return}
+    if(e.target.closest('#openReferralPage')){
+      e.preventDefault();
+      if(!me)return;
+      renderReferral();
+      const cfg=state.settings||{};
+      const reg=Number(cfg.registerBonusAmount??cfg.registrationBonus??299);
+      const reward=Number(cfg.referralPromotionalBonus??cfg.registerBonusAmount??cfg.registrationBonus??300);
+      const pct=getConfiguredActivationRewardPercent();
+      const plan=getDynamicFundPriceAndRule('allfunds');
+      $('tpReferralRegistrationAmount').textContent=Number.isFinite(reg)?money(reg):'—';
+      $('v73ReferralAmount').textContent=Number.isFinite(reward)?money(reward):'—';
+      $('v73RewardPercent').textContent='Reward Percentage: '+pct+'%';
+      const exampleFundPrice = 5000;
+      const exampleReward = exampleFundPrice * pct / 100;
+      $('v74ExampleText').textContent =
+        'यदि आपके Referral से जुड़ा User ₹5,000 का Fund Activate करता है, तो '+pct+'% के हिसाब से आपको '+money(exampleReward)+' का Referral Activation Reward मिलेगा।';
+      $('v74ExampleAmount').textContent =
+        '₹5,000 × '+pct+'% = '+money(exampleReward);
+
+      $('v73RewardExample').textContent='उदाहरण: पात्र '+money(plan.price)+' के Fund पर '+money(plan.reward50)+' का Referral Activation Reward।';
+      const dlg=$('tpReferralInfoDialog');
+      if(dlg&&!dlg.open)dlg.showModal();
+      return;
+    }
+    if(e.target.closest('#tpReferralInfoBack')){
+      if(me)open();
+      return;
+    }
+    if(e.target.closest('#v73CopyCode')){
+      const code=String(state.user?.userCode||'').trim();
+      if(!code)return;
+      if(!navigator.clipboard){
+        toast('Clipboard unavailable.');
+        return;
+      }
+      navigator.clipboard.writeText(code)
+        .then(()=>toast('Referral code copied.'))
+        .catch(()=>toast('Unable to copy referral code.'));
+      return;
+    }
     if(e.target.closest('#closeReferralPage')){e.preventDefault();close();__tpUnwindOneLevel();return}
     if(e.target.closest('#tpRefCopy')){
       const t=document.getElementById('tpRefUrl')?.textContent||'';
@@ -6109,7 +6624,22 @@ setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome
     }
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape' && $('tp-referral-page')?.classList.contains('is-open')){close();__tpUnwindOneLevel();}});
-  window.tpOpenReferralPage=open;
+  window.tpOpenReferralPage=function(){
+  renderReferral();
+  const reward=Number(state.settings?.referralPromotionalBonus ?? state.settings?.registerBonusAmount ?? state.settings?.registrationBonus ?? 300);
+  const pct=getConfiguredActivationRewardPercent();
+  $('v73ReferralAmount').textContent=Number.isFinite(reward)?money(reward):'—';
+  $('v73RewardPercent').textContent='Reward Percentage: '+pct+'%';
+      const exampleFundPrice = 5000;
+      const exampleReward = exampleFundPrice * pct / 100;
+      $('v74ExampleText').textContent =
+        'यदि आपके Referral से जुड़ा User ₹5,000 का Fund Activate करता है, तो '+pct+'% के हिसाब से आपको '+money(exampleReward)+' का Referral Activation Reward मिलेगा।';
+      $('v74ExampleAmount').textContent =
+        '₹5,000 × '+pct+'% = '+money(exampleReward);
+
+  const dlg=$('tpReferralInfoDialog');
+  if(dlg && !dlg.open) dlg.showModal();
+};
 })();
 
 
