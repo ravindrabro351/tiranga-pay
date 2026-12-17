@@ -1,6 +1,11 @@
 name: Release V97 SMS Gateway APK
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "gateway-v97/**"
   workflow_dispatch:
     inputs:
       release_tag:
@@ -82,8 +87,8 @@ jobs:
       - name: Publish to GitHub Release (SMS Gateway APK)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag }}
-          name: Tiranga Pay V97 SMS Gateway (${{ inputs.release_tag }})
+          tag_name: ${{ github.event.inputs.release_tag || 'v97-sms-gateway' }}
+          name: Tiranga Pay V97 SMS Gateway (${{ github.event.inputs.release_tag || 'v97-sms-gateway' }})
           make_latest: false
           files: |
             TirangaPay-V97-SMS-Gateway.apk
