@@ -1,0 +1,2 @@
+rootProject.name = "TirangaPayWebApp"
+include ":app"

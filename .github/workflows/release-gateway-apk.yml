@@ -1,0 +1,72 @@
+name: Release V97 SMS Gateway APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for SMS Gateway APK"
+        required: true
+        default: "v97-sms-gateway"
+
+permissions:
+  contents: write
+
+jobs:
+  build-gateway-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate FIREBASE_API_KEY
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_API_KEY}" ]; then
+            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets." >&2
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+
+      - name: Run Unit Tests and Build Gateway Debug APK
+        working-directory: gateway-v97
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_RTDB_URL: "https://tirangapayroyalhub-default-rtdb.firebaseio.com"
+        run: |
+          set -euo pipefail
+          gradle testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee ../gateway-build.log
+
+      - name: Prepare Gateway APK & Source ZIP
+        run: |
+          set -euo pipefail
+          APK_SRC="$(find gateway-v97/app/build/outputs/apk/debug -name "*.apk" | head -n 1)"
+          [ -n "${APK_SRC}" ] && [ -f "${APK_SRC}" ] || { echo "ERROR: Gateway APK not produced." >&2; exit 1; }
+          cp "${APK_SRC}" "TirangaPay-V97-SMS-Gateway.apk"
+          zip -rq "TirangaPay-V97-SMS-Gateway-Source.zip" gateway-v97 \
+            -x "gateway-v97/app/build/*" "gateway-v97/.gradle/*" "gateway-v97/build/*" "gateway-v97/local.properties"
+
+      - name: Publish to GitHub Release (SMS Gateway APK)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Tiranga Pay V97 SMS Gateway (${{ inputs.release_tag }})
+          make_latest: false
+          files: |
+            TirangaPay-V97-SMS-Gateway.apk
+            TirangaPay-V97-SMS-Gateway-Source.zip
+            gateway-build.log

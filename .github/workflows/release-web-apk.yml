@@ -1,0 +1,61 @@
+name: Release Tiranga Pay Website APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for Website APK"
+        required: true
+        default: "v97-website-app"
+
+permissions:
+  contents: write
+
+jobs:
+  build-web-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+
+      - name: Build Website Debug APK
+        working-directory: web-app-android
+        env:
+          WEB_APP_URL: "https://tirangapayroyalhub.web.app"
+        run: |
+          set -euo pipefail
+          gradle assembleDebug --stacktrace 2>&1 | tee ../web-build.log
+
+      - name: Prepare Website APK & Source ZIP
+        run: |
+          set -euo pipefail
+          APK_SRC="$(find web-app-android/app/build/outputs/apk/debug -name "*.apk" | head -n 1)"
+          [ -n "${APK_SRC}" ] && [ -f "${APK_SRC}" ] || { echo "ERROR: Website APK not produced." >&2; exit 1; }
+          cp "${APK_SRC}" "TirangaPay-Website.apk"
+          zip -rq "TirangaPay-Website-Source.zip" web-app-android \
+            -x "web-app-android/app/build/*" "web-app-android/.gradle/*" "web-app-android/build/*" "web-app-android/local.properties"
+
+      - name: Publish to GitHub Release (Website APK)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Tiranga Pay Website App (${{ inputs.release_tag }})
+          make_latest: false
+          files: |
+            TirangaPay-Website.apk
+            TirangaPay-Website-Source.zip
+            web-build.log
