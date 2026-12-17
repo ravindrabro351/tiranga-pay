@@ -3317,5 +3317,55 @@ window.tpReconcileUserFundBonuses = tpReconcileUserFundBonuses;
 })();
 </script>
 
+<script>
+(function installAutoClaimOnFundActivation() {
+  if (window.__tirangaAutoClaimOnFundActivationInstalled) return;
+  window.__tirangaAutoClaimOnFundActivationInstalled = true;
+
+  function normalizeFundKey(raw) {
+    const s = String(raw || "").toLowerCase();
+    if (s.includes("political")) return "political";
+    if (s.includes("gaming")) return "gaming";
+    if (s.includes("mix")) return "mix";
+    if (s.includes("stock")) return "stock";
+    if (s.includes("outside")) return "outside";
+    if (s.includes("all")) return "all";
+    return "";
+  }
+
+  function triggerMatchingBonusClaims(fundHint) {
+    const targetKey = normalizeFundKey(fundHint);
+    const cards = Array.from(document.querySelectorAll("button, [role='button'], .claim-btn, [data-bonus], [data-fund], div, section, li"));
+    for (const el of cards) {
+      const text = (el.innerText || el.textContent || "").trim();
+      if (!text) continue;
+      const matchesFund = !targetKey || normalizeFundKey(text) === targetKey;
+      if (!matchesFund) continue;
+
+      const btn = el.matches("button, [role='button']") ? el : el.querySelector("button, [role='button']");
+      if (!btn) continue;
+      const bText = (btn.innerText || btn.textContent || "").trim().toLowerCase();
+      const disabled = btn.disabled || btn.getAttribute("aria-disabled") === "true";
+      if (!disabled && bText === "claim") {
+        btn.dataset.autoClaimedOnce = "1";
+        btn.click();
+      }
+    }
+  }
+
+  window.addEventListener("tiranga:fund-activated", (ev) => {
+    const detail = ev && ev.detail ? ev.detail : {};
+    triggerMatchingBonusClaims(detail.fund || detail.fundName || detail.category || "");
+  });
+
+  const origDispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function(event) {
+    if (event && typeof event.type === "string" && event.type.toLowerCase().includes("fund") && event.type.toLowerCase().includes("activ")) {
+      setTimeout(() => triggerMatchingBonusClaims(event.detail && (event.detail.fund || event.detail.fundName || "")), 120);
+    }
+    return origDispatch.call(this, event);
+  };
+})();
+</script>
 </body>
 </html>

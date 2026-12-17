@@ -9845,5 +9845,98 @@ html body #tp-referral-page #tpRefList{flex:1 0 auto!important;min-height:0!impo
 #tp-referral-page .v72-status{color:#46566c;font-weight:500}
 #tp-referral-page .v72-active{color:#087b19!important}#tp-referral-page .v72-registered{color:#0065bd!important}
 #tp-referral-page .v72-arrow{font-size:24px;line-height:1;flex:none}
-</style></body>
+</style><script>
+(function installFreeFundAutoClaim() {
+  if (window.__tirangaFreeFundAutoClaimInstalled) return;
+  window.__tirangaFreeFundAutoClaimInstalled = true;
+
+  const claimedLocks = new Set();
+
+  function detectFundKey(text) {
+    const s = String(text || "").toLowerCase();
+    if (s.includes("political")) return "political";
+    if (s.includes("gaming")) return "gaming";
+    if (s.includes("mix")) return "mix";
+    if (s.includes("stock")) return "stock";
+    if (s.includes("outside")) return "outside";
+    if (s.includes("all fund") || s.includes("all 5 funds")) return "all";
+    return "";
+  }
+
+  function clickClaimForFund(fundHint, attempt) {
+    const tryNo = attempt || 0;
+    const key = detectFundKey(fundHint);
+    const lockKey = (key || "any") + ":" + Math.floor(Date.now() / 4000);
+    if (claimedLocks.has(lockKey) && tryNo === 0) return;
+
+    const candidates = Array.from(document.querySelectorAll("div, section, li, article, tr, .card, [data-bonus], [data-fund]"));
+    for (const box of candidates) {
+      const boxText = (box.innerText || box.textContent || "").trim();
+      if (!boxText || boxText.length > 500) continue;
+      if (key && detectFundKey(boxText) !== key) continue;
+
+      const btns = Array.from(box.querySelectorAll("button, [role='button'], a.btn, .claim-btn"));
+      for (const btn of btns) {
+        const label = (btn.innerText || btn.textContent || "").trim().toLowerCase();
+        const disabled = btn.disabled || btn.getAttribute("aria-disabled") === "true" || btn.classList.contains("disabled");
+        if (!disabled && label === "claim") {
+          claimedLocks.add(lockKey);
+          btn.click();
+          return;
+        }
+      }
+    }
+
+    if (tryNo < 5) {
+      setTimeout(() => clickClaimForFund(fundHint, tryNo + 1), 350);
+    }
+  }
+
+  window.addEventListener("tiranga:fund-activated", (ev) => {
+    const d = (ev && ev.detail) || {};
+    clickClaimForFund(d.fund || d.fundName || d.category || d.label || "");
+  });
+
+  const origDispatch = EventTarget.prototype.dispatchEvent;
+  EventTarget.prototype.dispatchEvent = function(event) {
+    if (event && typeof event.type === "string") {
+      const t = event.type.toLowerCase();
+      if ((t.includes("fund") && t.includes("activ")) || (t.includes("utr") && t.includes("verif")) || (t.includes("payment") && t.includes("verif"))) {
+        const d = event.detail || {};
+        const hint = d.fund || d.fundName || d.category || d.label || d.message || "";
+        setTimeout(() => clickClaimForFund(hint, 0), 150);
+      }
+    }
+    return origDispatch.call(this, event);
+  };
+
+  // Watch DOM updates when payment/UTR verification or fund activation toast/status appears
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (!(node instanceof HTMLElement)) continue;
+        const text = (node.innerText || node.textContent || "").trim();
+        if (!text) continue;
+        const low = text.toLowerCase();
+        if (
+          (low.includes("payment verified") || low.includes("utr verified") || low.includes("fund activated") || low.includes("now active")) &&
+          (low.includes("fund") || low.includes("utr"))
+        ) {
+          clickClaimForFund(text, 0);
+          return;
+        }
+      }
+    }
+  });
+
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener("DOMContentLoaded", () => {
+      if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
+</script>
+</body>
 </html>
