@@ -24,7 +24,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${FIREBASE_API_KEY}" ]; then
-            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets." >&2
+            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets. Add FIREBASE_API_KEY in repo Settings -> Secrets and variables -> Actions." >&2
             exit 1
           fi
 
