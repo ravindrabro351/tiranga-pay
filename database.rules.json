@@ -118,7 +118,7 @@
         "referredByUid": {
           ".read": "auth != null && root.child('users').child($uid).child('referredByUid').val() == auth.uid"
         },
-        ".validate": "(!data.exists() || (newData.child('username').val() == data.child('username').val() && newData.child('phone').val() == data.child('phone').val() && newData.child('email').val() == data.child('email').val())) && (data.exists() || (newData.child('referredByCode').isString() && newData.child('referredByCode').val().matches(/^[A-Z0-9_-]{1,30}$/) && newData.child('referredByUid').isString() && newData.child('referredByUid').val() != '' && newData.child('referredByUid').val() != $uid && root.child('referralCodes').child(newData.child('referredByCode').val()).val() == newData.child('referredByUid').val() && root.child('users').child(newData.child('referredByUid').val()).child('userCode').val() == newData.child('referredByCode').val()))",
+        ".validate": "((!data.exists() || (newData.child('username').val() == data.child('username').val() && newData.child('phone').val() == data.child('phone').val() && newData.child('email').val() == data.child('email').val())) && (data.exists() || (newData.child('referredByCode').isString() && newData.child('referredByCode').val().matches(/^[A-Z0-9_-]{1,30}$/) && newData.child('referredByUid').isString() && newData.child('referredByUid').val() != '' && newData.child('referredByUid').val() != $uid && root.child('referralCodes').child(newData.child('referredByCode').val()).val() == newData.child('referredByUid').val() && root.child('users').child(newData.child('referredByUid').val()).child('userCode').val() == newData.child('referredByCode').val()))) && (data.exists() || (auth != null && auth.uid == $uid && auth.token.email_verified == true && newData.child('email').val() == auth.token.email && newData.child('uid').val() == $uid && newData.child('username').isString() && newData.child('phone').isString() && newData.child('referredByCode').isString() && newData.child('referredByCode').val().matches(/^[A-Z0-9_-]{1,30}$/) && newData.child('referredByUid').isString() && newData.child('referredByUid').val() != $uid && root.child('referralCodes').child(newData.child('referredByCode').val()).val() == newData.child('referredByUid').val() && root.child('users').child(newData.child('referredByUid').val()).child('userCode').val() == newData.child('referredByCode').val()))",
         "lastPaidBonus": {
           ".write": "auth != null && auth.uid == $uid && root.child('users').child($uid).exists() && newData.parent().child('lastPaidBonus').isString() && !root.child('users').child($uid).child('fundBonuses').child(newData.parent().child('lastPaidBonus').val()).exists() && newData.parent().child('fundBonuses').child(newData.parent().child('lastPaidBonus').val()).child('credited').val() == true"
         }
@@ -328,6 +328,34 @@
           ".read": "auth != null",
           ".write": "auth != null && !data.exists() && newData.val() == auth.uid && $key.matches(/^[6-9][0-9]{9}$/) && !root.child('users').child(auth.uid).exists() && newData.parent().parent().parent().child('users').child(auth.uid).child('phone').val() == $key"
         }
+      }
+    },
+    "signupDrafts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid && (!newData.exists() || !root.child('users').child($uid).exists())",
+        ".validate": "newData.hasChildren(['username','phone','registrationPhoto','referralCode'])",
+        "username": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_ -]{2,40}$/)"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().matches(/^[6-9][0-9]{9}$/)"
+        },
+        "registrationPhoto": {
+          ".validate": "newData.isString() && newData.val().length <= 400000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+        },
+        "referralCode": {
+          ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9_-]{1,30}$/) && root.child('referralCodes').child(newData.val()).isString() && root.child('referralCodes').child(newData.val()).val() != $uid"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "signupMailTime": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid && !root.child('users').child($uid).exists() && newData.isNumber() && newData.val() == now && (!data.exists() || now >= data.val() + 60000)"
       }
     }
   }
