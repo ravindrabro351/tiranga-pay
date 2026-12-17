@@ -7,16 +7,6 @@ import android.provider.Telephony;
 import android.telephony.SmsMessage;
 
 public class BankSmsReceiver extends BroadcastReceiver {
-        private static String extractUtrOrUpiNumber(String body) {
-        if (body == null) return "";
-        java.util.regex.Matcher m1 = java.util.regex.Pattern.compile("\(UPI\s*:\s*([0-9]{8,18})\)", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        if (m1.find()) return m1.group(1).trim();
-        java.util.regex.Matcher m2 = java.util.regex.Pattern.compile("\b(?:UPI|UTR|Ref(?:erence)?\s*ID)\s*[:#-]?\s*([0-9]{8,18})\b", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(body);
-        if (m2.find()) return m2.group(1).trim();
-        java.util.regex.Matcher m3 = java.util.regex.Pattern.compile("\b([0-9]{12})\b").matcher(body);
-        if (m3.find()) return m3.group(1).trim();
-        return "";
-    }
 
     private static String extractCreditedOrReceivedAmount(String body) {
         if (body == null) return "";
