@@ -5278,7 +5278,7 @@ html body svg {
 /* RAVAN_PAY_FIX_V2_2026_09_06 */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail, signOut, setPersistence, browserLocalPersistence } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js';
-import { getDatabase, ref, get, set, update, push, onValue, runTransaction, increment } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
+import { getDatabase, ref, get, set, update, push, onValue, runTransaction, increment, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js';
 
 const firebaseConfig = {
   "apiKey": "AIzaSyB44eXZbw_aTin_0z7JeRE79CXffiebMNw",
@@ -6592,7 +6592,7 @@ function renderHome(){
     ['funds_hub','Fund','🗂️',activeFundCount?`${activeFundCount}/${FUND_KEYS.length} Active`:'5 Funds'],
     ['commission','Commission','💰',money(liveCommission())],
     ['withdrawal','Withdrawal','🏦','Bank / UPI / USDT'],
-    ['bonus','Bonus Claim','🎁',u.bonusClaimed?'Claimed':money(state.settings?.bonusAmount||0)]
+    ['bonus','Bonus Claim','🎁',money(totalCreditedBonusAmount())]
   ];
   $('quickGrid').innerHTML=cards.map(([k,n,i,sub])=>{
     const effective = !isBlocked();
@@ -8075,7 +8075,7 @@ async function submitPayment(planKey){
     const activeUpdates={};
     if(planKey==='allFunds'){
       for(const fund of FUND_KEYS){
-        activeUpdates[`users/${me.uid}/fundActivations/${fund}/active`]=true;
+        if(state.user?.fundActivations?.[fund]?.active!==true) activeUpdates[`users/${me.uid}/fundActivations/${fund}/active`]=true;
       }
       activeUpdates[`users/${me.uid}/fundActivations/allFunds/active`]=true;
     }else{
@@ -8087,7 +8087,7 @@ async function submitPayment(planKey){
     const timeUpdates={};
     if(planKey==='allFunds'){
       for(const fund of FUND_KEYS){
-        timeUpdates[`users/${me.uid}/fundActivations/${fund}/activatedAt`]=activatedAt;
+        if(activeUpdates[`users/${me.uid}/fundActivations/${fund}/active`]) timeUpdates[`users/${me.uid}/fundActivations/${fund}/activatedAt`]=activatedAt;
       }
       timeUpdates[`users/${me.uid}/fundActivations/allFunds/activatedAt`]=activatedAt;
     }else{
@@ -8102,20 +8102,7 @@ async function submitPayment(planKey){
       [`users/${me.uid}/activationStatus`]:'verified'
     });
     try{ await addActivity('payment','Payment Verified',`${PLAN_INFO[planKey]?.name||planKey} • ${money(expectedAmount)} • UTR ${utr}`); }catch(_){ }
-    try{
-      const [fbSnap, btxSnap] = await Promise.all([
-        get(ref(db,`users/${me.uid}/fundBonuses/${planKey}`)),
-        get(ref(db,`transactions/${me.uid}/fund-bonus-${planKey}`))
-      ]);
-      if(fbSnap.exists() && fbSnap.val()?.credited === true && btxSnap.exists()){
-        state.user = Object.assign({}, state.user || {}, {
-          fundBonuses: Object.assign({}, state.user?.fundBonuses || {}, { [planKey]: fbSnap.val() })
-        });
-        state.transactions = Object.assign({}, state.transactions || {}, {
-          [`fund-bonus-${planKey}`]: btxSnap.val()
-        });
-      }
-    }catch(_){ }
+    queuePaidBonuses();
 
     stopPaymentQrTimer();
     closeModal();
@@ -8250,7 +8237,7 @@ function hasVerifiedFundActivation(k){
   const pays = Object.values(state.payments || {});
   const paidVerified = pays.some(p =>
     p &&
-    String(p.planKey || p.fund || '') === k &&
+    [k,'allFunds'].includes(String(p.planKey || p.fund || '')) &&
     ['approved','verified','success','paid'].includes(String(p.status || '').trim().toLowerCase())
   );
   const methodStr = String(fa.activationMethod || '').trim().toLowerCase();
@@ -8332,7 +8319,7 @@ function getBonusDisplayStatus(active, verified, credited){
   if(verified !== true){
     return 'Pending Verification';
   }
-  return 'Claim';
+  return 'Pending';
 }
 function bonusModal(){
   const keys=['gaming','mix','stock','political','outside','allFunds'];
@@ -8356,12 +8343,12 @@ function bonusModal(){
     const bonusText = amount > 0 ? ('Bonus: ' + money(amount)) : 'Admin bonus not set';
     const condText = k === 'allFunds'
       ? 'All 5 funds verified activation required'
-      : (verified ? (credited ? 'Bonus credited to account' : 'Eligible for manual bonus claim') : 'Requires verified ' + names[i] + ' Fund activation');
+      : (verified ? (credited ? 'Bonus credited to account' : 'Automatic credit pending') : 'Requires verified ' + names[i] + ' Fund activation');
     let actionHtml = '';
     if(displayStatus === 'Claimed'){
       actionHtml = '<span class="v12-status tp-claimed-badge">Claimed</span>';
-    }else if(displayStatus === 'Claim'){
-      actionHtml = '<button type="button" class="tp-claim-btn" data-tp-claim-fund="' + k + '">Claim</button>';
+    }else if(displayStatus === 'Pending'){
+      actionHtml = '<span class="v12-status tp-active-badge">Pending</span>';
     }else if(displayStatus === 'Pending Verification'){
       actionHtml = '<span class="v12-status tp-active-badge">Pending Verification</span>';
     }else{
@@ -8372,107 +8359,86 @@ function bonusModal(){
       '<div><b>' + names[i] + ' Fund Bonus</b><small>' + bonusText + '</small><span class="v12-bonus-sub">' + condText + '</span></div>' +
       actionHtml + '</div>';
   }).join('');
-  modalFullscreen('<section class="v12-bonus"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><h2>Bonus Claim</h2><p>Manual bonus claim • verified activation &amp; credit status</p></div>' + rowsHtml + '<div class="v13-bonusfoot" aria-hidden="true"></div><div class="v12-note">Claim confirms authorized bonus credit; only confirmed credits update Total Bonus &amp; Activity.</div></section>');
+  modalFullscreen('<section class="v12-bonus"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><h2>Bonus Claim</h2><p>Automatic credit after verified activation</p></div>' + rowsHtml + '<div class="v13-bonusfoot" aria-hidden="true"></div><div class="v12-note">Confirmed credits appear in Total Bonus &amp; Activity.</div></section>');
+  refreshBonusRows();
+  queuePaidBonuses();
 }
-async function processVerifiedBonusClaim(targetFundKey){
-  if(!me?.uid || !auth.currentUser) throw Error('Please login first.');
-  if(isBlocked()) return supportBlocked();
-
-  const k = String(targetFundKey || '').trim();
-  const validKeys = ['gaming','mix','stock','political','outside','allFunds'];
-  if(validKeys.indexOf(k) === -1) throw Error('Invalid fund bonus selection.');
-
-  const rawActive = k === 'allFunds'
-    ? FUND_KEYS.every(fk => state.user?.fundActivations?.[fk]?.active === true)
-    : state.user?.fundActivations?.[k]?.active === true;
-  const verified = hasVerifiedFundActivation(k);
-  if(!rawActive || !verified){
-    throw Error('Verified fund activation is required before claiming bonus.');
-  }
-
-  const amount = getAdminFundBonusAmount(k);
-  if(!Number.isFinite(amount) || amount <= 0){
-    throw Error('Bonus amount is not configured by Admin.');
-  }
-
-  const perFundTxId = 'fund-bonus-' + k;
-  const fbNode = state.user?.fundBonuses?.[k];
-  const txNode = state.transactions?.[perFundTxId];
-  const txStatus = String(txNode?.status || '').trim().toLowerCase();
-  const txValid = !!(
-    txNode &&
-    typeof txNode === 'object' &&
-    String(txNode.type || '').trim().toLowerCase() === 'bonus' &&
-    ['completed','verified','approved','credited','paid'].indexOf(txStatus) !== -1 &&
-    Number.isFinite(Number(txNode.amount)) &&
-    Number(txNode.amount) > 0
-  );
-
-  // Already confirmed in both fundBonuses and completed bonus transaction -> sync UI without duplicate credit
-  if(fbNode?.credited === true && txValid){
-    if(typeof render === 'function') render();
-    toast('Bonus already confirmed as Claimed: ' + money(Number(txNode.amount)));
-    bonusModal();
-    return { ok: true, credited: true, alreadyConfirmed: true };
-  }
-
-  // Partial / inconsistent record -> block duplicate credit and require review
-  if((fbNode?.credited === true && !txValid) || (!fbNode?.credited && txNode)){
-    throw Error('Bonus record mismatch detected for this fund; admin review required without duplicate credit.');
-  }
-
-  const rawEndpoint = String(state.settings?.bonusClaimApiUrl || window.TP_BONUS_CLAIM_API_URL || '').trim();
-  if(!rawEndpoint){
-    throw Error('Trusted bonus backend URL (settings/bonusClaimApiUrl) not configured. Deploy trusted-bonus-backend worker on Cloudflare Free Plan and save its URL in Admin General Settings.');
-  }
-  const endpointUrl = rawEndpoint.replace(/\/$/, '') + (rawEndpoint.endsWith('/api/claim-fund-bonus') ? '' : '/api/claim-fund-bonus');
-
-  showLoading(true);
+// One atomic RTDB update per fund. Rules check the bank allocation, plan,
+// configured reward, both increments, first credit and matching ledger entry.
+function paidBonusUpdate(uid, key, paymentId, amount){
+  const id='fund-bonus-'+key, stamp=serverTimestamp();
+  const name=key==='allFunds'?'All Funds':FUND_INFO[key].name;
+  const fields={fundKey:key,fundName:name,amount,paymentId};
+  return {
+    [`users/${uid}/lastPaidBonus`]:key,
+    [`users/${uid}/balance`]:increment(amount),
+    [`users/${uid}/withdrawableBalance`]:increment(amount),
+    [`users/${uid}/fundBonuses/${key}`]:{...fields,credited:true,creditedAt:stamp},
+    [`transactions/${uid}/${id}`]:{...fields,transactionId:id,title:'Bonus Received • '+name,type:'bonus',status:'completed',source:'verified_payment_fund_bonus',createdAt:stamp,availableAt:stamp},
+    [`activityLogs/${uid}/${id}`]:{...fields,id,type:'bonus',title:'Bonus Received',message:name+' • '+money(amount),createdAt:stamp}
+  };
+}
+const bonusReady=new Set(), bonusReview=new Set();
+let bonusTimer, bonusRunning=false, bonusAgain=false;
+function queuePaidBonuses(part){
+  if(part==='settings') bonusReview.clear();
+  if(part) bonusReady.add(part);
+  clearTimeout(bonusTimer);
+  bonusTimer=setTimeout(syncPaidBonuses,250);
+}
+async function syncPaidBonuses(){
+  const uid=me?.uid;
+  if(!uid || auth.currentUser?.uid!==uid || bonusReady.size<4 || isBlocked()) return;
+  if(bonusRunning){bonusAgain=true;return;}
+  bonusRunning=true;
   try{
-    const idToken = await auth.currentUser.getIdToken();
-    const res = await fetch(endpointUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer ' + idToken
-      },
-      body: JSON.stringify({ fundKey: k })
-    });
-    const data = await res.json().catch(() => ({}));
-    if(!res.ok || data?.ok !== true || data?.credited !== true){
-      throw Error(String(data?.error || data?.detail || ('Bonus claim failed (' + res.status + ')')));
+    const payments=Object.entries(state.payments||{}).filter(([id,p])=>
+      p?.uid===uid && p.status==='verified' && [...FUND_KEYS,'allFunds'].includes(p.planKey)
+    ).sort((a,b)=>Number(b[1].verifiedAt||0)-Number(a[1].verifiedAt||0));
+    for(const k of [...FUND_KEYS,'allFunds']){
+      if(auth.currentUser?.uid!==uid || me?.uid!==uid) return;
+      const amount=getAdminFundBonusAmount(k);
+      if(!amount || !hasVerifiedFundActivation(k) || isBonusActuallyCredited(k)) continue;
+      const match=payments.find(([,p])=>p.planKey===k || p.planKey==='allFunds' || k==='allFunds');
+      if(!match) continue;
+      if(state.user?.fundBonuses?.[k] || Object.entries(state.transactions||{}).some(([id,t])=>
+        id==='fund-bonus-'+k || id==='AUTO-BONUS-'+k+'-'+uid || (k==='political' && id==='bonus-claim') ||
+        (t?.type==='bonus' && (t.fundKey||t.fund)===k))){
+        bonusReview.add(k);continue;
+      }
+      if(bonusReview.has(k)) continue;
+      try{
+        await update(ref(db),paidBonusUpdate(uid,k,match[0],amount));
+      }catch(err){
+        if(me?.uid===uid) bonusReview.add(k);
+        console.warn('Fund bonus pending review',k,err.code);
+      }
     }
-
-    // Re-verify confirmed database records before marking Claimed in UI
-    const [uCheckSnap, txCheckSnap] = await Promise.all([
-      get(ref(db, `users/${me.uid}/fundBonuses/${k}`)),
-      get(ref(db, `transactions/${me.uid}/${perFundTxId}`))
-    ]);
-    const confirmedFb = uCheckSnap.exists() ? uCheckSnap.val() : null;
-    const confirmedTx = txCheckSnap.exists() ? txCheckSnap.val() : null;
-    if(confirmedFb?.credited !== true || !confirmedTx || String(confirmedTx.status || '').trim().toLowerCase() !== 'completed'){
-      throw Error('Backend response received, but database confirmation record is incomplete.');
-    }
-
-    state.user = Object.assign({}, state.user || {}, {
-      balance: Number.isFinite(Number(data.balance)) ? Number(data.balance) : state.user?.balance,
-      withdrawableBalance: Number.isFinite(Number(data.withdrawableBalance)) ? Number(data.withdrawableBalance) : state.user?.withdrawableBalance,
-      fundBonuses: Object.assign({}, state.user?.fundBonuses || {}, { [k]: confirmedFb })
-    });
-    state.transactions = Object.assign({}, state.transactions || {}, { [perFundTxId]: confirmedTx });
-
-    if(typeof render === 'function') render();
-    toast('Bonus credited: ' + money(Number(confirmedTx.amount || amount)));
-    bonusModal();
-    return { ok: true, credited: true, amount: Number(confirmedTx.amount || amount) };
   }finally{
-    showLoading(false);
+    bonusRunning=false;
+    refreshBonusRows();
+    if(bonusAgain){bonusAgain=false;queuePaidBonuses();}
   }
 }
-
-async function claimBonus(targetFundKey){
-  return processVerifiedBonusClaim(targetFundKey);
+function refreshBonusRows(){
+  const box=document.querySelector('#modal .v12-bonus');
+  if(!box) return;
+  for(const row of box.querySelectorAll('[data-bonus-key]')){
+    const k=row.dataset.bonusKey;
+    if(!hasVerifiedFundActivation(k) && !isBonusActuallyCredited(k)) continue;
+    const done=isBonusActuallyCredited(k), review=bonusReview.has(k);
+    let badge=row.lastElementChild;
+    if(badge.tagName==='BUTTON'){
+      const span=document.createElement('span');
+      badge.replaceWith(span);
+      badge=span;
+    }
+    badge.className='v12-status '+(done?'tp-claimed-badge':'tp-active-badge');
+    badge.textContent=done?'Claimed':review?'Review':'Pending';
+    row.querySelector('.v12-bonus-sub').textContent=done?'Bonus credited to account':review?'Credit not confirmed. Contact support.':getAdminFundBonusAmount(k)?'Automatic credit pending':'Bonus not configured';
+  }
 }
+window.addEventListener('online',()=>{bonusReview.clear();queuePaidBonuses();});
 
 let cryptoQuote={btcUsd:0,btcInr:0,updatedAt:0};
 async function loadCryptoQuote(){
@@ -9088,7 +9054,7 @@ function openUpiApp(app,url){
 }
 
 function bindModal(){
- document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});document.querySelectorAll('[data-tp-claim-fund]').forEach(b=>b.onclick=async()=>{if(isBlocked())return supportBlocked();b.disabled=true;try{await processVerifiedBonusClaim(b.dataset.tpClaimFund);}catch(err){b.disabled=false;toast(err?.message||String(err));}});
+ document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});
  document.querySelectorAll('[data-v12-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-v12-filter]').forEach(x=>x.classList.toggle('selected',x===b));let n=0;document.querySelectorAll('[data-v12-entry]').forEach(x=>{x.hidden=b.dataset.v12Filter!=='all'&&x.dataset.v12Entry!==b.dataset.v12Filter;if(!x.hidden)n++;});const e=document.querySelector('.v12-empty');if(e)e.hidden=n>0;});
 
   $('prDialogCancel')?.addEventListener('click',()=>{closeModal();__tpUnwindOneLevel();});
@@ -9162,7 +9128,7 @@ function bindModal(){
   $('fundStep1Next')?.addEventListener('click',()=>fundStep2($('fundStep1Next').dataset.fund));
   $('fundStep2Next')?.addEventListener('click',()=>fundStep3($('fundStep2Next').dataset.fund).catch(e=>toast(e.message)));
   $('saveFundAccount')?.addEventListener('click',()=>saveFundAccount($('saveFundAccount').dataset.fund).catch(e=>toast(e.message)));
-  $('claimBonusBtn')?.addEventListener('click',()=>claimBonus().catch(e=>{const er=$('bonusError');if(er){er.textContent=e.message;er.classList.remove('hidden');}else toast(e.message);}));
+
   $('bankTab')?.addEventListener('click',()=>renderWithdrawalForm('bank')); $('upiTab')?.addEventListener('click',()=>renderWithdrawalForm('upi')); $('cryptoTab')?.addEventListener('click',()=>renderWithdrawalForm('crypto'));
   $('goActivate')?.addEventListener('click',()=>openActivation());
   $('policiesBtn')?.addEventListener('click',policiesModal);
@@ -9334,6 +9300,7 @@ function tp70Show(){if(tp70.current||!tp70.queue.length||auth.currentUser?.uid!=
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tp70Collect();});
 window.addEventListener('online',()=>tp70Collect());
 onAuthStateChanged(auth,async user=>{
+  bonusReady.clear(); bonusReview.clear(); clearTimeout(bonusTimer);
   tp70Reset(user?.uid);
   v68ClaimsReadyUid = "";
   v68NextScan = 0;
@@ -9370,9 +9337,9 @@ onAuthStateChanged(auth,async user=>{
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
     subscribe(`instantReferralClaims/${user.uid}`,v=>{if(me?.uid !== user.uid) return; state.instantReferralClaims=v||{};v68ClaimsReadyUid=user.uid;render();});
-    subscribe(`users/${user.uid}`,v=>{state.user=v;tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
-    subscribe(`activationPayments/${user.uid}`,v=>{state.payments=v;render()});
-    subscribe(`transactions/${user.uid}`,v=>{state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
+    subscribe(`users/${user.uid}`,v=>{queuePaidBonuses('user');state.user=v;tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
+    subscribe(`activationPayments/${user.uid}`,v=>{queuePaidBonuses('pay');state.payments=v;render()});
+    subscribe(`transactions/${user.uid}`,v=>{queuePaidBonuses('tx');state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
     subscribe(`fundAccounts/${user.uid}`,v=>{state.fundAccounts=v;render()});
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
@@ -9380,7 +9347,7 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
     subscribe(`notifications/${user.uid}`,v=>{state.notifications=v;render()});
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
-    subscribe('settings',v=>{state.settings=v||{};render()});
+    subscribe('settings',v=>{queuePaidBonuses('settings');state.settings=v||{};render()});
     subscribe(`globalNotifications`,v=>{state.globalNotifications=v;render()});
     subscribe(`partnerships`,v=>{state.partnerships=v;render()});
     subscribe(`bonusClaims/${user.uid}`,v=>{state.bonusClaim=v;render()});
@@ -9845,98 +9812,5 @@ html body #tp-referral-page #tpRefList{flex:1 0 auto!important;min-height:0!impo
 #tp-referral-page .v72-status{color:#46566c;font-weight:500}
 #tp-referral-page .v72-active{color:#087b19!important}#tp-referral-page .v72-registered{color:#0065bd!important}
 #tp-referral-page .v72-arrow{font-size:24px;line-height:1;flex:none}
-</style><script>
-(function installFreeFundAutoClaim() {
-  if (window.__tirangaFreeFundAutoClaimInstalled) return;
-  window.__tirangaFreeFundAutoClaimInstalled = true;
-
-  const claimedLocks = new Set();
-
-  function detectFundKey(text) {
-    const s = String(text || "").toLowerCase();
-    if (s.includes("political")) return "political";
-    if (s.includes("gaming")) return "gaming";
-    if (s.includes("mix")) return "mix";
-    if (s.includes("stock")) return "stock";
-    if (s.includes("outside")) return "outside";
-    if (s.includes("all fund") || s.includes("all 5 funds")) return "all";
-    return "";
-  }
-
-  function clickClaimForFund(fundHint, attempt) {
-    const tryNo = attempt || 0;
-    const key = detectFundKey(fundHint);
-    const lockKey = (key || "any") + ":" + Math.floor(Date.now() / 4000);
-    if (claimedLocks.has(lockKey) && tryNo === 0) return;
-
-    const candidates = Array.from(document.querySelectorAll("div, section, li, article, tr, .card, [data-bonus], [data-fund]"));
-    for (const box of candidates) {
-      const boxText = (box.innerText || box.textContent || "").trim();
-      if (!boxText || boxText.length > 500) continue;
-      if (key && detectFundKey(boxText) !== key) continue;
-
-      const btns = Array.from(box.querySelectorAll("button, [role='button'], a.btn, .claim-btn"));
-      for (const btn of btns) {
-        const label = (btn.innerText || btn.textContent || "").trim().toLowerCase();
-        const disabled = btn.disabled || btn.getAttribute("aria-disabled") === "true" || btn.classList.contains("disabled");
-        if (!disabled && label === "claim") {
-          claimedLocks.add(lockKey);
-          btn.click();
-          return;
-        }
-      }
-    }
-
-    if (tryNo < 5) {
-      setTimeout(() => clickClaimForFund(fundHint, tryNo + 1), 350);
-    }
-  }
-
-  window.addEventListener("tiranga:fund-activated", (ev) => {
-    const d = (ev && ev.detail) || {};
-    clickClaimForFund(d.fund || d.fundName || d.category || d.label || "");
-  });
-
-  const origDispatch = EventTarget.prototype.dispatchEvent;
-  EventTarget.prototype.dispatchEvent = function(event) {
-    if (event && typeof event.type === "string") {
-      const t = event.type.toLowerCase();
-      if ((t.includes("fund") && t.includes("activ")) || (t.includes("utr") && t.includes("verif")) || (t.includes("payment") && t.includes("verif"))) {
-        const d = event.detail || {};
-        const hint = d.fund || d.fundName || d.category || d.label || d.message || "";
-        setTimeout(() => clickClaimForFund(hint, 0), 150);
-      }
-    }
-    return origDispatch.call(this, event);
-  };
-
-  // Watch DOM updates when payment/UTR verification or fund activation toast/status appears
-  const obs = new MutationObserver((mutations) => {
-    for (const m of mutations) {
-      for (const node of m.addedNodes) {
-        if (!(node instanceof HTMLElement)) continue;
-        const text = (node.innerText || node.textContent || "").trim();
-        if (!text) continue;
-        const low = text.toLowerCase();
-        if (
-          (low.includes("payment verified") || low.includes("utr verified") || low.includes("fund activated") || low.includes("now active")) &&
-          (low.includes("fund") || low.includes("utr"))
-        ) {
-          clickClaimForFund(text, 0);
-          return;
-        }
-      }
-    }
-  });
-
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      if (document.body) obs.observe(document.body, { childList: true, subtree: true });
-    });
-  }
-})();
-</script>
-</body>
+</style></body>
 </html>

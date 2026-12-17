@@ -438,7 +438,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
     <section id="panel-notificationsActivity" class="panel"><div class="section-head"><div><h2>Notifications & Activity</h2><p>Send global or user-specific notifications</p></div></div><div class="two-col"><div class="box form-stack"><label>Recipient<select id="notifyUser"></select></label><label>Title<input id="notifyTitle" placeholder="Notification title"></label><label>Message<textarea id="notifyMessage" placeholder="Message"></textarea></label><button id="sendNotificationBtn" class="btn green">Send Notification</button></div><div class="box"><h3>Recent Admin Activity</h3><div id="activityFeedBody" class="feed"></div></div></div></section>
 
 
-<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Trusted Bonus Claim Worker URL (Free Cloudflare Worker)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><div class="box" style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;">
+<section id="panel-settings" class="panel"><div class="section-head"><div><h2>General Settings</h2><p>App-wide configurable values</p></div></div><div class="box form-stack"><label>Minimum Withdrawal (Bank &amp; UPI Common)<input id="minWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum USDT Withdrawal<input id="minimumUSDTWithdrawal" type="number" min="0" step="0.01"></label><label>Minimum BTC Withdrawal<input id="minimumBTCWithdrawal" type="number" min="0" step="0.00000001"></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><label>GitHub APK Download URL<input id="githubApkUrl" placeholder="https://github.com/.../releases/latest/download/TirangaPay-release.apk"></label><label>Legacy APK Download URL<input id="apkDownloadUrl" placeholder="https://.../app.apk"></label><label>Legacy Claim Worker URL (not used for automatic bonuses)<input id="bonusClaimApiUrl" placeholder="https://tiranga-pay-bonus-worker.your-subdomain.workers.dev"></label><div class="box" style="margin-top:12px;padding:12px;border:1px solid #e2e8f0;border-radius:12px;">
   <h3 style="margin:0 0 8px;">Referral Settings</h3>
   <label>Registration Bonus (₹)<input id="regBonusAmountSetting" type="number" min="0" step="0.01" placeholder="299"></label>
   <label>Verified Referral Promotional Bonus (₹)<input id="refPromoBonusSetting" type="number" min="0" step="0.01" placeholder="300"></label>
@@ -1804,8 +1804,18 @@ async function reviewPayment(path,action){
       // Automatic verification is the normal path. Manual approval is kept only as an admin fallback.
       const bankTx=await get(ref(db,`bankSmsTransactions/${p.utr}`));
       const tx=bankTx.val();
-      if(!tx || tx.used!==true || tx.usedByPaymentId!==p.id || Number(tx.amount||0)!==Number(p.amount||0)) throw Error('Manual approval blocked: this payment has not been verified against the bank SMS/RCS transaction.');
-      const updates={};updates[`${path}/status`]='verified';updates[`${path}/reviewedAt`]=now();updates[`${path}/reviewedBy`]=me.uid;updates[`${path}/verifiedAt`]=now();updates[`users/${uid}/fundActivations/${planKey}/active`]=true;updates[`users/${uid}/fundActivations/${planKey}/activatedAt`]=now();updates[`users/${uid}/fundActivations/${planKey}/requestId`]=p.id;updates[`users/${uid}/fundActivations/${planKey}/activationMethod`]='admin_fallback_bank_verified';updates[`users/${uid}/accountStatus`]='running';updates[`users/${uid}/activationStatus`]='verified';await update(ref(db),updates);await userActivity(uid,'payment','Payment Verified',`${PLAN_INFO[planKey]?.name||'Activation'} verified against bank SMS/RCS.`);await audit('PAYMENT_APPROVED',{uid,requestId:p.id,planKey,amount:p.amount,mode:'bank_verified_fallback'});toast('Payment verified and fund activated.');
+      if(!tx || tx.used!==true || tx.usedByPaymentId!==p.id || tx.usedByUid!==uid || Number(tx.amount||0)!==Number(p.amount||0)) throw Error('Manual approval blocked: this payment has not been verified against the bank SMS/RCS transaction.');
+      const updates={};updates[`${path}/status`]='verified';updates[`${path}/reviewedAt`]=now();updates[`${path}/reviewedBy`]=me.uid;updates[`${path}/verifiedAt`]=now();updates[`users/${uid}/fundActivations/${planKey}/active`]=true;updates[`users/${uid}/fundActivations/${planKey}/activatedAt`]=now();updates[`users/${uid}/fundActivations/${planKey}/requestId`]=p.id;updates[`users/${uid}/fundActivations/${planKey}/activationMethod`]='admin_fallback_bank_verified';
+      if(planKey==='allFunds') for(const k of FUND_KEYS){
+        if(users[uid]?.fundActivations?.[k]?.active===true) continue;
+        updates[`users/${uid}/fundActivations/${k}/active`]=true;
+        updates[`users/${uid}/fundActivations/${k}/activatedAt`]=now();
+      }
+      updates[`users/${uid}/accountStatus`]='running';updates[`users/${uid}/activationStatus`]='verified';await update(ref(db),updates);await userActivity(uid,'payment','Payment Verified',`${PLAN_INFO[planKey]?.name||'Activation'} verified against bank SMS/RCS.`);await audit('PAYMENT_APPROVED',{uid,requestId:p.id,planKey,amount:p.amount,mode:'bank_verified_fallback'});for(const k of (planKey==='allFunds'?[...FUND_KEYS,'allFunds']:[planKey])){
+        const result=await applyAuthorizedFundBonusIfEligible(uid,k,now());
+        if(!result.credited && result.reason!=='already_credited') console.warn('Payment bonus review',k,result.reason);
+      }
+      toast('Payment verified and fund activated.');
     }else{
       const reason=prompt('Reject reason','Invalid / Fake UTR')||'Invalid / Fake UTR';
       const u=users[uid]||{},map=u.paymentPenalties||{},entry=map[planKey]||{},attempt=Number(entry.attempts||0)+1,penalty=attempt===1?100:attempt===2?300:attempt===3?500:1000;
@@ -2872,7 +2882,7 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
   if(cleanFund === 'allFunds'){
     const allFiveVerified = FUND_KEYS.every(fk => {
       const n = fa[fk];
-      const paidOk = pays.some(p => p && String(p.planKey||p.fund||'') === fk && ['approved','verified','success','paid'].includes(String(p.status||'').trim().toLowerCase()));
+      const paidOk = pays.some(p => p && [fk,'allFunds'].includes(String(p.planKey||p.fund||'')) && ['approved','verified','success','paid'].includes(String(p.status||'').trim().toLowerCase()));
       const m = String(n?.activationMethod || '').trim().toLowerCase();
       const by = String(n?.activatedBy || '').trim();
       const at = Number(n?.activatedAt || 0);
@@ -2891,7 +2901,7 @@ async function applyAuthorizedFundBonusIfEligible(targetUid, fundKey, activation
     }
     const paidVerified = pays.some(p =>
       p &&
-      String(p.planKey || p.fund || '') === cleanFund &&
+      [cleanFund,'allFunds'].includes(String(p.planKey || p.fund || '')) &&
       ['approved','verified','success','paid'].includes(String(p.status || '').trim().toLowerCase())
     );
     const mSingle = String(n?.activationMethod || '').trim().toLowerCase();
@@ -3317,55 +3327,5 @@ window.tpReconcileUserFundBonuses = tpReconcileUserFundBonuses;
 })();
 </script>
 
-<script>
-(function installAutoClaimOnFundActivation() {
-  if (window.__tirangaAutoClaimOnFundActivationInstalled) return;
-  window.__tirangaAutoClaimOnFundActivationInstalled = true;
-
-  function normalizeFundKey(raw) {
-    const s = String(raw || "").toLowerCase();
-    if (s.includes("political")) return "political";
-    if (s.includes("gaming")) return "gaming";
-    if (s.includes("mix")) return "mix";
-    if (s.includes("stock")) return "stock";
-    if (s.includes("outside")) return "outside";
-    if (s.includes("all")) return "all";
-    return "";
-  }
-
-  function triggerMatchingBonusClaims(fundHint) {
-    const targetKey = normalizeFundKey(fundHint);
-    const cards = Array.from(document.querySelectorAll("button, [role='button'], .claim-btn, [data-bonus], [data-fund], div, section, li"));
-    for (const el of cards) {
-      const text = (el.innerText || el.textContent || "").trim();
-      if (!text) continue;
-      const matchesFund = !targetKey || normalizeFundKey(text) === targetKey;
-      if (!matchesFund) continue;
-
-      const btn = el.matches("button, [role='button']") ? el : el.querySelector("button, [role='button']");
-      if (!btn) continue;
-      const bText = (btn.innerText || btn.textContent || "").trim().toLowerCase();
-      const disabled = btn.disabled || btn.getAttribute("aria-disabled") === "true";
-      if (!disabled && bText === "claim") {
-        btn.dataset.autoClaimedOnce = "1";
-        btn.click();
-      }
-    }
-  }
-
-  window.addEventListener("tiranga:fund-activated", (ev) => {
-    const detail = ev && ev.detail ? ev.detail : {};
-    triggerMatchingBonusClaims(detail.fund || detail.fundName || detail.category || "");
-  });
-
-  const origDispatch = EventTarget.prototype.dispatchEvent;
-  EventTarget.prototype.dispatchEvent = function(event) {
-    if (event && typeof event.type === "string" && event.type.toLowerCase().includes("fund") && event.type.toLowerCase().includes("activ")) {
-      setTimeout(() => triggerMatchingBonusClaims(event.detail && (event.detail.fund || event.detail.fundName || "")), 120);
-    }
-    return origDispatch.call(this, event);
-  };
-})();
-</script>
 </body>
 </html>
