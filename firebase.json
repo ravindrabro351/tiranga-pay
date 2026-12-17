@@ -16,7 +16,18 @@
         "functions/**",
         "admin/**",
         "admin-vault/**",
-        ".git/**"
+        ".git/**",
+        "bonus-checks/**",
+        "v*-out/**",
+        "v56-fix/**",
+        "user/*.backup.html",
+        "trusted-bonus-backend/**",
+        "**/.*",
+        "**/node_modules/**",
+        "gateway-v97/**",
+        "gateway-v97-test/**",
+        "app/**",
+        "web-app-android/**"
       ],
       "headers": [
         {
