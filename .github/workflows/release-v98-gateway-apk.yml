@@ -1,0 +1,96 @@
+name: Release V98 SMS Gateway APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "gateway-v98/**"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "GitHub Release tag for V98 SMS Gateway APK"
+        required: true
+        default: "v98-sms-gateway"
+
+permissions:
+  contents: write
+
+jobs:
+  build-gateway-v98-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate FIREBASE_API_KEY
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_API_KEY}" ]; then
+            echo "ERROR: FIREBASE_API_KEY secret is missing in GitHub Secrets." >&2
+            exit 1
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure Android SDK
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export ANDROID_HOME="$SDK_ROOT"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "PATH=$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/cmdline-tools/16.0/bin:$SDK_ROOT/cmdline-tools/bin:$SDK_ROOT/platform-tools:$PATH" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for cand in "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/16.0/bin/sdkmanager" "$SDK_ROOT/cmdline-tools/bin/sdkmanager"; do
+              if [ -x "$cand" ]; then
+                SDKMANAGER="$cand"
+                break
+              fi
+            done
+          fi
+          [ -n "$SDKMANAGER" ] || { echo "ERROR: sdkmanager not found under $SDK_ROOT" >&2; exit 1; }
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.5"
+
+      - name: Run Unit Tests and Build V98 Gateway Debug APK
+        working-directory: gateway-v98
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+          FIREBASE_RTDB_URL: "https://tirangapayroyalhub-default-rtdb.firebaseio.com"
+        run: |
+          set -euo pipefail
+          gradle testDebugUnitTest assembleDebug --stacktrace 2>&1 | tee ../gateway-v98-build.log
+
+      - name: Prepare V98 Gateway APK & Source ZIP
+        run: |
+          set -euo pipefail
+          APK_SRC="$(find gateway-v98/app/build/outputs/apk/debug -name "*.apk" | head -n 1)"
+          [ -n "${APK_SRC}" ] && [ -f "${APK_SRC}" ] || { echo "ERROR: V98 Gateway APK not produced." >&2; exit 1; }
+          cp "${APK_SRC}" "TirangaPay-V98-SMS-Gateway.apk"
+          zip -rq "TirangaPay-V98-SMS-Gateway-Source.zip" gateway-v98 \
+            -x "gateway-v98/app/build/*" "gateway-v98/.gradle/*" "gateway-v98/build/*" "gateway-v98/local.properties"
+
+      - name: Publish to GitHub Release (V98 SMS Gateway APK)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.release_tag || 'v98-sms-gateway' }}
+          name: Tiranga Pay V98 SMS Gateway (${{ github.event.inputs.release_tag || 'v98-sms-gateway' }})
+          make_latest: false
+          files: |
+            TirangaPay-V98-SMS-Gateway.apk
+            TirangaPay-V98-SMS-Gateway-Source.zip
+            gateway-v98-build.log

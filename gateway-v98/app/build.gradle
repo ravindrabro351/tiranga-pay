@@ -1,0 +1,64 @@
+plugins {
+    id "com.android.application"
+}
+
+def localProps = new Properties()
+def localPropsFile = rootProject.file("local.properties")
+if (localPropsFile.exists()) {
+    localPropsFile.withInputStream { stream -> localProps.load(stream) }
+}
+
+def fbApiKey = System.getenv("FIREBASE_API_KEY")
+    ?: (project.findProperty("FIREBASE_API_KEY")
+    ?: (localProps.getProperty("FIREBASE_API_KEY") ?: ""))
+
+def fbRtdbUrl = System.getenv("FIREBASE_RTDB_URL")
+    ?: (project.findProperty("FIREBASE_RTDB_URL")
+    ?: (localProps.getProperty("FIREBASE_RTDB_URL") ?: "https://tirangapayroyalhub-default-rtdb.firebaseio.com"))
+
+if (fbApiKey == null || fbApiKey.toString().trim().isEmpty()) {
+    throw new GradleException("ERROR: FIREBASE_API_KEY is missing. Set env FIREBASE_API_KEY, -PFIREBASE_API_KEY, or local.properties FIREBASE_API_KEY.")
+}
+if (fbRtdbUrl == null || fbRtdbUrl.toString().trim().isEmpty()) {
+    throw new GradleException("ERROR: FIREBASE_RTDB_URL is missing.")
+}
+
+android {
+    namespace "com.tirangapay.smsgateway"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.tirangapay.smsgateway"
+        minSdk 23
+        targetSdk 34
+        versionCode 97
+        versionName "V97"
+        buildConfigField "String", "FIREBASE_RTDB_URL", "\"${fbRtdbUrl.toString().trim()}\""
+        buildConfigField "String", "FIREBASE_API_KEY", "\"${fbApiKey.toString().trim()}\""
+        // Preserved strictly to match existing database.rules.json line 284 validation without modifying rules
+        buildConfigField "String", "GATEWAY_SOURCE", "\"ravan-pay-sms-app\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+        release { minifyEnabled false }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:1.6.1"
+    testImplementation "junit:junit:4.13.2"
+}
