@@ -36,6 +36,13 @@ final class LedgerAlerts {
         try{return android.util.Base64.encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(s.getBytes("UTF-8")),android.util.Base64.NO_WRAP);}
         catch(Exception ex){throw new IllegalStateException(ex);}
     }
+    static String money(String amount){
+        if(!amount.matches("-?[0-9]{1,16}(\\.[0-9]+)?"))return "";
+        java.text.NumberFormat fmt=java.text.NumberFormat.getInstance(new Locale("en","IN"));
+        fmt.setMinimumFractionDigits(2);
+        fmt.setMaximumFractionDigits(2);
+        return "₹"+fmt.format(new java.math.BigDecimal(amount));
+    }
     static synchronized void show(Context c,JSONObject d){
         SharedPreferences p=prefs(c);
         String uid=d.optString("uid"), key=d.optString("key");
@@ -45,22 +52,40 @@ final class LedgerAlerts {
         String kind=d.optString("kind"), status=d.optString("status");
         if(!kind.matches("credit|debit|bonus|commission|withdrawal|transaction")||!status.matches("completed|rejected|failed|cancelled|pending|processing|verifying|updated"))return;
         String label=Character.toUpperCase(kind.charAt(0))+kind.substring(1);
-        if(kind.equals("withdrawal")&&status.equals("completed"))label+=" successful";
-        else label+=" · "+status;
-        String amount=d.optString("amount"),asset=d.optString("asset"),units=d.optString("units");
-        String value="";
-        if(amount.matches("[0-9]{1,16}(\\.[0-9]+)?")){
-            java.text.NumberFormat fmt=java.text.NumberFormat.getInstance(new Locale("en","IN"));
-            fmt.setMaximumFractionDigits(2);
-            value="₹"+fmt.format(Double.parseDouble(amount));
+        if(!status.equals("completed"))label+=" · "+status;
+        else switch(kind){
+            case "credit": label="credited";break;
+            case "debit": label="debited";break;
+            case "bonus": label="bonus received";break;
+            case "commission": label="commission earned";break;
+            case "withdrawal": label="withdrawal successful";break;
+            default:label="wallet update";
         }
+        String value=money(d.optString("amount")),asset=d.optString("asset"),units=d.optString("units");
         if(asset.matches("USDT|BTC")&&units.matches("[0-9]+(\\.[0-9]+)?"))value=units+" "+asset+(value.isEmpty()?"":" · "+value);
+        String title=(value.isEmpty()?"":value+" ")+label;
+        String wallet=d.optString("wallet"),ref=d.optString("ref12"),context=d.optString("context");
+        String line="Tiranga Pay Wallet"+(wallet.matches("[0-9]{4}")?" X"+wallet:"");
+        if(!context.isEmpty())line+=" • "+context;
+        String details=line;
+        long stamp=d.optLong("stamp",0);
+        if(stamp>0){
+            java.text.SimpleDateFormat date=new java.text.SimpleDateFormat("dd-MM-yy HH:mm:ss",Locale.US);
+            date.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
+            details+="\n"+date.format(new Date(stamp))+" IST";
+        }
+        String balance=money(d.optString("balance")),current=money(d.optString("current"));
+        if(!balance.isEmpty())details+="\nWallet balance "+balance;
+        else if(!current.isEmpty())details+="\nCurrent wallet balance "+current;
+        if(ref.matches("[0-9]{12}"))details+="\nRef ID: "+ref;
+        int color=!status.equals("completed")?0xff555555:kind.equals("debit")?0xffba2121:kind.equals("commission")?0xff007b77:kind.equals("bonus")?0xff965300:0xff007340;
         Intent open=new Intent(c,MainActivity.class).setAction("com.ravanpay.app.HISTORY")
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi=PendingIntent.getActivity(c,7611,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b=new NotificationCompat.Builder(c,CHANNEL)
-            .setSmallIcon(R.drawable.tp_alert).setColor(0xff007340).setContentTitle("Tiranga Pay · "+label)
-            .setContentText((value.isEmpty()?"":value+"  •  ")+"Transaction History")
+            .setSmallIcon(R.drawable.tp_alert).setColor(color).setContentTitle(title)
+            .setContentText(line)
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(details))
             .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(Notification.DEFAULT_ALL);

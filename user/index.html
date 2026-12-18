@@ -6274,7 +6274,7 @@ function txArray(){return wdUnique(wdRawTransactions())}
 function wdRawTransactions(){
   const n=now();
   return Object.entries(state.transactions||{})
-    .map(([id,t])=>({id,...t}))
+    .map(([id,t])=>({id,...t,__tpKey:id}))
     .filter(t=>!t.availableAt||Number(t.availableAt)<=n)
     .sort((a,b)=>(Number(b.availableAt||b.createdAt||0)-Number(a.availableAt||a.createdAt||0)));
 }
@@ -6806,7 +6806,7 @@ function ledgerIcon(type){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[type]||paths.credit}</svg>`;
 }
 
-function tpEvent(t,fallback,wdStatus){
+function tpEvent(t,fallback,wdStatus,uid){
  if(!t||t.simulated||t.isSimulated||/demo|sim/i.test(t.source||''))return null;
  let kind=String(t.type||'credit').toLowerCase();
  if(!['bonus','credit','debit','commission','withdrawal'].includes(kind))kind='transaction';
@@ -6818,7 +6818,25 @@ function tpEvent(t,fallback,wdStatus){
  const w=kind==='withdrawal';
  const key=w&&t.withdrawalId?String(t.withdrawalId).toUpperCase():String(t.transactionId||fallback);
  const amount=Number(w?(t.amountInr??t.amount):t.amount);
- return {key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
+ const ref12=tpRef12(t,fallback,uid);
+ const when=Number(t.availableAt||t.createdAt);
+ const admin=String(t.source||'').startsWith('admin_');
+ const context=admin?(t.source==='admin_combined_batch'?'Admin batch':'Admin entry'):
+  w?'Withdrawal':String(t.title||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,64);
+ const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
+ return {ref12,context,balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
+}
+function tpRef12(t,id,uid){
+ const wd=t.type==='withdrawal'&&t.withdrawalId;
+ const s=JSON.stringify([uid,wd?'wd':'tx',wd?String(wd).toUpperCase():String(id)]);
+ let a=2166136261,b=5381;
+ for(let i=0;i<s.length;i++){
+  a=Math.imul(a^s.charCodeAt(i),16777619);
+  b=Math.imul(b^s.charCodeAt(i),0x5bd1e995);
+ }
+ a=Math.imul(a^(a>>>16),0x85ebca6b);
+ b=Math.imul(b^(b>>>13),0xc2b2ae35);
+ return String(100000000000+(((a>>>0)*65536+(b>>>16))%900000000000));
 }
 
 let tpAlertsUser='',tpAlertsSeen=null,tpWakeTimer=0;
@@ -6851,7 +6869,11 @@ function tpLedgerChanged(){
    if(w?.simulated||w?.isSimulated)continue;
    st=resolveAuthoritativeWithdrawalStatus(t,w||t).bucket;
   }
-  const data=tpEvent(t,t.id,st);
+  const data=tpEvent(t,t.__tpKey||t.id,st,tpAlertsUser);
+  if(data){
+   data.wallet=String(state.user?.userCode||"").slice(-4);
+   if(!data.balance&&state.user&&typeof liveLedgerBalance==="function")data.current=String(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()));
+  };
   if(!data||tpAlertsSeen.has(data.key))continue;
   tpAlertsSeen.add(data.key);
   if(!first)tpSendAlert({...data,action:'entry',uid:tpAlertsUser});
@@ -6887,7 +6909,7 @@ function renderTransactions(){
     const statusLabel=rawStatus.toUpperCase();
     const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">SIMULATED / DEMO</span>':'';
     const icon=ledgerIcon(type);
-    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div><p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">ID: ${esc(t.transactionId||t.id)}${t.batchId?` • Batch: ${esc(t.batchId)}`:''}${t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
+    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div><p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${t.batchId?` • Batch: ${esc(t.batchId)}`:''}${t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
   }).join(''):'<div class="list-card"><b>No transactions yet</b><p class="tx-meta-grey">Your realtime transaction history will appear here.</p></div>';
   if($('transactionList').dataset.markup!==txMarkup){$('transactionList').innerHTML=txMarkup;$('transactionList').dataset.markup=txMarkup;}
 }
