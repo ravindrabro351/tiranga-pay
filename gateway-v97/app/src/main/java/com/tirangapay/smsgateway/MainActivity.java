@@ -29,13 +29,44 @@ public class MainActivity extends Activity {
         box.setPadding(40, 50, 40, 40);
 
         TextView title = new TextView(this);
-        title.setText("Tiranga Pay SMS / RCS Gateway (V97)");
+        title.setText("Tiranga Pay SMS / RCS Gateway (V98)");
         title.setTextSize(22.0f);
         box.addView(title);
 
         status = new TextView(this);
         status.setPadding(0, 24, 0, 20);
         box.addView(status);
+        Button reviewBtn=new Button(this);
+        reviewBtn.setText("Review a bank credit • UPI / Ref ID");
+        reviewBtn.setOnClickListener(v -> {
+            android.widget.EditText field=new android.widget.EditText(this);
+            field.setSaveEnabled(false);
+            field.setHint("Paste one credit message");
+            field.setMaxLines(6);
+            new android.app.AlertDialog.Builder(this)
+                .setTitle("Check one bank message")
+                .setMessage("Paste only your own bank credit alert. Do not paste OTPs or personal chats.")
+                .setView(field).setNegativeButton("Cancel",null)
+                .setPositiveButton("Preview",(dialog,which)->{
+                    String[] pair=CreditReview.read(field.getText().toString());
+                    field.setText("");
+                    if(pair==null){
+                        android.widget.Toast.makeText(this,"Need one valid credit amount and one 12-digit reference.",android.widget.Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    new android.app.AlertDialog.Builder(this)
+                        .setTitle("Unverified credit")
+                        .setMessage("₹"+pair[1]+"\nUPI / Ref ID: "+pair[0]+"\n\nOnly these two fields will open in Tiranga Pay Admin. Check your bank statement before saving.")
+                        .setNegativeButton("Cancel",null)
+                        .setPositiveButton("Open Admin",(d,w)->{
+                            android.net.Uri url=android.net.Uri.parse("https://tirangapay-admin-vault.web.app/#credit-review="+pair[0]+","+pair[1]);
+                            try{startActivity(new Intent(Intent.ACTION_VIEW,url));}
+                            catch(android.content.ActivityNotFoundException ex){android.widget.Toast.makeText(this,"Browser unavailable",android.widget.Toast.LENGTH_LONG).show();}
+                        }).show();
+                }).show();
+        });
+        box.addView(reviewBtn);
+
 
         Button notifBtn = new Button(this);
         notifBtn.setText("Enable SMS / RCS Notification Access");
@@ -61,7 +92,9 @@ public class MainActivity extends Activity {
         note.setPadding(0, 24, 0, 0);
         box.addView(note);
 
-        setContentView(box);
+        android.widget.ScrollView scroll=new android.widget.ScrollView(this);
+        scroll.addView(box);
+        setContentView(scroll);
         updateStatus();
         FirebaseRest.warmUp();
         FirebaseRest.retryPending(this);
