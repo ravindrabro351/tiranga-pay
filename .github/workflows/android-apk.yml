@@ -106,7 +106,7 @@ jobs:
           mkdir -p app/build/outputs/apk/release
 
           ALIGNED_APK="app/build/outputs/apk/release/ravan-pay-aligned.apk"
-          SIGNED_APK="app/build/outputs/apk/release/Tiranga-Pay-Release.apk"
+          SIGNED_APK="app/build/outputs/apk/release/TirangaPay.apk"
 
           "$ZIPALIGN" -f -p 4 "$INPUT_APK" "$ALIGNED_APK"
 
@@ -132,4 +132,4 @@ jobs:
           name: Tiranga Pay v${{ github.run_number }}
           make_latest: true
           generate_release_notes: true
-          files: app/build/outputs/apk/release/Tiranga-Pay-Release.apk
+          files: app/build/outputs/apk/release/TirangaPay.apk

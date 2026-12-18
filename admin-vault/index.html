@@ -1541,6 +1541,14 @@ await setPersistence(auth, browserLocalPersistence).catch(()=>{});
 const db = getDatabase(app);
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+/* TP_PROFILE_DL1 */
+function tpWithdrawRef(value,manual=false){
+ const text=String(value||'');
+ return manual?text:text.replace(/^ADMIN-(\d{10})$/,'TIRANGA PAY-$1');
+}
+function tpOldWdMessage(title,msg){
+ return /withdrawal/i.test(title||'')?String(msg||'').replace(/\bADMIN-(\d{10})\b/g,'TIRANGA PAY-$1'):msg;
+}
 /* WD_DISPLAY_V3 */
 function wdINR(w){
  const crypto=String(w.type).toLowerCase()==='crypto';
@@ -1664,7 +1672,7 @@ function renderDashboard(){
   ];
   $('kpis').innerHTML=kpis.map(([n,v])=>`<article class="kpi"><small>${esc(n)}</small><b>${esc(v)}</b></article>`).join('');
   const pp=pa.filter(p=>p.status==='pending').slice(0,6);$('dashPayments').innerHTML=pp.map(paymentCard).join('')||'<div class="empty">No pending payments.</div>';
-  $('dashActivity').innerHTML=feedRows().slice(0,7).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(a.message||'')} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';
+  $('dashActivity').innerHTML=feedRows().slice(0,7).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(tpOldWdMessage(a.title,a.message||''))} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';
   const counts={};fa.forEach(a=>counts[a.fund]=(counts[a.fund]||0)+1);$('dashFunds').innerHTML=Object.entries({...Object.fromEntries([...FUND_KEYS,'performance'].map(k=>[k,0])),...counts}).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,c])=>`<div class="feed-item"><b>${esc(FUND_INFO[k]?.name||k)}</b><small>${c} saved accounts</small></div>`).join('');
   $('unreadCount').textContent=feedRows().filter(x=>x.unread).length;
 }
@@ -2031,7 +2039,7 @@ function renderBankTransactions(){
 
 function renderTransactions(){const uid=$('txAdminUser')?.value||'all',type=$('txAdminType')?.value||'all',q=($('txBatchSearch')?.value||'').trim().toLowerCase();const wdIndex=new Map(withdrawalRows().map(w=>[JSON.stringify([w.uid,w.withdrawalId||w.id]),w]));let arr=wdUnique(transactionRows());if(uid!=='all')arr=arr.filter(t=>t.uid===uid);if(type!=='all')arr=arr.filter(t=>t.type===type);if(q)arr=arr.filter(t=>[t.id,t.transactionId,t.batchId,t.title].some(x=>String(x||'').toLowerCase().includes(q)));$('transactionsBody').innerHTML=arr.slice(0,5000).map(t=>`<tr><td>${dt(t.createdAt)}</td><td>${esc(users[t.uid]?.username||t.username||'User')}</td><td>${esc(users[t.uid]?.userCode||t.userCode||t.uid.slice(0,10))}</td><td><span class="pill ${t.type==='debit'||t.type==='withdrawal'?'red':t.type==='commission'?'purple':'green'}">${esc(t.type||'credit')}</span></td><td>${t.type==="withdrawal"?esc(wdTxLabel(t,wdIndex.get(JSON.stringify([t.uid,t.withdrawalId])))):money(t.amount)}</td><td><code>${esc(t.transactionId||t.id)}</code></td><td>${esc(t.batchId||'—')} ${t.sequenceText?`• ${esc(t.sequenceText)}`:''}</td><td>${esc(t.source||'system')}</td></tr>`).join('')||'<tr><td colspan="8">No transactions found.</td></tr>';}
 
-function withdrawalCard(w){const u=users[w.uid]||{},dest=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?w.details?.upi:`${w.details?.bank||''} • ****${String(w.details?.account||'').slice(-4)}`);return `<article class="payment-card"><div class="payment-main"><b>${esc(u.username||w.username||w.email||w.uid||'User')} • ${esc(wdLabel(w))}</b><small>${esc(w.withdrawalId||w.id)} • ${esc(w.type||'bank')} • ${esc(dest||'')}</small>${w.type==='crypto'?`<small>Wallet: ${esc(w.details?.wallet||'')} • Network: ${esc(w.details?.network||'')}</small>`:''}<div class="payment-meta"><span>${dt(w.createdAt)}</span><span class="pill ${w.status==='success'||w.status==='paid'?'green':w.status==='rejected'?'red':'orange'}">${esc(w.status||'pending')}</span></div>${w.rejectReason?`<div class="danger-note">Reason: ${esc(w.rejectReason)}</div>`:''}${w.referenceId?`<div class="success-note">Reference: ${esc(w.referenceId)}</div>`:''}</div>${w.status==='pending'?`<div class="row-actions"><button class="tiny green" data-wd-action="success" data-path="${esc(w._path)}">Success</button><button class="tiny red" data-wd-action="reject" data-path="${esc(w._path)}">Reject</button></div>`:''}</article>`;}
+function withdrawalCard(w){const u=users[w.uid]||{},dest=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?w.details?.upi:`${w.details?.bank||''} • ****${String(w.details?.account||'').slice(-4)}`);return `<article class="payment-card"><div class="payment-main"><b>${esc(u.username||w.username||w.email||w.uid||'User')} • ${esc(wdLabel(w))}</b><small>${esc(w.withdrawalId||w.id)} • ${esc(w.type||'bank')} • ${esc(dest||'')}</small>${w.type==='crypto'?`<small>Wallet: ${esc(w.details?.wallet||'')} • Network: ${esc(w.details?.network||'')}</small>`:''}<div class="payment-meta"><span>${dt(w.createdAt)}</span><span class="pill ${w.status==='success'||w.status==='paid'?'green':w.status==='rejected'?'red':'orange'}">${esc(w.status||'pending')}</span></div>${w.rejectReason?`<div class="danger-note">Reason: ${esc(w.rejectReason)}</div>`:''}${w.referenceId?`<div class="success-note">Reference: ${esc(tpWithdrawRef(w.referenceId,w.referenceSource==="manual"))}</div>`:''}</div>${w.status==='pending'?`<div class="row-actions"><button class="tiny green" data-wd-action="success" data-path="${esc(w._path)}">Success</button><button class="tiny red" data-wd-action="reject" data-path="${esc(w._path)}">Reject</button></div>`:''}</article>`;}
 function renderWithdrawals(){$('withdrawalsBody').innerHTML=withdrawalRows().map(withdrawalCard).join('')||'<div class="box empty">No withdrawal requests.</div>';document.querySelectorAll('[data-wd-action]').forEach(b=>b.onclick=()=>reviewWithdrawal(b.dataset.path,b.dataset.wdAction));}
 function findWithdrawalByPath(path){return withdrawalRows().find(w=>w._path===path);}
 const wdReviews=new Set();
@@ -2047,14 +2055,14 @@ async function reviewWithdrawal(path,action){
   if(success&&(!amount||!(Number(w.amount)>0)))throw Error('Check withdrawal amount and original INR value.');
   const answer=success?prompt('Payment / Reference ID (optional)',''):prompt('Withdrawal reject reason','Details could not be verified');
   if(answer===null)return;
-  const referenceId=success?(answer.trim()||'ADMIN-'+Date.now().toString().slice(-10)):'';
+  const referenceId=success?(answer.trim()||'TIRANGA PAY-'+Date.now().toString().slice(-10)):'';
   const reason=success?'':answer.trim()||'Rejected by Admin';
   showLoading(true);
   const current=(await get(ref(db,path))).val();
   if(!current||current.status!=='pending'||current.amount!==w.amount||current.type!==w.type||wdINR(current)!==amount||
    (current.uid&&current.uid!==uid)||(current.withdrawalId||w.id)!==withdrawalId||JSON.stringify(current.details)!==JSON.stringify(w.details))throw Error('Request changed. Refresh before review.');
   const txid='WDRTX-'+path.split('/').pop(),stamp=now(),updates={};
-  const fields={status:success?'success':'rejected',reviewedAt:stamp,reviewedBy:me.uid,...(success?{referenceId,completedAt:stamp}:{rejectReason:reason,refunded:true})};
+  const fields={status:success?'success':'rejected',reviewedAt:stamp,reviewedBy:me.uid,...(success?{referenceId,referenceSource:answer.trim()?'manual':'automatic',completedAt:stamp}:{rejectReason:reason,refunded:true})};
   for(const [k,v] of Object.entries(fields))updates[path+'/'+k]=v;
   if(success){
    if(transactionRows().some(t=>t.uid===uid&&t.type==='withdrawal'&&t.withdrawalId===withdrawalId))throw Error('Already recorded');
@@ -2092,7 +2100,7 @@ function normalizeTelegramLink(value){
   return v;
 }
 function isTelegramDestination(value){const v=String(value||'').trim();return !v||/^(tg:\/\/|https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)(?:\/|$))/i.test(v);}
-function renderNotifications(){$('activityFeedBody').innerHTML=feedRows().slice(0,150).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(a.message||'')} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';}
+function renderNotifications(){$('activityFeedBody').innerHTML=feedRows().slice(0,150).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(tpOldWdMessage(a.title,a.message||''))} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';}
 async function sendNotification(){const target=$('notifyUser').value,title=$('notifyTitle').value.trim(),message=$('notifyMessage').value.trim();if(!title||!message)return toast('Title and message required.');const path=target==='all'?'globalNotifications':`notifications/${target}`;const r=push(ref(db,path));await set(r,{id:r.key,title,message,createdAt:now(),createdBy:me.uid});await audit('NOTIFICATION_SENT',{target,title});await adminActivity('Notification sent',`${target==='all'?'All Users':userLabel(target)} • ${title}`);$('notifyTitle').value='';$('notifyMessage').value='';toast('Notification sent.');}
 
 /* TP_EMAIL_POLICY_V1 */

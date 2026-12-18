@@ -140,6 +140,10 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url == null) return false;
+                if (latestApkUrl().equals(url) && isAccountPage()) {
+                    downloadTirangaPay();
+                    return true;
+                }
                 Uri uri = Uri.parse(url);
                 String scheme = uri.getScheme();
                 String host = uri.getHost();
@@ -171,6 +175,9 @@ public class MainActivity extends Activity {
             }
         });
 
+        webView.setDownloadListener((url, userAgent, disposition, mime, length) -> {
+            if (latestApkUrl().equals(url) && isAccountPage()) downloadTirangaPay();
+        });
         installPhotoPicker();
         webView.loadUrl(USER_PANEL_URL);
         checkForAppUpdate();
@@ -178,6 +185,39 @@ public class MainActivity extends Activity {
 
 
     /** Checks the latest GitHub Release. The update check is optional and never blocks app startup. */
+    private long lastApkTap = -10000L;
+    private String latestApkUrl() {
+        return "https://github.com/" + BuildConfig.GITHUB_REPOSITORY + "/releases/latest/download/TirangaPay.apk";
+    }
+
+    private void downloadTirangaPay() {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastApkTap < 2000L) return;
+        lastApkTap = now;
+        Uri uri = Uri.parse(latestApkUrl());
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+                android.app.DownloadManager.Request request = new android.app.DownloadManager.Request(uri);
+                request.setTitle("Tiranga Pay.apk");
+                request.setMimeType("application/vnd.android.package-archive");
+                request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+                // Keep existing downloads intact.
+                String name = "Tiranga Pay.apk";
+                java.io.File folder = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
+                for (int i = 1; new java.io.File(folder, name).exists(); i++) name = "Tiranga Pay (" + i + ").apk";
+                request.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
+                dm.enqueue(request);
+                android.widget.Toast.makeText(this, "Downloading Tiranga Pay.apk", android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            } catch (RuntimeException unavailable) { /* Use the browser below. */ }
+        }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
+        catch (RuntimeException unavailable) {
+            android.widget.Toast.makeText(this, "Open the Tiranga Pay website in Chrome to download.", android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void checkForAppUpdate() {
         final String repository = BuildConfig.GITHUB_REPOSITORY;
         if (repository == null || repository.trim().isEmpty()) return;
@@ -207,7 +247,7 @@ public class MainActivity extends Activity {
                 String downloadUrl = null;
                 for (int i = 0; i < assets.length(); i++) {
                     JSONObject asset = assets.optJSONObject(i);
-                    if (asset != null && "Ravan-Pay-Release.apk".equals(asset.optString("name"))) {
+                    if (asset != null && "TirangaPay.apk".equals(asset.optString("name"))) {
                         downloadUrl = asset.optString("browser_download_url", null);
                         break;
                     }
@@ -222,7 +262,7 @@ public class MainActivity extends Activity {
                         .setMessage("A new version is available: " + releaseName + "\nDownload the update now?")
                         .setNegativeButton("Later", (dialog, which) -> dialog.dismiss())
                         .setPositiveButton("Download Update", (dialog, which) -> {
-                            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl))); }
+                            try { downloadTirangaPay(); }
                             catch (Exception ignored) {}
                         })
                         .setCancelable(true)

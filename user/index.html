@@ -5715,6 +5715,14 @@ const db = getDatabase(firebaseApp);
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+/* TP_PROFILE_DL1 */
+function tpWithdrawRef(value,manual=false){
+ const text=String(value||'');
+ return manual?text:text.replace(/^ADMIN-(\d{10})$/,'TIRANGA PAY-$1');
+}
+function tpOldWdMessage(title,msg){
+ return /withdrawal/i.test(title||'')?String(msg||'').replace(/\bADMIN-(\d{10})\b/g,'TIRANGA PAY-$1'):msg;
+}
 /* WD_DISPLAY_V3 */
 function wdINR(w){
  const crypto=String(w.type).toLowerCase()==='crypto';
@@ -6433,7 +6441,7 @@ function activityArray(){
         withdrawalId: cId,
         status: stInfo.bucket,
         title: 'Withdrawal ' + titleSuffix,
-        message: msgStr + ((authRec?._amountMismatch || r._amountMismatch) ? ' • Amount Mismatch' : '')
+        message: tpOldWdMessage(r.title,msgStr) + ((authRec?._amountMismatch || r._amountMismatch) ? ' • Amount Mismatch' : '')
       });
     } else if (tLower === 'activation' || titleLower.includes('activat')) {
       const fKey = String(r.fundKey || '').trim().toLowerCase();
@@ -6484,7 +6492,7 @@ function activityArray(){
     upsertUnique({
       id: 'withdrawal-' + cId,
       withdrawalId: cId,
-      referenceId: refText,
+      referenceId: tpWithdrawRef(refText,w.referenceSource==="manual"),referenceSource:w.referenceSource,
       type: 'withdrawal',
       status: stInfo.bucket,
       title: 'Withdrawal ' + titleSuffix,
@@ -6854,7 +6862,7 @@ function renderActivity(){
   const arr=baseRows.filter(a=>activityFilter==='all'||resolveActivityVisual(a).cat===activityFilter);
   const activityMarkup=arr.length?arr.map(a=>{
     const vis=resolveActivityVisual(a);
-    const refPart=a.referenceId?` • Ref: ${esc(a.referenceId)}`:'';
+    const refPart=a.referenceId?` • Ref: ${esc(vis.cat==="withdrawal"?tpWithdrawRef(a.referenceId,a.referenceSource==="manual"):a.referenceId)}`:'';
     return `<article class="list-card activity-entry ${vis.actClass}"><div class="activity-icon">${ledgerIcon(vis.iconKey)}</div><div class="activity-copy"><div class="topline"><h4>${esc(a.title||'Activity')}</h4><span class="status-badge">${esc(vis.badgeText)}</span></div><p class="act-meta-grey">${esc(a.message||'')}${refPart}</p><p class="act-meta-grey">${dt(a.createdAt)}</p></div></article>`;
   }).join(''):'<div class="list-card"><b>No activity yet</b></div>';
   if($('activityList').dataset.markup!==activityMarkup){$('activityList').innerHTML=activityMarkup;$('activityList').dataset.markup=activityMarkup;}
@@ -7345,7 +7353,7 @@ function renderReferral(){
   }
 }
 
-const prIcons = {"lock": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"3\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/></svg>", "support": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13v-2a9 9 0 0 1 18 0v5a5 5 0 0 1-5 5h-3\"/><rect x=\"3\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"17\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/></svg>", "terms": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8m-8 4h8m-8 4h5\"/></svg>", "logout": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v10M6 5a9 9 0 1 0 12 0\"/></svg>"};
+const prIcons = {apk:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>',"lock": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"10\" width=\"14\" height=\"11\" rx=\"3\"/><path d=\"M8 10V7a4 4 0 0 1 8 0v3\"/></svg>", "support": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 13v-2a9 9 0 0 1 18 0v5a5 5 0 0 1-5 5h-3\"/><rect x=\"3\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/><rect x=\"17\" y=\"11\" width=\"4\" height=\"7\" rx=\"2\"/></svg>", "terms": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8m-8 4h8m-8 4h5\"/></svg>", "logout": "<svg viewBox=\"0 0 24 24\" width=\"22\" height=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 2v10M6 5a9 9 0 1 0 12 0\"/></svg>"};
 function renderProfile(){
  if(!me)return;
  const u=state.user||{}, unlocked=commonUnlocked()&&!isBlocked();
@@ -7362,7 +7370,7 @@ function renderProfile(){
  const paintEmail=()=>{const at=email.lastIndexOf('@');const local=email.slice(0,at);$('prEmail').textContent=email?(emailHidden?(at>0?local[0]+'*'.repeat(Math.max(1,local.length-2))+(local.length>1?local.slice(-1):'')+email.slice(at):'******'):email):'—';$('prEmailToggle').textContent=emailHidden?'Show':'Hide';$('prEmailToggle').setAttribute('aria-pressed',String(emailHidden));};paintEmail();
  $('prEmailToggle').onclick=()=>{emailHidden=!emailHidden;try{localStorage.setItem(emailKey,emailHidden?'1':'0')}catch(_){toast('Privacy preference could not be saved on this device.')}paintEmail();};
  const loginDate=new Date(u.lastLoginAt||me.metadata?.lastSignInTime||0); $('lastLogin').textContent=loginDate.getTime()>0?loginDate.toLocaleString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true}).toUpperCase():'—';
- const actions=[['password','lock','Change Password'],['support','support','Customer Support'],['terms','terms','Terms & Conditions'],['logout','logout','Logout']];
+ const actions=[['password','lock','Change Password'],['support','support','Customer Support'],['terms','terms','Terms & Conditions'],['apk','apk','Download APK'],['logout','logout','Logout']];
  $('profileActions').innerHTML=actions.map(([k,i,n])=>`<button type="button" class="profile-row-btn ${k==='logout'?'is-logout':''}" data-profile-action="${k}"><span class="prow-icon">${prIcons[i]}</span><div class="prow-copy"><b>${esc(n)}</b></div><span class="prow-arrow">›</span></button>`).join('');
  document.querySelectorAll('[data-profile-action]').forEach(b=>b.onclick=()=>profileAction(b.dataset.profileAction));
  const hasAccount=Object.values(state.fundAccounts||{}).some(x=>Object.keys(x||{}).length>0);
@@ -8861,7 +8869,7 @@ function withdrawStatusHtml(w) {
 
   const extraLines = [];
   if (reqIdText) extraLines.push(`Request ID: ${esc(reqIdText)}`);
-  if (refText) extraLines.push(`Reference: ${esc(refText)}`);
+  if (refText) extraLines.push(`Reference: ${esc(tpWithdrawRef(refText,authRec.referenceSource==="manual"))}`);
   if ((stInfo.bucket === 'rejected' || stInfo.bucket === 'failed') && rejectText) {
     extraLines.push(`Reason: ${esc(rejectText)}`);
   }
@@ -9154,6 +9162,14 @@ function showWithdrawalSuccessPopupIfNeeded(){
 
 function showPreActivationNotice(){ return; }
 function profileAction(k){
+  if(k==='apk'){
+    const a=document.createElement('a');
+    a.href='https://github.com/ravindrabro351/tiranga-pay/releases/latest/download/TirangaPay.apk';
+    if(!navigator.userAgent.includes('; wv)'))a.download='Tiranga Pay.apk';
+    a.referrerPolicy='no-referrer';
+    document.body.appendChild(a);a.click();a.remove();
+    return;
+  }
   if(k==='logout')return modal(`<div class="pr-dialog pr-logout"><svg class="tp-power" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#fff" stroke="#ffae12" stroke-width="3"/><path d="M32 14v19M21 22a17 17 0 1 0 22 0" fill="none" stroke="#e90012" stroke-width="4" stroke-linecap="round"/></svg><h2>Logout ?</h2><p>Are you sure you want to logout<br>from your Tiranga Pay account?</p><div class="pr-dialog-buttons"><button class="soft" id="prDialogCancel">Cancel</button><button class="primary" id="prLogoutConfirm">Logout</button></div></div>`);
   if(k==='support')return supportModal();
   if(k==='password')return modal(`<div class="pr-dialog help-reset"><div class="help-emblem v17-reset-logo" aria-label="Tiranga Pay"></div><h2>Forgot Password?</h2><p>Send a password reset link to your registered email.</p><label class="reset-email"><input aria-label="Registered email" type="email" readonly value="${esc(me.email||'')}"></label><div class="pr-dialog-buttons"><button type="button" id="prDialogCancel">Cancel</button><button type="button" id="prResetConfirm">Send</button></div><p id="prResetMessage" role="status"></p></div>`);
@@ -10014,7 +10030,7 @@ $('registerBtn').onclick=async()=>{
   }
 };
 $('supportBeforeLogin').onclick=supportModal;
- $('logoutHome').onclick=()=>signOut(auth); $('notificationBtn').onclick=notificationsModal;
+ $('logoutHome').onclick=()=>profileAction('logout'); $('notificationBtn').onclick=notificationsModal;
 $('regProfilePhoto').onchange=async()=>{const input=$('regProfilePhoto'), file=input.files?.[0], preview=$('regPhotoPreview');preview.style.backgroundImage='';preview.classList.remove('has-photo');$('regPhotoAction').textContent='Choose';if(!file)return;try{const data=await prepareRegistrationPhoto(file);if(input.files?.[0]!==file)return;preview.style.backgroundImage=`url(${JSON.stringify(data)})`;preview.classList.add('has-photo');$('regPhotoAction').textContent='Change';$('registerMsg').textContent='';}catch(e){if(input.files?.[0]===file){input.value='';$('registerMsg').textContent=e.message;}}};
 document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>goPage(b.dataset.page));
 $('modal').addEventListener('click',e=>{if(e.target===$('modal')){closeModal();__tpUnwindOneLevel();}});
