@@ -5179,7 +5179,7 @@ html:has(#tpMailGate:not(.hidden)),body:has(#tpMailGate:not(.hidden)){overflow:h
     <section id="page-runstatus" class="page"><div class="sticky-page-top run-sticky-top"><div class="page-head"><h2>Account Run Status</h2><p>Fund-wise activation status</p></div></div><div id="runStatusCard" class="card run-card"></div><div id="runFunds" class="stack"></div></section>
 
     <section id="page-profile" class="page profile-page">
-<article class="profile-hero pr-hero"><div class="pr-top"><div class="profile-avatar-wrap"><div id="profileAvatar" class="profile-avatar">U</div></div><div class="pr-name"><h2 id="profileName">User</h2><div>User ID: <b id="profileUserCode">—</b></div></div><span id="profileStatus" class="pr-status">Not Active</span></div><div class="pr-vip"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 4-8 4 8 5-5-3 14H6z"/></svg><strong>VIP MEMBER</strong><small id="prVipText">VIP Member बनने के लिए एक Fund Activate करें।</small></div></article>
+<article class="profile-hero pr-hero"><div class="pr-top"><div class="profile-avatar-wrap"><div id="profileAvatar" class="profile-avatar">U</div><label id="tpPhotoEdit">✎<input id="tpPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Update profile photo"></label></div><div class="pr-name"><h2 id="profileName">User</h2><div>User ID: <b id="profileUserCode">—</b></div></div><span id="profileStatus" class="pr-status">Not Active</span></div><div class="pr-vip"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 6 5 5 4-8 4 8 5-5-3 14H6z"/></svg><strong>VIP MEMBER</strong><small id="prVipText">VIP Member बनने के लिए एक Fund Activate करें।</small></div></article>
 <section class="card pr-info"><h3><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg> Personal Information</h3><div class="pr-info-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span>Username</span><b id="prUsername">—</b></div><div class="pr-info-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="11" r="2"/><path d="M5 16h6m3-6h4m-4 4h4"/></svg><span>UID</span><b id="prUid">—</b></div><div class="pr-info-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m3 7 9 7 9-7"/></svg><span>Email ID</span><b id="prEmail">—</b><button id="prEmailToggle" type="button" aria-pressed="true">Show</button></div><div class="pr-info-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3H4c-3 8 9 20 17 17v-4l-5-2-2 3-7-7 3-2z"/></svg><span>Phone Number</span><b id="prPhone">—</b><button id="prPhoneToggle" type="button" aria-pressed="true">Show</button></div><div class="pr-info-row"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><span>ID Created</span><b id="profileRegistered">—</b></div><div class="pr-info-row pr-last"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg><span>Last Login</span><b id="lastLogin">—</b></div></section><div id="profileActions" class="profile-actions"></div>
       <section class="account-progress">
         <div class="progress-title"><b>Account Progress</b><span id="progressPercent">0%</span></div>
@@ -6157,7 +6157,7 @@ if (!window.__tpAuthDelegateBound) {
 function refreshCaptcha(){ captcha=String(Math.floor(100000+Math.random()*900000)); $('captchaCode').textContent=captcha; $('captchaInput').value=''; }
 function modal(html){ return __tpRunRecordedAction(() => ({ kind: 'genericModal', modalHtml: String(html || ''), modalFullscreen: !!($('modal')?.classList.contains('rp-fullscreen')) }), () => { $('modalBody').innerHTML=html; $('modal').classList.remove('hidden'); bindModal(); }); }
 function modalFullscreen(html){ return __tpRunRecordedAction(() => ({ kind: 'genericModal', modalHtml: String(html || ''), modalFullscreen: true }), () => { modal(html); $('modal').classList.add('rp-fullscreen'); }); }
-function closeModal(){ const prevSuppress = __tpSuppressNavRecord; __tpSuppressNavRecord = true; try { stopPaymentQrTimer(); $('modal').classList.remove('rp-fullscreen'); $('modal').classList.add('hidden'); $('modalBody').innerHTML=''; } finally { __tpSuppressNavRecord = prevSuppress; } }
+function closeModal(){ tpObserver?.disconnect(); const prevSuppress = __tpSuppressNavRecord; __tpSuppressNavRecord = true; try { stopPaymentQrTimer(); $('modal').classList.remove('rp-fullscreen'); $('modal').classList.add('hidden'); $('modalBody').innerHTML=''; } finally { __tpSuppressNavRecord = prevSuppress; } }
 function isBlocked(){ return state.user?.blocked === true; }
 function isFundActive(k){
   if(!FUND_KEYS.includes(k)) return false;
@@ -6701,11 +6701,31 @@ function render(){
   renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
 
-function setAvatar(el){
-  const photo=state.user?.profilePhoto;
-  el.textContent=photo?'':userInitial();
-  if(photo) el.style.setProperty('background-image',`url(${JSON.stringify(photo)})`,'important'); else el.style.removeProperty('background-image');
+function tpPhoto(u,account){
+ if(!u || (u.uid && u.uid!==account?.uid))return '';
+ return [u.profilePhoto,u.registrationPhoto,u.photoURL,u.profileImage,u.photoUrl,u.avatarUrl,u.avatar,account?.photoURL].map(p=>typeof p==='string'?p.trim():'').find(p=>/^data:image\/(?:jpeg|png|webp|jpg);base64,[A-Za-z0-9+/=]+$/i.test(p)||/^https:\/\//i.test(p))||'';
 }
+function setAvatar(el){
+ const photo=tpPhoto(state.user,me);
+ el.style.removeProperty('background-image');
+ if(!photo){el.textContent=userInitial();return}
+ if(el.firstElementChild?.getAttribute('src')===photo)return;
+ const img=new Image();img.alt='Profile photo';img.referrerPolicy='no-referrer';
+ img.onerror=()=>{if(el.firstElementChild===img)el.textContent=userInitial()};
+ el.replaceChildren(img);img.src=photo;
+}
+$('tpPhotoFile').onchange=async e=>{
+ const input=e.target,file=input.files?.[0],uid=me?.uid;
+ if(!file||!uid)return;
+ input.disabled=true;
+ try{
+  const data=await prepareRegistrationPhoto(file);
+  if(me?.uid!==uid||auth.currentUser?.uid!==uid)return;
+  await set(ref(db,'users/'+uid+'/profilePhoto'),data);
+  toast('Profile photo saved');
+ }catch(err){toast(err.message||'Could not save photo')}
+ finally{input.disabled=false;input.value=''}
+};
 
 function renderHome(){
   const u=state.user||{};
@@ -7383,9 +7403,63 @@ function renderProfile(){
  $('progSetup').textContent=hasAccount?'✓':'2'; $('progActivate').textContent=unlocked?'✓':'3'; $('progComplete').textContent=pct===100?'✓':'4';
 }
 
+let tpSeen={},tpOffset=0,tpExpiryTimer,tpObserver,tpLoaded=false,tpPaintKey='';
+function tpRows(personal,global,stamp){
+ return [[personal,'p_'],[global,'g_']].flatMap(([map,prefix])=>Object.entries(map||{}).filter(([,n])=>n&&typeof n==='object'&&(!n.expiresAt||Number(n.expiresAt)>stamp)).map(([id,n])=>({...n,key:prefix+id}))).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+}
+function tpInboxStart(uid){
+ const sync=(path,apply)=>subscribe(path,v=>{if(me?.uid===uid){apply(v);renderNotificationsBadge()}});
+ sync('.info/serverTimeOffset',v=>tpOffset=Number(v)||0);
+ sync('notificationReads/'+uid,v=>{tpSeen=v;tpLoaded=true});
+ sync('notifications/'+uid,v=>state.notifications=v);
+ sync('globalNotifications',v=>state.globalNotifications=v);
+}
+function tpInboxStop(){
+ clearTimeout(tpExpiryTimer);tpObserver?.disconnect();tpLoaded=false;tpSeen={};tpPaintKey='';tpOffset=0;
+ state.notifications={};state.globalNotifications={};state.user={};
+ if($('tpInbox'))closeModal();
+ for(const id of ['profileAvatar','homeAvatar'])$(id).replaceChildren();
+ $('notificationCount').classList.add('hidden');
+}
 function renderNotificationsBadge(){
-  const count=Object.keys(state.notifications||{}).length+Object.keys(state.globalNotifications||{}).length;
-  $('notificationCount').textContent=count; $('notificationCount').classList.toggle('hidden',count===0);
+ clearTimeout(tpExpiryTimer);
+ const stamp=Date.now()+tpOffset,uid=me?.uid;
+ if(!uid)return;
+ const rows=tpRows(state.notifications,state.globalNotifications,stamp);
+ const next=rows.reduce((min,n)=>n.expiresAt?Math.min(min,Number(n.expiresAt)):min,Infinity);
+ if(isFinite(next))tpExpiryTimer=setTimeout(renderNotificationsBadge,Math.min(2147480000,Math.max(10,next-stamp+5)));
+ const count=tpLoaded?rows.filter(n=>!tpSeen[n.key]).length:0;
+ const badge=$('notificationCount');
+ badge.textContent=String(count);badge.classList.toggle('hidden',!count);
+ $('notificationBtn').setAttribute('aria-label','Notifications, '+count+' unread');
+ const list=$('tpNotes');if(!list)return;
+ const signature=JSON.stringify(rows);
+ if(signature!==tpPaintKey){
+  tpPaintKey=signature;tpObserver?.disconnect();
+  list.innerHTML=rows.map(n=>'<article data-note="'+esc(n.key)+'"><header><b>'+esc(n.title||'Notification')+'</b><span>New</span></header><p>'+esc(n.message)+'</p><small>'+ (n.createdAt?esc(dt(n.createdAt)):'')+'</small></article>').join('')||'<div class="tpQuiet"><b>No notifications yet</b><p>New updates will appear here.</p></div>';
+  tpObserver=new IntersectionObserver(entries=>{
+   if(me?.uid!==uid||document.hidden||!list.isConnected||$('modal').classList.contains('hidden'))return;
+   const patch={};
+   for(const item of entries){
+    const key=item.target.parentElement?.dataset.note;
+    if(item.isIntersecting&&item.intersectionRatio>=.5&&key&&!tpSeen[key]&&list.contains(item.target))patch[key]=true;
+   }
+   if(Object.keys(patch).length)update(ref(db,'notificationReads/'+uid),patch).catch(()=>toast('Unable to save read status'));
+  },{root:list,threshold:.5});
+  list.querySelectorAll('article header').forEach(el=>tpObserver.observe(el));
+ }
+ list.querySelectorAll('article').forEach(el=>el.classList.toggle('seen',!!tpSeen[el.dataset.note]));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&me){tpPaintKey='';renderNotificationsBadge()}});
+function notificationsModal(){
+ $('modal').classList.remove('rp-fullscreen');
+ modal('<section id="tpInbox" role="dialog" aria-modal="true" aria-labelledby="tpInboxTitle"><header><h2 id="tpInboxTitle">Notifications</h2><button aria-label="Close notifications" id="tpInboxClose">×</button></header><div id="tpNotes"></div></section>');
+}
+function tpBindInbox(){
+ if(!$('tpInbox'))return;
+ tpPaintKey='';renderNotificationsBadge();
+ $('tpInboxClose').onclick=()=>$('modalClose').click();
+ $('tpInboxClose').focus();
 }
 
 function openFeature(k){
@@ -9216,10 +9290,7 @@ function openCustomerSupportLink(url){
   // Android WebView intercepts Telegram URLs and launches the installed Telegram app.
   window.location.href=link;
 }
-function notificationsModal(){
-  const arr=[...Object.entries(state.notifications||{}).map(([id,n])=>({id,...n})),...Object.entries(state.globalNotifications||{}).map(([id,n])=>({id,...n,global:true}))].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
-  modal(`<h2>Notifications</h2>${arr.map(n=>`<div class="account-entry"><b>${esc(n.title||'Notification')}</b><br><small>${esc(n.message||'')}<br>${dt(n.createdAt)}</small></div>`).join('')||'<div class="notice-box">No notifications.</div>'}`);
-}
+
 const tpPolicyItems=[['Privacy Policy','privacyPolicy','shield'],['Terms & Conditions','terms','doc'],['Fund Policy','fundPolicy','coin'],['Withdrawal Policy','withdrawalPolicy','wallet'],['Bonus Policy','bonusPolicy','gift']];
 function tpPolicyIcon(kind){const paths={shield:'<path d="M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6zM7 12l3 3 7-7"/>',doc:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 7h8m-8 5h8m-8 5h6"/>',coin:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M15 11h6v5h-6z"/>',gift:'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8C2 8 5 0 12 8c7-8 10 0 0 0"/>'};return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[kind]||paths.doc}</svg>`;}
 function openSinglePolicyPage(title,content){const item=tpPolicyItems.find(x=>x[0]===title)||tpPolicyItems[0];return __tpRunRecordedAction(()=>({kind:'policyDetail',title,policyKey:item[1],content}),()=>{window.__tpCurrentPolicyTitle=title;const raw=String(content||'').trim();modalFullscreen(`<section class="tp-policy-detail"><header><button type="button" id="tpPolicyBack" aria-label="Back">←</button><span class="tp-policy-symbol ${item[2]}">${tpPolicyIcon(item[2])}</span><h2>${esc(title)}</h2></header><article>${raw?esc(raw):'Company ne is policy ki detail abhi add nahi ki hai.'}</article></section>`);$('tpPolicyBack').onclick=()=>__tpUnwindOneLevel();});}
@@ -9260,6 +9331,7 @@ function openUpiApp(app,url){
 }
 
 function bindModal(){
+ tpBindInbox();
  document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});
  document.querySelectorAll('[data-v12-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-v12-filter]').forEach(x=>x.classList.toggle('selected',x===b));let n=0;document.querySelectorAll('[data-v12-entry]').forEach(x=>{x.hidden=b.dataset.v12Filter!=='all'&&x.dataset.v12Entry!==b.dataset.v12Filter;if(!x.hidden)n++;});const e=document.querySelector('.v12-empty');if(e)e.hidden=n>0;});
 
@@ -9901,7 +9973,7 @@ onAuthStateChanged(auth,async user=>{
     if(user){ localStorage.setItem('tpLoggedInFlag','1'); localStorage.setItem('tp_user_session_v1', JSON.stringify({ uid: user.uid, email: user.email || '', updatedAt: Date.now() })); }
     else { localStorage.removeItem('tpLoggedInFlag'); localStorage.removeItem('tp_user_session_v1'); }
   }catch(_){}
-  clearUserListeners(); balanceReady.clear(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
+  clearUserListeners(); tpInboxStop(); balanceReady.clear(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
   __tpAuthKnown = true; __tpAuthLoggedIn = !!me;
   if (!__tpAuthLoggedIn && __tpRouteStack.length > 0) {
     __tpRouteStack = [{ kind: 'auth', which: __tpGetAuthSub() }];
@@ -9926,7 +9998,7 @@ onAuthStateChanged(auth,async user=>{
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
     subscribe(`instantReferralClaims/${user.uid}`,v=>{if(me?.uid !== user.uid) return; state.instantReferralClaims=v||{};v68ClaimsReadyUid=user.uid;render();});
-    subscribe(`users/${user.uid}`,v=>{queuePaidBonuses('user');state.user=v;tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
+    subscribe(`users/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('user');state.user=v;setAvatar($('homeAvatar'));setAvatar($('profileAvatar'));tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{queuePaidBonuses('pay');state.payments=v;render()});
     subscribe(`transactions/${user.uid}`,v=>{queuePaidBonuses('tx');state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
@@ -9934,10 +10006,10 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
     subscribe(`bonusClaimRequests/${user.uid}`,v=>{state.bonusClaimRequests=v||{};if(typeof render==='function')render()});subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
-    subscribe(`notifications/${user.uid}`,v=>{state.notifications=v;render()});
+    tpInboxStart(user.uid);
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
     subscribe('settings',v=>{queuePaidBonuses('settings');state.settings=v||{};render()});
-    subscribe(`globalNotifications`,v=>{state.globalNotifications=v;render()});
+    
     subscribe(`partnerships`,v=>{state.partnerships=v;render()});
     subscribe(`bonusClaims/${user.uid}`,v=>{state.bonusClaim=v;render()});
     subscribe(`referralStats/${user.uid}`,v=>{refreshReferralRewardState(v); refreshReferralLive();});
@@ -10583,5 +10655,64 @@ html body #modal #modalBody .v83-entry-card :is(input,button){min-height:44px!im
  el('#tpMore').onclick=()=>el('[data-page="activity"]').click();
 })();
 </script>
-</body>
+<style id="tpInboxStyles">html body #appView :is(#homeAvatar,#profileAvatar){position:relative!important;border-radius:50%!important;overflow:hidden!important}
+html body #appView :is(#homeAvatar,#profileAvatar)>img{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;object-fit:cover!important;border-radius:50%;z-index:1}
+#tpPhotoEdit{position:absolute;bottom:-4px;right:-5px;display:grid;place-items:center;width:28px;height:28px;border:2px solid white;border-radius:50%;color:white;background:#067442;cursor:pointer;z-index:3}
+#tpPhotoEdit:focus-within{outline:2px solid orange}
+#tpPhotoFile{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+html body #notificationBtn #notificationCount.hidden{display:none!important}
+html body #modal#modal:not(.hidden):has(#tpInbox){display:flex!important;align-items:center!important;justify-content:center!important;position:fixed!important;inset:0!important;padding:14px!important;background:#09233766!important;backdrop-filter:blur(5px)}
+html body #modal#modal:has(#tpInbox) .modal-card{width:min(100%,490px)!important;max-inline-size:100%!important;height:auto!important;max-height:100%!important;min-height:0!important;margin:auto!important;overflow:auto!important;padding:0!important;border-radius:26px!important;background:white!important;box-shadow:0 16px 55px #09233735!important}
+html body #modal#modal:has(#tpInbox) #modalBody{padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important}
+html body #modal:has(#tpInbox) #modalClose{display:none!important}
+#tpInbox:before{content:"";display:block;height:6px;background:linear-gradient(90deg,#ff9820,#ffeac7,#fff,#098244)}
+#tpInbox>header,#tpNotes header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#tpInbox>header{padding:16px 18px;background:linear-gradient(115deg,#fff7e6,#fff,#effcf4)}
+#tpInbox>header h2{font-size:22px!important;color:#105c38!important;margin:0!important}
+#tpInboxClose{width:40px;height:40px;font-size:25px;color:#075937;background:#fff;border-radius:50%;border:1px solid #d7e7dd}
+#tpNotes{overflow:auto;max-height:min(56dvh,520px);padding:0 16px 16px;overscroll-behavior:contain;overflow-wrap:anywhere}
+#tpNotes article{padding:14px;margin-top:10px;background:#f4fbf7;border:1px solid #cde6d6;border-radius:16px;color:#14442c}
+#tpNotes article.seen{background:white;border-color:#e1e9e5;color:#243746}
+#tpNotes article.seen span{visibility:hidden}
+#tpNotes header span{padding:3px 8px;font-size:12px;border-radius:20px;background:#08733d;color:#fff}
+#tpNotes p{white-space:pre-wrap;line-height:1.5;margin:6px 0;color:#364754}
+#tpNotes small{color:#586670}
+.tpQuiet{text-align:center;padding:32px 8px;color:#175239}
+html body #authView.auth-shell:not(.hidden){box-sizing:border-box!important;overflow:auto!important;max-width:100%!important;width:100%!important;margin:auto!important;min-height:0!important;height:100dvh!important;padding:18px 14px!important;align-items:center!important;justify-content:flex-start!important}
+html body #authView.auth-shell:not(.hidden) .auth-brand{margin:auto auto 0!important;flex:none!important}
+html body #authView.auth-shell :is(#welcomeBox,#loginBox,#registerBox):not(.hidden){width:100%!important;max-width:520px!important;flex:none!important;box-sizing:border-box!important;margin:8px auto auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+html body #authView.auth-shell input:not([type=file]){font-size:16px!important;min-width:0!important;max-width:100%!important}
+html body #authView.auth-shell .wide{min-height:46px!important}
+html body #authView.auth-shell #forgotBox:not(.hidden){overflow:auto!important;max-height:100%!important}
+html body #tpMailGate:not(.hidden){overflow:auto!important;grid-template:auto / 100%!important}
+html body #tpMailGate #tpMailShell{transform:none!important;margin:auto}
+@media(min-width:740px){
+html body #authView.auth-shell:not(.hidden){--field:50px;--space:15px;--logo:78px;gap:18px!important;padding:32px!important}
+html body #authView.auth-shell :is(#loginBox,#welcomeBox,#registerBox):not(.hidden){padding:30px!important;border-radius:26px!important;box-shadow:0 12px 45px #14513414!important}
+html body #authView.auth-shell #registerBox:not(.hidden){max-width:660px!important}
+html body #authView.auth-shell :is(#loginBox,#registerBox) label{font-size:15px!important;line-height:1.4!important}
+html body #authView.auth-shell :is(#loginBox,#registerBox,#welcomeBox) h2{font-size:26px!important}
+html body #authView.auth-shell .wide{font-size:18px!important;min-height:52px!important}
+html body #authView.auth-shell #loginBox input{height:50px!important}
+html body #tpMailGate #tpMailShell{width:min(100%,560px)!important;font-size:17px}
+}
+@media(min-width:1000px) and (min-aspect-ratio:1/1){
+html body #authView.auth-shell:not(.hidden){display:grid!important;grid-template-columns:minmax(260px,420px) minmax(490px,640px)!important;align-content:safe center!important;justify-content:center!important;gap:4vw!important;background:linear-gradient(130deg,#ffebce,#fff 48%,#def7e9)!important}
+html body #authView.auth-shell:not(.hidden) .auth-brand{display:flex!important;flex-direction:column!important;align-items:center!important;margin:auto!important;text-align:center!important;gap:12px!important}
+html body #authView.auth-shell .auth-brand h1{align-self:center!important;font-size:36px!important}
+html body #authView.auth-shell .auth-brand #authTagline{align-self:center!important;font-size:17px!important;line-height:1.4!important}
+html body #authView.auth-shell .auth-brand .ravan-logo,html body #authView.auth-shell .auth-brand .ravan-logo img.v16-brand{width:118px!important;height:118px!important;max-height:none!important;flex:none!important}
+html body #authView.auth-shell :is(#loginBox,#registerBox,#welcomeBox):not(.hidden){margin:auto!important}
+}
+@media(min-width:740px) and (max-aspect-ratio:2/3){
+html body #authView.auth-shell:not(.hidden),html body #tpMailGate:not(.hidden){zoom:2!important;width:50vw!important;height:50dvh!important;padding:14px!important;--field:46px;--space:10px}
+html body #authView.auth-shell :is(#loginBox,#registerBox,#welcomeBox):not(.hidden){padding:16px!important}
+html body #authView.auth-shell #forgotBox:not(.hidden){height:50dvh!important;width:50vw!important}
+html body #modal#modal:has(#tpInbox) #tpNotes{max-height:32dvh!important}
+}
+@media(max-width:360px){
+html body #authView.auth-shell #registerBox>.pair{grid-column:1/-1!important}
+html body #authView.auth-shell #registerBox .reg-photo-box{flex-wrap:wrap!important}
+}
+</style></body>
 </html>

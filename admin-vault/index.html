@@ -355,7 +355,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
     <section id="panel-policies" class="panel"><div class="section-head"><div><h2>Policies & App Content</h2><p>Content updates appear in the User App</p></div></div><div class="box form-stack"><label>Fund Policy<textarea id="fundPolicy"></textarea></label><label>Privacy Policy<textarea id="privacyPolicy"></textarea></label><label>Terms & Conditions<textarea id="terms"></textarea></label><label>Withdrawal Policy<textarea id="withdrawalPolicy"></textarea></label><label>Bonus Policy<textarea id="bonusPolicy"></textarea></label><label>Support Policy<textarea id="supportPolicy"></textarea></label><label>App Tagline<input id="appTagline" placeholder="Bharat ka Vishwas, Tirange ke Saath"></label><label>Payment Warning<textarea id="paymentWarning" placeholder="Fake UTR warning"></textarea></label><button id="savePoliciesBtn" class="btn green">Save Policies & Content</button></div></section>
 
-    <section id="panel-notificationsActivity" class="panel"><div class="section-head"><div><h2>Notifications & Activity</h2><p>Send global or user-specific notifications</p></div></div><div class="two-col"><div class="box form-stack"><label>Recipient<select id="notifyUser"></select></label><label>Title<input id="notifyTitle" placeholder="Notification title"></label><label>Message<textarea id="notifyMessage" placeholder="Message"></textarea></label><button id="sendNotificationBtn" class="btn green">Send Notification</button></div><div class="box"><h3>Recent Admin Activity</h3><div id="activityFeedBody" class="feed"></div></div></div></section>
+    <section id="panel-notificationsActivity" class="panel"><div class="section-head"><div><h2>Notifications & Activity</h2><p>Send global or user-specific notifications</p></div></div><div class="two-col"><div class="box form-stack"><label>Recipient<select id="notifyUser"></select></label><label>Title<input id="notifyTitle" placeholder="Notification title"></label><label>Message<textarea id="notifyMessage" placeholder="Message"></textarea></label><label>Keep notification for<select id="tpDuration"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="360">6 hours</option><option value="720">12 hours</option><option value="1440" selected>24 hours</option><option value="10080">7 days</option><option value="custom">Custom time</option><option value="0">Permanent</option></select></label><div id="tpCustomWrap" hidden><label>Minutes<input id="tpMinutes" type="number" min="1" max="5256000" step="1"></label></div><button id="sendNotificationBtn" class="btn green">Send Notification</button><h3>Active notifications</h3><div id="tpSent"></div><style>#tpCustomWrap[hidden]{display:none!important}#tpSent{max-height:480px;overflow:auto;overflow-wrap:anywhere}#tpSent article{padding:12px;border-bottom:1px solid #deded8}#tpSent small{display:block;color:#57655e}#tpSent p{white-space:pre-wrap}#tpSent button{margin-top:8px;background:#ffeded;color:#a32121}</style></div><div class="box"><h3>Recent Admin Activity</h3><div id="activityFeedBody" class="feed"></div></div></div></section>
 
 
 <section id="panel-settings" class="panel"><div class="box" id="tpEmailPolicy">
@@ -2101,7 +2101,74 @@ function normalizeTelegramLink(value){
 }
 function isTelegramDestination(value){const v=String(value||'').trim();return !v||/^(tg:\/\/|https?:\/\/(?:www\.)?(?:t\.me|telegram\.me|telegram\.dog)(?:\/|$))/i.test(v);}
 function renderNotifications(){$('activityFeedBody').innerHTML=feedRows().slice(0,150).map(a=>`<div class="feed-item"><b>${esc(a.title||'Activity')}</b><small>${esc(tpOldWdMessage(a.title,a.message||''))} • ${dt(a.createdAt)}</small></div>`).join('')||'<div class="empty">No activity.</div>';}
-async function sendNotification(){const target=$('notifyUser').value,title=$('notifyTitle').value.trim(),message=$('notifyMessage').value.trim();if(!title||!message)return toast('Title and message required.');const path=target==='all'?'globalNotifications':`notifications/${target}`;const r=push(ref(db,path));await set(r,{id:r.key,title,message,createdAt:now(),createdBy:me.uid});await audit('NOTIFICATION_SENT',{target,title});await adminActivity('Notification sent',`${target==='all'?'All Users':userLabel(target)} • ${title}`);$('notifyTitle').value='';$('notifyMessage').value='';toast('Notification sent.');}
+let tpSentGlobal={},tpSentUser={},tpAdminOffset=0,tpSweepTimer,tpAdminSubs=[],tpClockReady=false;
+const tpRemoving=new Set();
+function tpStopSent(){
+ tpAdminSubs.splice(0).forEach(off=>off());clearTimeout(tpSweepTimer);
+ tpSentGlobal={};tpSentUser={};tpClockReady=false;
+ $('tpSent').replaceChildren();
+}
+function tpStartSent(uid){
+ tpStopSent();
+ for(const [path,assign] of [['globalNotifications',v=>tpSentGlobal=v],['notifications',v=>tpSentUser=v],['.info/serverTimeOffset',v=>{tpAdminOffset=Number(v)||0;tpClockReady=true}]]){
+  tpAdminSubs.push(onValue(ref(db,path),snap=>{if(me?.uid===uid){assign(snap.val()||{});tpShowSent()}},e=>toast(e.message)));
+ }
+}
+function tpShowSent(){
+ clearTimeout(tpSweepTimer);
+ if(!me||!tpClockReady)return;
+ const stamp=Date.now()+tpAdminOffset,rows=[],expired={};let next=Infinity;
+ function collect(map,target,path){
+  for(const [id,n] of Object.entries(map||{})){
+   if(!n||typeof n!=='object')continue;
+   const key=path+'/'+id;
+   if(n.expiresAt&&n.expiresAt<=stamp){
+    if(!tpRemoving.has(key))expired[key]=null;continue;
+   }
+   if(n.expiresAt)next=Math.min(next,n.expiresAt);
+   rows.push({...n,key,target});
+  }
+ }
+ collect(tpSentGlobal,'All Users','globalNotifications');
+ for(const [uid,map] of Object.entries(tpSentUser))collect(map,userLabel(uid),'notifications/'+uid);
+ rows.sort((a,b)=>b.createdAt-a.createdAt);
+ const host=$('tpSent');
+ host.innerHTML=rows.map((n,i)=>'<article><b>'+esc(n.title)+'</b><small>'+esc(n.target)+' · '+esc(dt(n.createdAt))+'</small><p>'+esc(n.message)+'</p><small>'+(n.expiresAt?'Expires '+esc(dt(n.expiresAt)):'Permanent')+'</small><button class="btn" data-delete-note="'+i+'">Delete</button></article>').join('')||'<p>No active notifications.</p>';
+ host.onclick=async e=>{
+  const btn=e.target.closest('[data-delete-note]');if(!btn)return;
+  const n=rows[Number(btn.dataset.deleteNote)];
+  if(!n||!confirm('Delete this notification?'))return;
+  try{await remove(ref(db,n.key));await audit('NOTIFICATION_DELETED',{key:n.key})}catch(err){toast(err.message)}
+ };
+ if(isFinite(next))tpSweepTimer=setTimeout(tpShowSent,Math.min(2147480000,Math.max(10,next-stamp+5)));
+ const keys=Object.keys(expired);
+ if(keys.length){
+  keys.forEach(k=>tpRemoving.add(k));
+  update(ref(db),expired).catch(e=>{toast(e.message);setTimeout(tpShowSent,60000)}).finally(()=>keys.forEach(k=>tpRemoving.delete(k)));
+ }
+}
+$('tpDuration').onchange=()=>{$('tpCustomWrap').hidden=$('tpDuration').value!=='custom'};
+function tpMinutes(v,input){
+ const m=Number(v==='custom'?input:v);
+ if(!Number.isSafeInteger(m)||m<0||m>5256000||(m===0&&v!=='0'))throw Error('Choose 1 to 5256000 whole minutes.');
+ return m;
+}
+async function sendNotification(){
+ const target=$('notifyUser').value,title=$('notifyTitle').value.trim(),message=$('notifyMessage').value.trim();
+ if(!target||!title||!message)return toast('Recipient, title and message required.');
+ if(!tpClockReady)return toast('Waiting for server time. Try again.');
+ const minutes=tpMinutes($('tpDuration').value,$('tpMinutes').value);
+ const path=target==='all'?'globalNotifications':'notifications/'+target;
+ const r=push(ref(db,path)),createdAt=Date.now()+tpAdminOffset;
+ $('sendNotificationBtn').disabled=true;
+ try{
+  await set(r,{id:r.key,title,message,createdAt,createdBy:me.uid,expiresAt:minutes?createdAt+minutes*60000:0});
+  $('notifyTitle').value='';$('notifyMessage').value='';toast('Notification sent.');
+  await audit('NOTIFICATION_SENT',{target,title,minutes});
+  await adminActivity('Notification sent',(target==='all'?'All Users':userLabel(target))+' • '+title);
+ }finally{$('sendNotificationBtn').disabled=false}
+}
+
 
 /* TP_EMAIL_POLICY_V1 */
 let tpPolicySaving=false, tpPolicyReady=false, tpPolicyOn=true;
@@ -2478,6 +2545,7 @@ function subscribe(path,cb){return onValue(ref(db,path),s=>{cb(s.val()||{});rend
 
 bindStatic();
 onAuthStateChanged(auth,async user=>{
+  tpStopSent();
   me=user||null;
   if(!user){
     localStorage.removeItem('tp_admin_session_v1');
@@ -2489,6 +2557,7 @@ onAuthStateChanged(auth,async user=>{
   showLoading(true);
   try{
     await verifyAdminAndOpenPanel(user);
+    if(me?.uid===user.uid)tpStartSent(user.uid);
     if(adminSubscriptionsStartedFor!==user.uid){
       adminSubscriptionsStartedFor=user.uid;
       startAdminSubscriptions();

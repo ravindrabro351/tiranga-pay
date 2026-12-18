@@ -360,6 +360,14 @@
         ".read": "auth != null && auth.uid == $uid",
         ".write": "(auth != null && auth.uid == $uid && !root.child('users').child($uid).exists() && newData.isNumber() && newData.val() == now && (!data.exists() || now >= data.val() + 60000)) && root.child('settings').child('emailVerificationRequired').val() !== false"
       }
+    },
+    "notificationReads": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$note": {
+          ".write": "auth != null && auth.uid == $uid && newData.val() == true && ($note.matches(/^[pg]_.+$/))"
+        }
+      }
     }
   }
 }
