@@ -37,6 +37,37 @@ public class MainActivity extends Activity {
                 && page.getPath() != null && page.getPath().startsWith("/user/");
     }
 
+    private boolean tpHistory;
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        if("com.ravanpay.app.HISTORY".equals(intent.getAction())&&isAccountPage()){
+            webView.evaluateJavascript("window.dispatchEvent(new Event('tpOpenLedger'))",null);
+        }
+    }
+    private void attachLedger(){
+        LedgerAlerts.setup(this);
+        tpHistory="com.ravanpay.app.HISTORY".equals(getIntent().getAction());
+        if(!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER))return;
+        androidx.webkit.WebViewCompat.addWebMessageListener(webView,"TirangaLedger",
+            java.util.Collections.singleton("https://tirangapayroyalhub.web.app"),
+            (view,message,origin,main,reply)->{
+                if(!main||!isAccountPage())return;
+                try{
+                    JSONObject data=new JSONObject(message.getData());
+                    String uid=data.optString("uid");
+                    if("session".equals(data.optString("action"))){
+                        LedgerAlerts.session(this,uid);
+                        if(uid.isEmpty())return;
+                        if(tpHistory){
+                            tpHistory=false;
+                            reply.postMessage(new JSONObject().put("uid",uid).put("open",true).toString());
+                        }
+                        // TP_FCM_HOOK
+                    }else if("entry".equals(data.optString("action")))LedgerAlerts.show(this,data);
+                }catch(Exception ignored){}
+            });
+    }
+
     private void installPhotoPicker() {
         webView.setWebChromeClient(new android.webkit.WebChromeClient() {
             @Override
@@ -185,6 +216,7 @@ public class MainActivity extends Activity {
             if (latestApkUrl().equals(url) && isAccountPage()) downloadTirangaPay();
         });
         installPhotoPicker();
+        attachLedger();
         webView.loadUrl(USER_PANEL_URL);
         checkForAppUpdate();
     }

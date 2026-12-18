@@ -6806,6 +6806,63 @@ function ledgerIcon(type){
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[type]||paths.credit}</svg>`;
 }
 
+function tpEvent(t,fallback,wdStatus){
+ if(!t||t.simulated||t.isSimulated||/demo|sim/i.test(t.source||''))return null;
+ let kind=String(t.type||'credit').toLowerCase();
+ if(!['bonus','credit','debit','commission','withdrawal'].includes(kind))kind='transaction';
+ let status=String(wdStatus||t.status||'completed').toLowerCase().trim();
+ if(['paid','success','completed','verified','approved','credited'].includes(status))status='completed';
+ else if(['declined','rejected'].includes(status))status='rejected';
+ else if(['failed','error'].includes(status))status='failed';
+ else if(!['cancelled','processing','pending','verifying'].includes(status))status='updated';
+ const w=kind==='withdrawal';
+ const key=w&&t.withdrawalId?String(t.withdrawalId).toUpperCase():String(t.transactionId||fallback);
+ const amount=Number(w?(t.amountInr??t.amount):t.amount);
+ return {key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
+}
+
+let tpAlertsUser='',tpAlertsSeen=null,tpWakeTimer=0;
+function tpSendAlert(msg){
+ try{window.TirangaLedger?.postMessage(JSON.stringify(msg))}catch(_){}
+}
+function tpSession(uid){
+ clearTimeout(tpWakeTimer);tpAlertsSeen=null;tpAlertsUser=uid;
+ if(!window.TirangaLedger)return;
+ window.TirangaLedger.onmessage=async e=>{
+  try{
+   const info=JSON.parse(e.data);
+   if(!uid||me?.uid!==uid||uid!==info.uid)return;
+   if(info.open)goPage('transactions');
+   if(info.token&&info.device)await set(ref(db,'tpAlertDevices/'+uid+'/'+info.device),{token:info.token,updated:serverTimestamp()});
+  }catch(_){console.warn('Transaction push registration unavailable')}
+ };
+ tpSendAlert({action:'session',uid});
+}
+function tpLedgerChanged(){
+ clearTimeout(tpWakeTimer);
+ if(!window.TirangaLedger||!tpAlertsUser||me?.uid!==tpAlertsUser||!balanceReady.has('transactions')||!balanceReady.has('withdrawals'))return;
+ const first=tpAlertsSeen===null;
+ if(first)tpAlertsSeen=new Set();
+ const map=getWithdrawalRecordsByCanonicalId();
+ for(const t of txArray().slice().reverse()){
+  let st;
+  if(t.type==='withdrawal'){
+   const w=map.get(canonicalWithdrawalId(t));
+   if(w?.simulated||w?.isSimulated)continue;
+   st=resolveAuthoritativeWithdrawalStatus(t,w||t).bucket;
+  }
+  const data=tpEvent(t,t.id,st);
+  if(!data||tpAlertsSeen.has(data.key))continue;
+  tpAlertsSeen.add(data.key);
+  if(!first)tpSendAlert({...data,action:'entry',uid:tpAlertsUser});
+ }
+ const stamp=now();
+ const next=Object.values(state.transactions||{}).reduce((v,t)=>Number(t?.availableAt)>stamp?Math.min(v,Number(t.availableAt)):v,Infinity);
+ if(isFinite(next))tpWakeTimer=setTimeout(tpLedgerChanged,Math.min(2147480000,next-stamp+15));
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpLedgerChanged()});
+window.addEventListener('tpOpenLedger',()=>{if(me)goPage('transactions')});
+
 function renderTransactions(){
   const filters=['all','credit','debit','commission','bonus','withdrawal'];
   $('txFilters').innerHTML=filters.map(f=>`<button data-txf="${f}" class="${txFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
@@ -9946,7 +10003,7 @@ onAuthStateChanged(auth,async user=>{
     if(user){ localStorage.setItem('tpLoggedInFlag','1'); localStorage.setItem('tp_user_session_v1', JSON.stringify({ uid: user.uid, email: user.email || '', updatedAt: Date.now() })); }
     else { localStorage.removeItem('tpLoggedInFlag'); localStorage.removeItem('tp_user_session_v1'); }
   }catch(_){}
-  clearUserListeners(); tpInboxStop(); balanceReady.clear(); me=user||null; window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
+  clearUserListeners(); tpInboxStop(); balanceReady.clear(); me=user||null; tpSession(me?.uid||""); window.__tpFirebaseUser=me; window.__tpFirebaseAuth=auth;
   __tpAuthKnown = true; __tpAuthLoggedIn = !!me;
   if (!__tpAuthLoggedIn && __tpRouteStack.length > 0) {
     __tpRouteStack = [{ kind: 'auth', which: __tpGetAuthSub() }];
@@ -9973,11 +10030,11 @@ onAuthStateChanged(auth,async user=>{
     subscribe(`instantReferralClaims/${user.uid}`,v=>{if(me?.uid !== user.uid) return; state.instantReferralClaims=v||{};v68ClaimsReadyUid=user.uid;render();});
     subscribe(`users/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('user');state.user=v;setAvatar($('homeAvatar'));setAvatar($('profileAvatar'));tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{queuePaidBonuses('pay');state.payments=v;render()});
-    subscribe(`transactions/${user.uid}`,v=>{queuePaidBonuses('tx');state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');render()});
+    subscribe(`transactions/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('tx');state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');tpLedgerChanged();render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
     subscribe(`fundAccounts/${user.uid}`,v=>{state.fundAccounts=v;render()});
     subscribe(`fundSetupCodes/${user.uid}`,v=>{state.fundCodes=v;render()});
-    subscribe(`bonusClaimRequests/${user.uid}`,v=>{state.bonusClaimRequests=v||{};if(typeof render==='function')render()});subscribe(`withdrawals/${user.uid}`,v=>{state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
+    subscribe(`bonusClaimRequests/${user.uid}`,v=>{state.bonusClaimRequests=v||{};if(typeof render==='function')render()});subscribe(`withdrawals/${user.uid}`,v=>{if(me?.uid!==user.uid)return;state.withdrawals=v;withdrawalReady.withdrawals=true;balanceReady.add('withdrawals');tpLedgerChanged();render();setTimeout(showWithdrawalSuccessPopupIfNeeded,80);});
     subscribe(`userActivationOverrides/${user.uid}`,v=>{state.overrides=v;render()});
     tpInboxStart(user.uid);
     subscribe(`activationNotices/${user.uid}`,v=>{state.activationNotices=v;render()});
