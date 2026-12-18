@@ -21,7 +21,7 @@ public final class PaymentParser {
     }
 
     private static final Pattern BLOCK_PATTERN = Pattern.compile(
-            "\\b(debit|debited|otp|one\\s*time\\s*password|failed|declined|txn\\s*failed|reversed|refund|withdrawn)\\b",
+            "\\b(debit|debited|otp|one\\s*time\\s*password|failed|declined|txn\\s*failed)\\b",
             Pattern.CASE_INSENSITIVE
     );
 
