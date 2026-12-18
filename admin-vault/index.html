@@ -1541,6 +1541,35 @@ await setPersistence(auth, browserLocalPersistence).catch(()=>{});
 const db = getDatabase(app);
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+/* WD_DISPLAY_V3 */
+function wdINR(w){
+ const crypto=String(w.type).toLowerCase()==='crypto';
+ const values=crypto?[w.amountInr,w.details?.inrValue]:[w.amountInr,w.amount];
+ for(const n of values)if(Number.isFinite(Number(n))&&Number(n)>0)return Number(n);
+ return null;
+}
+function wdLabel(w){
+ const inr=wdINR(w),rs=inr===null?'INR unavailable':money(inr);
+ if(w.type!=='crypto')return rs+' • '+(w.type==='upi'?'UPI':'Bank');
+ const unit=String(w.details?.asset||'').toUpperCase();
+ const qty=Number(w.amount).toLocaleString('en-US',{maximumFractionDigits:8});
+ return qty+' '+(['BTC','USDT'].includes(unit)?unit:'Crypto')+' — '+rs;
+}
+function wdTxLabel(t,w){
+ if(w)return wdLabel(w);
+ if(t.withdrawalMethod)return wdLabel({type:t.withdrawalMethod,amount:t.assetAmount??t.amount,amountInr:t.amountInr,details:{asset:t.asset}});
+ return t.amountInr>0?money(t.amountInr):'Amount unavailable';
+}
+function wdUnique(rows){
+ const ids=new Set();
+ return rows.filter(t=>{
+  if(t.type!=='withdrawal'||!t.withdrawalId)return true;
+  const key=JSON.stringify([t.uid||'',String(t.withdrawalId).toUpperCase()]);
+  if(ids.has(key))return false;
+  ids.add(key);return true;
+ });
+}
+
 const money = n => '₹' + Number(n || 0).toLocaleString('en-IN', {maximumFractionDigits:2});
 const dt = t => t ? new Date(Number(t)).toLocaleString('en-IN') : '—';
 const now = () => Date.now();
@@ -1659,8 +1688,8 @@ async function editUser(uid){
   const nextStatus=String(status).trim().toLowerCase()==='running'?'running':'stopped';
   const blocked=String(blockedRaw).trim().toLowerCase()==='yes';
   const oldBonus=Number(u.bonusClaimed?settings.bonusAmount||0:0);
-  const held=withdrawalRows().filter(w=>w.uid===uid&&['pending','processing'].includes(String(w.status||'').toLowerCase())).reduce((s,w)=>s+Number(w.amount||0),0);
-  const withdrawableBalance=Math.max(0,commission+oldBonus-held);
+  // Pending and paid amounts are deducted once from the gross balance by the user app.
+  const withdrawableBalance=Math.max(0,Number((Number(u.withdrawableBalance??(Number(u.commission||0)+oldBonus))+commission-Number(u.commission||0)).toFixed(2)));
   await update(ref(db,`users/${uid}`),{
     username:username.trim(),phone:phone.trim(),email:email.trim(),userCode:userCode.trim().toUpperCase(),
     balance:Number(balance.toFixed(2)),commission:Number(commission.toFixed(2)),
@@ -2000,12 +2029,42 @@ function renderBankTransactions(){
   $('bankTxBody').innerHTML=filtered.slice(0,5000).map((r,i)=>`<tr><td>${i+1}</td><td><code>${esc(r.utr||'—')}</code></td><td><b class="amount-green">${money(r.amount)}</b></td><td>${esc(r.sender||'—')}</td><td>${dt(r.receivedAt)}</td><td>${esc(r.source||'—')}</td><td><span class="pill ${r.used===true?'green':'orange'}">${r.used===true?'USED / VERIFIED':'AVAILABLE'}</span></td><td style="max-width:520px;white-space:normal;line-height:1.35">${esc(r.smsBody||'—')}</td></tr>`).join('')||'<tr><td colspan="8">No bank SMS/RCS transactions found.</td></tr>';
 }
 
-function renderTransactions(){const uid=$('txAdminUser')?.value||'all',type=$('txAdminType')?.value||'all',q=($('txBatchSearch')?.value||'').trim().toLowerCase();let arr=transactionRows();if(uid!=='all')arr=arr.filter(t=>t.uid===uid);if(type!=='all')arr=arr.filter(t=>t.type===type);if(q)arr=arr.filter(t=>[t.id,t.transactionId,t.batchId,t.title].some(x=>String(x||'').toLowerCase().includes(q)));$('transactionsBody').innerHTML=arr.slice(0,5000).map(t=>`<tr><td>${dt(t.createdAt)}</td><td>${esc(users[t.uid]?.username||t.username||'User')}</td><td>${esc(users[t.uid]?.userCode||t.userCode||t.uid.slice(0,10))}</td><td><span class="pill ${t.type==='debit'||t.type==='withdrawal'?'red':t.type==='commission'?'purple':'green'}">${esc(t.type||'credit')}</span></td><td>${money(t.amount)}</td><td><code>${esc(t.transactionId||t.id)}</code></td><td>${esc(t.batchId||'—')} ${t.sequenceText?`• ${esc(t.sequenceText)}`:''}</td><td>${esc(t.source||'system')}</td></tr>`).join('')||'<tr><td colspan="8">No transactions found.</td></tr>';}
+function renderTransactions(){const uid=$('txAdminUser')?.value||'all',type=$('txAdminType')?.value||'all',q=($('txBatchSearch')?.value||'').trim().toLowerCase();const wdIndex=new Map(withdrawalRows().map(w=>[JSON.stringify([w.uid,w.withdrawalId||w.id]),w]));let arr=wdUnique(transactionRows());if(uid!=='all')arr=arr.filter(t=>t.uid===uid);if(type!=='all')arr=arr.filter(t=>t.type===type);if(q)arr=arr.filter(t=>[t.id,t.transactionId,t.batchId,t.title].some(x=>String(x||'').toLowerCase().includes(q)));$('transactionsBody').innerHTML=arr.slice(0,5000).map(t=>`<tr><td>${dt(t.createdAt)}</td><td>${esc(users[t.uid]?.username||t.username||'User')}</td><td>${esc(users[t.uid]?.userCode||t.userCode||t.uid.slice(0,10))}</td><td><span class="pill ${t.type==='debit'||t.type==='withdrawal'?'red':t.type==='commission'?'purple':'green'}">${esc(t.type||'credit')}</span></td><td>${t.type==="withdrawal"?esc(wdTxLabel(t,wdIndex.get(JSON.stringify([t.uid,t.withdrawalId])))):money(t.amount)}</td><td><code>${esc(t.transactionId||t.id)}</code></td><td>${esc(t.batchId||'—')} ${t.sequenceText?`• ${esc(t.sequenceText)}`:''}</td><td>${esc(t.source||'system')}</td></tr>`).join('')||'<tr><td colspan="8">No transactions found.</td></tr>';}
 
-function withdrawalCard(w){const u=users[w.uid]||{},dest=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?w.details?.upi:`${w.details?.bank||''} • ****${String(w.details?.account||'').slice(-4)}`);return `<article class="payment-card"><div class="payment-main"><b>${esc(u.username||w.username||w.email||w.uid||'User')} • ${money(w.amount)}</b><small>${esc(w.withdrawalId||w.id)} • ${esc(w.type||'bank')} • ${esc(dest||'')}</small>${w.type==='crypto'?`<small>Wallet: ${esc(w.details?.wallet||'')} • Network: ${esc(w.details?.network||'')}</small>`:''}<div class="payment-meta"><span>${dt(w.createdAt)}</span><span class="pill ${w.status==='success'||w.status==='paid'?'green':w.status==='rejected'?'red':'orange'}">${esc(w.status||'pending')}</span></div>${w.rejectReason?`<div class="danger-note">Reason: ${esc(w.rejectReason)}</div>`:''}${w.referenceId?`<div class="success-note">Reference: ${esc(w.referenceId)}</div>`:''}</div>${w.status==='pending'?`<div class="row-actions"><button class="tiny green" data-wd-action="success" data-path="${esc(w._path)}">Success</button><button class="tiny red" data-wd-action="reject" data-path="${esc(w._path)}">Reject</button></div>`:''}</article>`;}
+function withdrawalCard(w){const u=users[w.uid]||{},dest=w.type==='crypto'?`${String(w.details?.asset||'').toUpperCase()} • ${w.details?.network||''} • ${String(w.details?.wallet||'').slice(0,12)}…`:(w.type==='upi'?w.details?.upi:`${w.details?.bank||''} • ****${String(w.details?.account||'').slice(-4)}`);return `<article class="payment-card"><div class="payment-main"><b>${esc(u.username||w.username||w.email||w.uid||'User')} • ${esc(wdLabel(w))}</b><small>${esc(w.withdrawalId||w.id)} • ${esc(w.type||'bank')} • ${esc(dest||'')}</small>${w.type==='crypto'?`<small>Wallet: ${esc(w.details?.wallet||'')} • Network: ${esc(w.details?.network||'')}</small>`:''}<div class="payment-meta"><span>${dt(w.createdAt)}</span><span class="pill ${w.status==='success'||w.status==='paid'?'green':w.status==='rejected'?'red':'orange'}">${esc(w.status||'pending')}</span></div>${w.rejectReason?`<div class="danger-note">Reason: ${esc(w.rejectReason)}</div>`:''}${w.referenceId?`<div class="success-note">Reference: ${esc(w.referenceId)}</div>`:''}</div>${w.status==='pending'?`<div class="row-actions"><button class="tiny green" data-wd-action="success" data-path="${esc(w._path)}">Success</button><button class="tiny red" data-wd-action="reject" data-path="${esc(w._path)}">Reject</button></div>`:''}</article>`;}
 function renderWithdrawals(){$('withdrawalsBody').innerHTML=withdrawalRows().map(withdrawalCard).join('')||'<div class="box empty">No withdrawal requests.</div>';document.querySelectorAll('[data-wd-action]').forEach(b=>b.onclick=()=>reviewWithdrawal(b.dataset.path,b.dataset.wdAction));}
 function findWithdrawalByPath(path){return withdrawalRows().find(w=>w._path===path);}
-async function reviewWithdrawal(path,action){const w=findWithdrawalByPath(path);if(!w||w.status!=='pending')return toast('Only pending withdrawal can be processed.');const uid=w.uid,u=users[uid];if(!uid||!u)return toast('User not found.');try{showLoading(true);if(action==='reject'){const reason=prompt('Withdrawal reject reason','Details could not be verified')||'Rejected by Admin';const refund=Number(w.amount||0),refundUpdates={};refundUpdates[`${path}/status`]='rejected';refundUpdates[`${path}/rejectReason`]=reason;refundUpdates[`${path}/reviewedAt`]=now();refundUpdates[`${path}/reviewedBy`]=me.uid;refundUpdates[`${path}/refunded`]=true;await update(ref(db),refundUpdates);await userActivity(uid,'withdrawal','Withdrawal Rejected',`${money(w.amount)} • ${reason}`);await audit('WITHDRAWAL_REJECTED',{uid,id:w.id,amount:w.amount,reason});await adminActivity('Withdrawal rejected',`${userLabel(uid)} • ${money(w.amount)}`);toast('Withdrawal rejected.');}else{const amount=Number(w.amount||0);if(amount<=0)throw Error('Invalid withdrawal amount.');const referenceId=prompt('Payment / Reference ID (optional)','')||'ADMIN-'+Date.now().toString().slice(-10);const txid='WDRTX-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase();const updates={};updates[`${path}/status`]='success';updates[`${path}/referenceId`]=referenceId;updates[`${path}/completedAt`]=now();updates[`${path}/reviewedAt`]=now();updates[`${path}/reviewedBy`]=me.uid;updates[`transactions/${uid}/${txid}`]={transactionId:txid,title:'Withdrawal Successful',type:'withdrawal',amount,status:'completed',source:'withdrawal',withdrawalId:w.withdrawalId||w.id,referenceId,createdAt:now(),createdBy:me.uid};await update(ref(db),updates);await userActivity(uid,'withdrawal','Withdrawal Successful',`${money(amount)} • Reference ${referenceId}`);await audit('WITHDRAWAL_SUCCESS',{uid,id:w.id,amount,referenceId,txid});await adminActivity('Withdrawal successful',`${userLabel(uid)} • ${money(amount)} • ${referenceId}`);toast('Withdrawal marked successful.');}}catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}}
+const wdReviews=new Set();
+async function reviewWithdrawal(path,action){
+ const w=findWithdrawalByPath(path);
+ if(!w||w.status!=='pending'||wdReviews.has(path))return toast('Only pending withdrawal can be processed.');
+ const uid=w.uid,withdrawalId=w.withdrawalId||w.id;
+ if(!uid||!users[uid])return toast('User not found.');
+ if(!['success','reject'].includes(action))return;
+ wdReviews.add(path);
+ try{
+  const amount=wdINR(w),label=wdLabel(w),success=action==='success';
+  if(success&&(!amount||!(Number(w.amount)>0)))throw Error('Check withdrawal amount and original INR value.');
+  const answer=success?prompt('Payment / Reference ID (optional)',''):prompt('Withdrawal reject reason','Details could not be verified');
+  if(answer===null)return;
+  const referenceId=success?(answer.trim()||'ADMIN-'+Date.now().toString().slice(-10)):'';
+  const reason=success?'':answer.trim()||'Rejected by Admin';
+  showLoading(true);
+  const current=(await get(ref(db,path))).val();
+  if(!current||current.status!=='pending'||current.amount!==w.amount||current.type!==w.type||wdINR(current)!==amount||
+   (current.uid&&current.uid!==uid)||(current.withdrawalId||w.id)!==withdrawalId||JSON.stringify(current.details)!==JSON.stringify(w.details))throw Error('Request changed. Refresh before review.');
+  const txid='WDRTX-'+path.split('/').pop(),stamp=now(),updates={};
+  const fields={status:success?'success':'rejected',reviewedAt:stamp,reviewedBy:me.uid,...(success?{referenceId,completedAt:stamp}:{rejectReason:reason,refunded:true})};
+  for(const [k,v] of Object.entries(fields))updates[path+'/'+k]=v;
+  if(success){
+   if(transactionRows().some(t=>t.uid===uid&&t.type==='withdrawal'&&t.withdrawalId===withdrawalId))throw Error('Already recorded');
+   updates['transactions/'+uid+'/'+txid]={transactionId:txid,title:'Withdrawal Successful',type:'withdrawal',amount,amountInr:amount,withdrawalMethod:w.type||'bank',asset:w.details?.asset||'INR',assetAmount:Number(w.amount),status:'completed',source:'withdrawal',withdrawalId,referenceId,createdAt:stamp,createdBy:me.uid};
+  }
+  await update(ref(db),updates);
+  toast(success?'Withdrawal marked successful.':'Withdrawal rejected.');
+  await Promise.allSettled([audit(success?'WITHDRAWAL_SUCCESS':'WITHDRAWAL_REJECTED',{uid,id:w.id,amount,withdrawalId,...(success?{referenceId,txid}:{reason})}),adminActivity(success?'Withdrawal successful':'Withdrawal rejected',userLabel(uid)+' • '+label+' • '+(referenceId||reason))]);
+ }catch(e){console.error(e);toast(e.message)}finally{wdReviews.delete(path);showLoading(false)}
+}
 
 function renderBonus(){$('bonusAmount').value=settings.bonusAmount??3999;$('commissionRate').value=settings.commissionRate??0;const fb=settings.fundBonusAmounts||{};for(const [id,key] of [['fundBonusGaming','gaming'],['fundBonusStock','stock'],['fundBonusMix','mix'],['fundBonusPolitical','political'],['fundBonusOutside','outside'],['fundBonusAllFunds','allFunds']])if($(id))$(id).value=Number(fb[key]||0);const rows=Object.entries(bonusClaims||{}).map(([uid,b])=>({uid,...b})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));$('bonusClaimsBody').innerHTML=rows.map(b=>`<div class="feed-item"><b>${esc(users[b.uid]?.username||b.email||b.uid)} • ${money(b.amount)}</b><small>${esc(b.status||'claimed')} • ${dt(b.createdAt)}</small></div>`).join('')||'<div class="box empty">No bonus claims.</div>'; }
 async function saveBonus(){const d={bonusAmount:Number($('bonusAmount').value||0),commissionRate:Number($('commissionRate').value||0)};await update(ref(db,'settings'),d);await audit('BONUS_SETTINGS_UPDATED',d);toast('Bonus settings saved.');}
