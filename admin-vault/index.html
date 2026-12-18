@@ -247,7 +247,17 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
   </style>
   <link rel="stylesheet" href="./theme/tiranga-royal-vip.css">
   <script defer src="./theme/tiranga-royal-vip.js"></script>
-</head>
+<style>
+#activationPlanForm .plan-admin-card{min-width:0;align-self:start}
+.tpUpiBox{padding:12px;border:1px solid #dde9dd;border-radius:14px;background:#fafdf9}
+.tpUpiBox small{display:block;margin:4px 0 10px;color:#42634c}
+.tpUpiRow{margin-bottom:10px;border-bottom:1px solid #e0e7dc;padding-bottom:8px}
+.tpUpiRow>div,.tpUpiRow>div label{display:flex!important;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.tpUpiRow input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:#00763d}
+.tpUpiRow button{background:transparent;color:#ac2936;border:none;padding:9px;cursor:pointer}
+.tpUpiBox button[data-add]{width:100%}
+@media(max-width:680px){#activationPlanForm{grid-template-columns:minmax(0,1fr)!important}}
+</style></head>
 <body>
 <div id="loading" class="loading hidden"><div class="spinner"></div><p>Please wait...</p></div>
 <section id="loginView" class="login-wrap">
@@ -309,10 +319,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
  <div class="plan-admin-grid" id="paymentNoticeList"></div>
  <button type="button" id="savePaymentNotices" class="btn green">Save Fund Notices</button></section>
  <section id="panel-fundManagement" class="panel">
-      <div class="section-head"><div><h2>Fund Management</h2><p>Global activation fee, UPI, QR, fund rates and user-specific overrides</p></div></div>
+      <div class="section-head"><div><h2>Fund Management</h2><p>Global activation fee, UPI, fund rates and user-specific overrides</p></div></div>
       <div class="box"><h3>Fund Percentages</h3><div id="fundRateForm" class="grid3"></div><button id="saveFundRatesBtn" class="btn green">Save Fund Rates</button></div>
-      <div class="box"><h3>Global Activation Payment Settings</h3><div id="activationPlanForm" class="plan-admin-grid"></div><div class="notice-box" style="margin:10px 0">Penalty schedule is fixed: 1st failed UTR ₹100 • 2nd ₹300 • 3rd ₹500 • 4th ₹1,000. QR amount = Activation Amount + current fund penalty.</div><button id="saveActivationPlansBtn" class="btn green">Save All Activation Plans</button></div>
-      <div class="box"><h3>User-Specific Activation Payment</h3><div class="grid2"><label>Search User ID / Name<input id="overrideUserSearch" placeholder="Search user..." autocomplete="off"><select id="overrideUser"></select></label><label>Select Activation Option<select id="overridePlan"></select></label></div><div class="grid2"><label>Custom Amount (blank = global)<input id="overrideAmount" type="number" placeholder="Custom amount"></label><label>Custom UPI ID<input id="overrideUpi" placeholder="Custom UPI ID"></label></div><label>Custom QR URL / Data<input id="overrideQr" placeholder="Optional QR URL"></label><label>Upload Custom QR<input id="overrideQrFile" type="file" accept="image/*"></label><div id="overrideQrPreview"></div><label>Custom Instructions<textarea id="overrideInstructions" placeholder="Optional custom instructions"></textarea></label><div class="actions"><button id="saveOverrideBtn" class="btn green">Save User Override</button><button id="resetOverrideBtn" class="btn outline">Reset to Global</button></div></div>
+      <div class="box"><h3>Global Activation Payment Settings</h3><div id="activationPlanForm" class="plan-admin-grid"></div><div class="notice-box" style="margin:10px 0">Penalty schedule is fixed: 1st failed UTR ₹100 • 2nd ₹300 • 3rd ₹500 • 4th ₹1,000. Payment amount = Activation Amount + current fund penalty.</div><button id="saveActivationPlansBtn" class="btn green">Save All Activation Plans</button></div>
+      <div class="box"><h3>User-Specific Activation Payment</h3><div class="grid2"><label>Search User ID / Name<input id="overrideUserSearch" placeholder="Search user..." autocomplete="off"><select id="overrideUser"></select></label><label>Select Activation Option<select id="overridePlan"></select></label></div><div class="grid2"><label>Custom Amount (blank = global)<input id="overrideAmount" type="number" placeholder="Custom amount"></label><label>Custom UPI ID<input id="overrideUpi" placeholder="Custom UPI ID"></label></div><label>Custom Instructions<textarea id="overrideInstructions" placeholder="Optional custom instructions"></textarea></label><div class="actions"><button id="saveOverrideBtn" class="btn green">Save User Override</button><button id="resetOverrideBtn" class="btn outline">Reset to Global</button></div></div>
     </section>
 
     <dialog id="accountsDialog" style="margin:auto;border:0;border-radius:18px;padding:16px;width:min(94vw,660px);max-height:88dvh;overflow:auto"><div class="box-title"><h3 id="accountsTitle"></h3><button class="btn outline" id="accountsClose">Close</button></div><div id="fundAccountsBody"></div></dialog>
@@ -1598,7 +1608,7 @@ const PLAN_INFO = {
   outside:{name:'Outside Fund Activate',icon:'🌐'},
   allFunds:{name:'Activate All Funds Together',icon:'⭐'}
 };
-const DEFAULT_PLAN = {amount:1999,upi:'',qr:'',instructions:'Pay using UPI/QR and submit the correct UTR / Transaction ID.',enabled:true};
+const DEFAULT_PLAN = {amount:1999,upi:'',qr:'',instructions:'Pay using UPI and submit the correct UTR / Transaction ID.',enabled:true};
 
 const DISPLAY_NAMES = ['1Win','Ravan Games','Pluto','Pluto Win','BDG Win','BDG Club','Daman Games','Goa Games','Kyc Games','Big Daddy Games','Sikkim Game','Task Club','Bharat Club','55Club','91Club','Godzilla Win','Kona Win','OK Win','TC Lottery','Mantri Mall','Babu88','Mega Dice','FairPlay','Lotus365','Sky247','Reddy Anna','Crickex','Mahadev Book','Diu Win','Fiewin','Big Mumbai','Fast Win','Batery Win','WinZO','JeeWin','MG Win','Joy Win','Tc Win','Royal Club','Goa Win','King Club','Rajabets','Parimatch','Stake','Wolf777','Laser247','Silver Exchange','Fair247'];
 function randomDisplayName(previous=''){let pool=DISPLAY_NAMES.filter(n=>n!==previous);return pool[Math.floor(Math.random()*pool.length)]||DISPLAY_NAMES[0];}
@@ -1608,7 +1618,7 @@ const MAX_LEDGER_REPEAT = 10000;
 let me=null;
 
 let users={}, activationPayments={}, withdrawals={}, transactions={}, bankSmsTransactions={}, fundAccounts={}, fundSetupCodes={}, overrides={}, settings={}, audits={}, bonusClaims={}, adminFeed={}, banks={}, verificationSubmissions={};
-let planQrDrafts={}, overrideQrDraft='';
+
 
 const MENU = [
   ['dashboard','Dashboard'],['users','Users List'],['pendingPayments','Pending Payments'],['approvedPayments','Approved Payments'],['rejectedPayments','Rejected Payments'],
@@ -1846,15 +1856,84 @@ async function savePaymentNotices(){
 
 function renderFundManagement(){
   const rates=[...FUND_KEYS,'performance'];$('fundRateForm').innerHTML=rates.map(k=>`<label>${esc(FUND_INFO[k].name)} %<input id="rate-${k}" type="number" step="0.01" min="0" value="${esc(settings[FUND_INFO[k].rateKey]??FUND_INFO[k].fallbackRate)}"></label>`).join('');
-  $('activationPlanForm').innerHTML=Object.entries(PLAN_INFO).map(([k,p])=>{const c=planConfig(k);return `<article class="plan-admin-card"><div class="plan-admin-title"><span>${p.icon}</span><b>${esc(p.name)}</b><label class="switch-line"><input id="plan-${k}-enabled" type="checkbox" ${c.enabled!==false?'checked':''}> Enabled</label></div><label>Activation Amount<input id="plan-${k}-amount" type="number" min="0" value="${Number(c.amount||0)}"></label><label>UPI ID<input id="plan-${k}-upi" value="${esc(c.upi||'')}"></label><label>QR URL / Data<input id="plan-${k}-qr" value="${esc(c.qr||'')}"></label><label>Upload QR<input id="plan-${k}-qrfile" type="file" accept="image/*"></label><div id="plan-${k}-preview" class="qr-mini">${c.qr?`<img src="${esc(c.qr)}">`:''}</div><label>Payment Instructions<textarea id="plan-${k}-instructions">${esc(c.instructions||'')}</textarea></label></article>`;}).join('');
-  for(const k of Object.keys(PLAN_INFO)){$(`plan-${k}-qrfile`)?.addEventListener('change',async e=>{try{planQrDrafts[k]=await imageFileToDataUrl(e.target.files?.[0]);$(`plan-${k}-preview`).innerHTML=`<img src="${esc(planQrDrafts[k])}">`;}catch(err){toast(err.message)}});}
+  tpDrawPlans();
   const planSel=$('overridePlan');const oldPlan=planSel.value;planSel.innerHTML=Object.entries(PLAN_INFO).map(([k,p])=>`<option value="${k}">${esc(p.name)}</option>`).join('');if(oldPlan&&PLAN_INFO[oldPlan])planSel.value=oldPlan;
   loadOverrideForm();
 }
 async function saveFundRates(){const d={};for(const k of [...FUND_KEYS,'performance'])d[FUND_INFO[k].rateKey]=Number($(`rate-${k}`).value||0);await update(ref(db,'settings'),d);await audit('FUND_RATES_UPDATED',d);toast('Fund percentages saved.');}
-async function saveActivationPlans(){const plans={};for(const k of Object.keys(PLAN_INFO)){plans[k]={amount:Number($(`plan-${k}-amount`).value||0),upi:$(`plan-${k}-upi`).value.trim(),qr:planQrDrafts[k]||$(`plan-${k}-qr`).value.trim(),instructions:$(`plan-${k}-instructions`).value.trim(),enabled:$(`plan-${k}-enabled`).checked};}await update(ref(db,'settings'),{activationPlans:plans});await audit('ACTIVATION_PLANS_UPDATED',{plans:Object.fromEntries(Object.entries(plans).map(([k,v])=>[k,{...v,qr:v.qr?'[QR SET]':''}]))});planQrDrafts={};toast('Activation payment settings saved.');}
-function loadOverrideForm(){const uid=$('overrideUser')?.value,key=$('overridePlan')?.value;if(!uid||!key){['overrideAmount','overrideUpi','overrideQr','overrideInstructions'].forEach(id=>$(id)&&( $(id).value=''));$('overrideQrPreview').innerHTML='';return;}const o=overrides?.[uid]?.[key]||{};$('overrideAmount').value=o.amount??'';$('overrideUpi').value=o.upi||'';$('overrideQr').value=o.qr||'';$('overrideInstructions').value=o.instructions||'';$('overrideQrPreview').innerHTML=o.qr?`<img src="${esc(o.qr)}" class="qr-preview-small">`:'';overrideQrDraft='';}
-async function saveOverride(){const uid=$('overrideUser').value,key=$('overridePlan').value;if(!uid||!key)return toast('Select user and activation option.');const amount=$('overrideAmount').value.trim();const d={updatedAt:now(),updatedBy:me.uid};if(amount!=='')d.amount=Number(amount);const upi=$('overrideUpi').value.trim(),qr=overrideQrDraft||$('overrideQr').value.trim(),instructions=$('overrideInstructions').value.trim();if(upi)d.upi=upi;if(qr)d.qr=qr;if(instructions)d.instructions=instructions;await set(ref(db,`userActivationOverrides/${uid}/${key}`),d);await audit('USER_ACTIVATION_OVERRIDE_SAVED',{uid,key,amount:d.amount??'global',upi:!!upi,qr:!!qr});overrideQrDraft='';toast('User-specific activation payment saved.');}
+function tpUpiRows(cfg){
+ const raw=cfg.upiMode==='list'?Object.values(cfg.upiEntries||{}):(
+  Object.values(cfg.upis||{}).length?Object.values(cfg.upis):[cfg.upi]);
+ return raw.map(x=>({id:String(typeof x==='string'?x:x?.id||'').trim(),enabled:x?.enabled!==false})).filter(x=>x.id);
+}
+function tpValidUpi(id){return /^[a-z0-9][a-z0-9._-]*@[a-z0-9][a-z0-9.-]*$/i.test(id)}
+let tpPlansReady=false,tpEditingPlans=false,tpPlanOwner='',tpPlanSnapshot='';
+function tpUpiRow(id='',enabled=true){
+ return '<div class="tpUpiRow"><input type="text" aria-label="UPI ID" autocomplete="off" spellcheck="false" placeholder="name@bank" value="'+esc(id)+'"><div><label><input type="checkbox" '+(enabled?'checked':'')+'> Enabled</label><button type="button" data-drop>Delete</button></div></div>';
+}
+function tpDrawPlans(){
+ const form=$('activationPlanForm'),owner=me?.uid||'';
+ if(owner!==tpPlanOwner){tpEditingPlans=false;tpPlanOwner=owner}
+ if(tpEditingPlans)return;
+ tpPlanSnapshot=JSON.stringify(settings.activationPlans||{});
+ form.innerHTML=Object.entries(PLAN_INFO).map(([k,p])=>{
+  const c=planConfig(k);
+  return `<article class="plan-admin-card"><div class="plan-admin-title"><span>${p.icon}</span><b>${esc(p.name)}</b><label class="switch-line"><input id="plan-${k}-enabled" type="checkbox" ${c.enabled!==false?'checked':''}> Enabled</label></div>
+  <label>Activation Amount<input id="plan-${k}-amount" type="number" min="0" value="${Number(c.amount||0)}"></label>
+  <div class="tpUpiBox"><b>UPI IDs</b><small>Active IDs rotate in order every 60 seconds.</small>
+  <div id="plan-${k}-list">${tpUpiRows(c).map(x=>tpUpiRow(x.id,x.enabled)).join('')}</div>
+  <button type="button" data-add="+${k}" class="btn outline">+ Add UPI</button></div>
+  <label>Payment Instructions<textarea id="plan-${k}-instructions">${esc(String(c.instructions||'').replace(/UPI\s*\/\s*QR/gi,'UPI'))}</textarea></label></article>`;
+ }).join('');
+ form.oninput=form.onchange=()=>{tpEditingPlans=true};
+ form.onclick=e=>{
+  const btn=e.target.closest('button');if(!btn)return;
+  if(btn.hasAttribute('data-add')){
+   const list=btn.previousElementSibling;
+   list.insertAdjacentHTML('beforeend',tpUpiRow());list.lastElementChild.querySelector('input').focus();tpEditingPlans=true;
+  }else if(btn.hasAttribute('data-drop')){
+   const row=btn.closest('.tpUpiRow');
+   if(!row.querySelector('input').value||confirm('Delete this UPI ID from this fund?')){row.remove();tpEditingPlans=true}
+  }
+ };
+}
+function tpCheckRows(items,name){
+ const seen=new Set();
+ for(const item of items){
+  const key=item.id.toLowerCase();
+  if(!tpValidUpi(item.id))throw Error(name+' — enter a valid UPI ID or delete the blank row.');
+  if(seen.has(key))throw Error(name+' — duplicate UPI ID.');
+  seen.add(key);
+ }
+ return items.filter(x=>x.enabled).map(x=>x.id);
+}
+async function saveActivationPlans(){
+ if(!tpPlansReady)throw Error('Wait for settings to load.');
+ const plans={...(settings.activationPlans||{})};
+ if(tpPlanSnapshot!==JSON.stringify(settings.activationPlans||{}))throw Error('Plans changed in another session. Reload and review before saving.');
+ for(const [k,p] of Object.entries(PLAN_INFO)){
+  const entries=Array.from($('plan-'+k+'-list').children,row=>({id:row.querySelector('input[type=text]').value.trim(),enabled:row.querySelector('input[type=checkbox]').checked}));
+  const active=tpCheckRows(entries,p.name);
+  const amount=Number($('plan-'+k+'-amount').value);
+  if(!Number.isFinite(amount)||amount<0)throw Error(p.name+' — invalid amount');
+  plans[k]={...plans[k],amount,upiMode:'list',upiEntries:entries,upis:active,upi:active[0]||'',instructions:$('plan-'+k+'-instructions').value.trim(),enabled:$('plan-'+k+'-enabled').checked};
+ }
+ const button=$('saveActivationPlansBtn'),form=$('activationPlanForm');
+ button.disabled=true;form.inert=true;
+ try{
+  await set(ref(db,'settings/activationPlans'),plans);
+  tpEditingPlans=false;tpDrawPlans();
+  toast('Activation plans saved.');
+  await audit('ACTIVATION_PLANS_UPDATED',{counts:Object.fromEntries(Object.keys(PLAN_INFO).map(k=>[k,plans[k].upis.length]))});
+ }finally{button.disabled=false;form.inert=false}
+}
+
+function loadOverrideForm(){
+ const uid=$('overrideUser')?.value,key=$('overridePlan')?.value;
+ const o=overrides?.[uid]?.[key]||{};
+ $('overrideAmount').value=o.amount??'';$('overrideUpi').value=o.upi||'';$('overrideInstructions').value=o.instructions||'';
+}
+async function saveOverride(){const uid=$('overrideUser').value,key=$('overridePlan').value;if(!uid||!key)return toast('Select user and activation option.');const amount=$('overrideAmount').value.trim();const d={updatedAt:now(),updatedBy:me.uid};if(amount!=='')d.amount=Number(amount);const upi=$('overrideUpi').value.trim(),instructions=$('overrideInstructions').value.trim();if(upi&&!tpValidUpi(upi))throw Error('Invalid UPI ID');if(upi)d.upi=upi;if(instructions)d.instructions=instructions;await set(ref(db,`userActivationOverrides/${uid}/${key}`),d);await audit('USER_ACTIVATION_OVERRIDE_SAVED',{uid,key,amount:d.amount??'global',upi:!!upi});toast('User-specific activation payment saved.');}
 async function resetOverride(){const uid=$('overrideUser').value,key=$('overridePlan').value;if(!uid||!key)return toast('Select user and activation option.');await remove(ref(db,`userActivationOverrides/${uid}/${key}`));await audit('USER_ACTIVATION_OVERRIDE_REMOVED',{uid,key});toast('Reset to global settings.');}
 
 const PARTNER_NAMES = ["1Win", "Ravan Games", "Pluto Win", "BDG Win", "Daman Games", "Goa Games", "Big Daddy Games", "Sikkim Game", "Bharat Club", "55Club", "91Club", "Godzilla Win", "OK Win", "TC Lottery", "Mantri Mall", "Babu88", "FairPlay", "Lotus365", "Sky247", "Reddy Anna", "Crickex", "Mahadev Book", "Diu Win", "Fiewin", "Big Mumbai", "Fast Win", "Batery Win", "WinZO", "JeeWin", "MG Win", "Joy Win", "Tc Win", "Royal Club", "Goa Win", "King Club", "Rajabets", "Parimatch", "Stake", "Wolf777", "Laser247", "Silver Exchange", "Rummy Circle", "A23", "Mega Dice", "Kona Win", "Task Club", "Kyc Games", "Sky Exchange", "Diamond Exchange", "Lotus Book", "Tiger Exchange", "Laser Book", "Reddy Book", "Sky Book", "Fair Exchange", "Lotus 247", "Playexch", "Cricbet99", "Lotus99", "Diamond 247", "Mahadev Book 365", "Khelraja", "Betwinner", "Melbet", "1xBet", "Mostbet", "Megapari", "Dafabet", "Fun88", "Jenni Bet", "Lotus365 Book", "Sky247 Exchange", "Reddy Anna Book", "Crickex Exchange", "Babu88 Exchange", "Parimatch News", "Stake Casino", "Wolf777 Exchange", "Laser247 Exchange", "Silver Exchange 247", "Fair247 Exchange", "Tiranga Pay", "Pluto App", "BDG Club App", "Daman App", "Goa Games App", "Big Daddy App", "Bharat Club App", "55Club App", "91Club App", "OK Win App", "TC Lottery App", "Mantri Mall App", "Diu Win App", "Big Mumbai App", "Fast Win App", "WinZO Games", "Joy Win App", "Royal Club App", "Rajabets India"];
@@ -2443,7 +2522,7 @@ function startAdminSubscriptions(){
   subscribe('fundSetupCodes',v=>fundSetupCodes=v);
   subscribe('userActivationOverrides',v=>{overrides=v;schedulePaidScan('userActivationOverrides');});
   subscribe('settings',v=>{
-    settings=v;
+    tpPlansReady=true;settings=v;
     const was=tpPolicyOn;
     tpPolicyReady=true;tpPolicyOn=v.emailVerificationRequired!==false;
     if(was!==tpPolicyOn&&!tpPolicySaving)$('tpEmailSaved').textContent='';
@@ -2520,7 +2599,7 @@ function bindStatic(){
   $('userSearch').addEventListener('input',renderUsers);$('referralAdminSearch')?.addEventListener('input',renderReferralManagement);$('syncReferralCodesBtn')?.addEventListener('click',async()=>{try{showLoading(true);await repairReferralStatsFromUsers();renderReferralManagement();toast('Existing referral data synced.');}catch(e){console.error(e);toast(e.message||'Referral sync failed.');}finally{showLoading(false);}});
   ['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search');if(input)input.addEventListener('input',applyUserSelectSearch);});
   $('saveFundRatesBtn').onclick=()=>saveFundRates().catch(e=>toast(e.message));$('saveActivationPlansBtn').onclick=()=>saveActivationPlans().catch(e=>toast(e.message));
-  $('overrideUser').onchange=loadOverrideForm;$('overridePlan').onchange=loadOverrideForm;$('overrideQrFile').onchange=async e=>{try{overrideQrDraft=await imageFileToDataUrl(e.target.files?.[0]);$('overrideQrPreview').innerHTML=overrideQrDraft?`<img src="${esc(overrideQrDraft)}" class="qr-preview-small">`:'';}catch(err){toast(err.message)}};
+  $('overrideUser').onchange=loadOverrideForm;$('overridePlan').onchange=loadOverrideForm;
   $('saveOverrideBtn').onclick=()=>saveOverride().catch(e=>toast(e.message));$('resetOverrideBtn').onclick=()=>resetOverride().catch(e=>toast(e.message));$('manualUser').onchange=renderManualActivation;$('manualActivateAll').onclick=()=>manualAll(true);$('manualDeactivateAll').onclick=()=>manualAll(false);if($('reconcileOldUserBonusesBtn'))$('reconcileOldUserBonusesBtn').onclick=()=>tpReconcileUserFundBonuses().catch(e=>toast(e.message));if($('checkBonusErrorBtn'))$('checkBonusErrorBtn').onclick=()=>runReadOnlyBonusDiagnostic().catch(e=>setBonusDiagnosticText('Diagnostic error: '+(e?.message||e)));if($('dismissBonusDiagBtn'))$('dismissBonusDiagBtn').onclick=()=>dismissBonusDiagnosticBox();
   ['ledgerAmount','ledgerRepeat','ledgerType','ledgerFund'].forEach(id=>$(id).addEventListener('input',updateLedgerPreview));$('addLedgerBtn').onclick=()=>addLedger();$('comboCreateBtn').onclick=()=>addCombinedBatch();
   ['txAdminUser','txAdminType','txBatchSearch'].forEach(id=>$(id).addEventListener(id==='txBatchSearch'?'input':'change',renderTransactions));

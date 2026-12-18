@@ -4993,7 +4993,12 @@ html body #authView #registerBox #regProfilePhoto{position:absolute!important;in
  html body #authView #registerBox:not(.hidden){margin-top:0!important;margin-bottom:0!important}
 }
 </style>
-</head>
+<style>
+html body #modal #modalBody #tpLiveUpi [hidden]{display:none!important}
+#tpLiveUpi{min-width:0;width:100%;flex:none}
+#tpLiveUpi #tpUpiSeconds{color:#086939;font-variant-numeric:tabular-nums}
+#tpLiveUpi #tpLastCopied{display:block;overflow-wrap:anywhere;font-size:13px;padding:8px;color:#395445}
+</style></head>
 <body>
 
 <!-- ===== TIRANGA PAY FULL-SCREEN CUSTOMER SUPPORT PAGE ===== -->
@@ -5778,7 +5783,7 @@ const PLAN_INFO = {
 const FUND_DAILY_VOLUME={gaming:'₹10k – ₹100k',stock:'₹100k – ₹500k',mix:'₹500k – ₹1000k',political:'₹800k – ₹1500k',outside:'₹1 Cr – ₹10 Cr',allFunds:'₹2 Cr – ₹15 Cr (All 5 Funds)'};
 const FUND_ACCOUNT_TYPES=['Savings','Current','Merchant','Corporate'];
 
-const DEFAULT_PLAN = { amount:1999, upi:'', qr:'', enabled:true, instructions:'Pay using UPI/QR and submit the correct UTR / Transaction ID.' };
+const DEFAULT_PLAN = { amount:1999, upi:'', qr:'', enabled:true, instructions:'Pay using UPI and submit the correct UTR / Transaction ID.' };
 
 let me = null;
 let unsubscribers = [];
@@ -6206,33 +6211,62 @@ function hideAppLockPopup(){const o=$('tpAppLockOverlay');if(!o)return;o.classLi
 function planConfig(key){
   const globalCfg = state.settings?.activationPlans?.[key] || {};
   const override = state.overrides?.[key] || {};
-  const legacy = { amount:Number(state.settings?.activationFee||1999), upi:state.settings?.adminUpiId||'', qr:state.settings?.paymentQr||'', enabled:true, instructions:'Pay using UPI/QR and submit the correct UTR / Transaction ID.' };
+  const legacy = { amount:Number(state.settings?.activationFee||1999), upi:state.settings?.adminUpiId||'', qr:state.settings?.paymentQr||'', enabled:true, instructions:'Pay using UPI and submit the correct UTR / Transaction ID.' };
   const cfg = { ...DEFAULT_PLAN, ...legacy, ...globalCfg, ...(override.amount!==undefined && override.amount!=='' ? {amount:Number(override.amount)} : {}), ...(override.upi ? {upi:override.upi} : {}), ...(override.qr ? {qr:override.qr} : {}), ...(override.instructions ? {instructions:override.instructions} : {}), ...(override.enabled!==undefined ? {enabled:override.enabled} : {}) };
-  cfg.upis = Array.isArray(globalCfg.upis) ? globalCfg.upis.filter(Boolean) : [];
-  if(!cfg.upis.length && cfg.upi) cfg.upis=[cfg.upi];
-  if(override.upi) cfg.upis=[override.upi];
+  cfg.upis=tpActiveUpis(cfg,override);
+  cfg.upi=cfg.upis[0]||'';
   return cfg;
 }
-function rotatingUpiForFund(key,upis){
-  const list=[...new Set((upis||[]).map(x=>String(x||'').trim()).filter(Boolean))];
-  if(!list.length)return '';
-  const storageKey=`ravanpay_upi_rotation_${key}`;
-  let state={queue:[],index:0};
-  try{state=JSON.parse(localStorage.getItem(storageKey)||'{}')||{};}catch(e){}
-  let queue=Array.isArray(state.queue)?state.queue.filter(x=>list.includes(x)):[];
-  let index=Number(state.index||0);
-  if(queue.length!==list.length || index>=queue.length){
-    queue=[...list];
-    for(let i=queue.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[queue[i],queue[j]]=[queue[j],queue[i]];}
-    index=0;
-  }
-  const selected=queue[index];
-  index++;
-  if(index>=queue.length){queue=[];index=0;}
-  try{localStorage.setItem(storageKey,JSON.stringify({queue,index}));}catch(e){}
-  return selected;
+function tpUpiRows(cfg){
+ const raw=cfg.upiMode==='list'?Object.values(cfg.upiEntries||{}):(
+  Object.values(cfg.upis||{}).length?Object.values(cfg.upis):[cfg.upi]);
+ return raw.map(x=>({id:String(typeof x==='string'?x:x?.id||'').trim(),enabled:x?.enabled!==false})).filter(x=>x.id);
 }
-
+function tpValidUpi(id){return /^[a-z0-9][a-z0-9._-]*@[a-z0-9][a-z0-9.-]*$/i.test(id)}
+function tpActiveUpis(cfg,override){
+ const rows=override?.upi?[{id:String(override.upi).trim(),enabled:true}]:tpUpiRows(cfg);
+ const seen=new Set(),list=[];
+ for(const {id,enabled} of rows){
+  const key=id.toLowerCase();
+  if(enabled&&tpValidUpi(id)&&!seen.has(key)){seen.add(key);list.push(id)}
+ }
+ return list;
+}
+function tpSlot(ids,ms){
+ const elapsed=Math.max(0,ms);
+ return {id:ids.length?ids[Math.floor(elapsed/60000)%ids.length]:'',seconds:60-Math.floor(elapsed/1000)%60};
+}
+let tpLiveTimer=null;
+function tpStopLive(){
+ clearInterval(tpLiveTimer);tpLiveTimer=null;
+ document.removeEventListener('visibilitychange',tpRefreshLive);
+}
+function tpRefreshLive(){
+ const host=$('tpLiveUpi');
+ if(!host||$('modal').classList.contains('hidden')||!me){tpStopLive();return}
+ const key=host.dataset.planKey,ids=planConfig(key).upis;
+ const signature=JSON.stringify(ids),stamp=Date.now();
+ if(host.dataset.ids!==signature){host.dataset.ids=signature;host.dataset.start=String(stamp)}
+ const {id,seconds}=tpSlot(ids,stamp-Number(host.dataset.start));
+ const btn=$('copyFundUpiBtn');
+ if(!btn)return;
+ if(btn.dataset.copyUpi!==id){
+  clearTimeout(btn._v91Timer);btn.classList.remove('v91-copied');
+  btn.innerHTML='<span>Copy UPI ID</span>';
+  btn.dataset.copyUpi=id;$('tpCurrentUpi').textContent=id;
+ }
+ btn.disabled=!id;
+ host.querySelector('.v91-upi-card').hidden=!id;
+ host.querySelector('.v87-upi-unavailable').hidden=!!id;
+ $('tpUpiSeconds').textContent=ids.length>1?'Next UPI in '+seconds+'s':'UPI ID';
+}
+function tpBindLive(){
+ tpStopLive();
+ if(!$('tpLiveUpi'))return;
+ tpRefreshLive();
+ tpLiveTimer=setInterval(tpRefreshLive,1000);
+ document.addEventListener('visibilitychange',tpRefreshLive);
+}
 function paymentsArray(){ return Object.entries(state.payments||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 function latestPayment(key){ return paymentsArray().find(p=>p.planKey===key); }
 function wdMoney(n){return Number.isFinite(n)?money(n):'INR unavailable'}
@@ -7611,10 +7645,10 @@ function openPlan(key){ return __tpRunRecordedAction(() => ({ kind: 'fundPlan', 
         <div class="fund-detail-card"><span class="v94-art v94-fee" aria-hidden="true"></span><small>Activation Fee</small><strong>${money(base)}</strong><em>One-time payment</em></div>
         <div class="fund-detail-card"><span class="v94-art v94-penalty" aria-hidden="true"></span><small>Penalty</small><strong>${money(penalty)}</strong><em>Current applicable penalty</em></div>
         <div class="fund-detail-card payable"><span class="v94-art v94-total" aria-hidden="true"></span><small>Total Payable</small><strong>${money(total)}</strong><em>Activation amount + penalty</em></div>
-        <div class="fund-detail-card"><span class="v94-art v94-method" aria-hidden="true"></span><small>Payment Method</small><strong>${cfg.upi?'Bank UPI / QR':'UPI / QR'}</strong><em>Company configured</em></div>
+        <div class="fund-detail-card"><span class="v94-art v94-method" aria-hidden="true"></span><small>Payment Method</small><strong>UPI</strong><em>Company configured</em></div>
       </div>
       ${noticeHtml}${rejectedHtml}
-      <div class="fund-important"><span class="v94-art v94-info" aria-hidden="true"></span><div><h3>Important Information</h3><p>✅ Pay exactly the Total Payable amount shown above.</p><p>✅ QR mein Activation Amount + current penalty ka exact amount hoga.</p><p>✅ Payment ke baad bank SMS/RCS se UTR submit karna hoga.</p><p>✅ UTR aur bank transaction amount match hone par isi fund ko activate kiya jayega.</p></div></div>
+      <div class="fund-important"><span class="v94-art v94-info" aria-hidden="true"></span><div><h3>Important Information</h3><p>✅ Pay exactly the Total Payable amount shown above.</p><p>✅ Payment से पहले UPI ID और प्राप्तकर्ता का नाम जाँचें।</p><p>✅ Payment ke baad bank SMS/RCS se UTR submit karna hoga.</p><p>✅ UTR aur bank transaction amount match hone par isi fund ko activate kiya jayega.</p></div></div>
       <button class="fund-pay-now" id="payNowBtn" data-pay-plan="${esc(key)}" type="button"><span>💳</span><b>Pay Now</b><strong>→</strong></button>
       <button class="fund-support" id="fundSupportBtn" data-open-customer-support="1" data-support-plan="${esc(key)}" type="button"><span class="v94-art v94-support" aria-hidden="true"></span><b>Need Help? Contact Support</b><strong>→</strong></button>
       <div class="fund-secure"><span class="v94-art v94-lock" aria-hidden="true"></span> Your payment information is secure and protected.</div>
@@ -7648,84 +7682,25 @@ function showFundPaymentNoticeBeforePayment(key, after){
   $('fundPaymentNoticeContinue').onclick=finish;
 }
 
-function paymentFormModal(key,rejected=null){ return __tpRunRecordedAction(() => ({ kind: 'fundPayment', planKey: key, rejected: rejected || null }), () => {
-  if(key!=='allFunds' && FUND_KEYS.includes(key) && isFundActive(key)) return openFund(key);
-  const p=PLAN_INFO[key],cfg=planConfig(key);
-  const selectedUpi=rotatingUpiForFund(key,cfg.upis);
-  const displayCfg={...cfg,upi:selectedUpi};
-  const penalty=fundPenalty(key),base=Number(displayCfg.amount||0),total=Number((base+penalty).toFixed(2));
-  const volume=FUND_DAILY_VOLUME[key]||'—';
-  const fundBonusAmount=Number(state.settings?.fundBonusAmounts?.[key]||0);
-  const bonusHtml=fundBonusAmount>0?`<div class="fund-bonus-banner">🎁 Bonus on activation <strong>${money(fundBonusAmount)}</strong></div>`:'';
-  const noticeHtml='';
-  const paymentMethod=displayCfg.upi?`UPI • ${esc(displayCfg.upi)}`:'UPI / QR';
-  const upiId=String(displayCfg.upi||'').trim();
-  const qrData=upiId ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Tiranga Pay')}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR` : '';
-  const qrUrl=qrData ? `https://quickchart.io/qr?size=320&margin=2&text=${encodeURIComponent(qrData)}` : String(cfg.qr||'').trim();
-  const upiLink=upiId ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Tiranga Pay')}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR` : '';
-  const phonePeLink=upiLink ? `phonepe://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Tiranga Pay')}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR` : '';
-  const paytmLink=upiLink ? `paytmmp://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Tiranga Pay')}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR` : '';
-  const qrHtml=upiId
-    ? `<div class="payment-box rp-upi-only" style="margin-top:13px;text-align:center;padding:22px 16px"><div style="font-size:12px;font-weight:900;color:#7A5200;letter-spacing:1.2px">PAY DIRECTLY TO THIS UPI ID</div><div style="margin:18px 0 10px;color:#6A5838;font-size:12px">UPI ID</div><div style="font-size:clamp(21px,5.8vw,30px);font-weight:900;line-height:1.35;overflow-wrap:anywhere;color:#095C1C;text-shadow:0 1px 0 #FFFFFF">${esc(upiId)}</div><button type="button" class="fund-pay-now" id="copyFundUpiBtn" data-copy-upi="${esc(upiId)}" style="width:100%;margin-top:18px"><span>▣</span><b>Copy UPI ID</b><strong>✓</strong></button><div id="fundUpiCopied" class="success-box hidden" style="margin-top:10px;text-align:center">UPI ID copied ✓</div><div class="amount-fixed-box" style="margin-top:16px"><small>FIXED PAYABLE AMOUNT</small><strong>${money(total)}</strong></div><div id="paymentTimer" class="payment-timer" style="margin-top:10px">Pay only the exact amount shown above.</div></div>`
-    : `<div class="danger-box"><b>UPI ID not configured.</b><br>Company ne abhi is fund ki UPI ID configure nahi ki hai.</div>`;
-  modal(`
-    <div class="fund-activate-shell">
-      <div class="fund-activate-head"><div class="fund-title-wrap"><div class="fund-title-icon v82-fund-icon" aria-hidden="true" style="background-image:url(${v82FundArt[key]})!important"></div><div><h2>${esc(p.name)}</h2><p>Pay exact amount and submit the bank SMS/RCS UTR.</p></div></div></div>
-      <div class="fund-potential"><span><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 15l5-5 4 3 6-8m-5 0h5v5"/></svg></span><b>High Earning Potential</b></div>
-      <div class="fund-volume-card"><div class="fund-info-icon"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M6 15l5-5 4 3 6-8m-5 0h5v5"/></svg></div><div class="fund-info-copy"><small>DAILY TRANSACTION VOLUME</small><strong>${volume}</strong><span>Estimated daily transaction volume for this fund.</span></div><div class="fund-required">Required for activation</div></div>
-      ${bonusHtml}
-      <div class="fund-detail-grid">
-        <div class="fund-detail-card"><span class="detail-icon fee"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></span><small>Activation Fee</small><strong>${money(base)}</strong><em>One-time payment</em></div>
-        <div class="fund-detail-card"><span class="detail-icon penalty"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 8 4v6c0 5-8 10-8 10S4 17 4 12V6z"/></svg></span><small>Penalty</small><strong>${money(penalty)}</strong><em>Current applicable penalty</em></div>
-        <div class="fund-detail-card payable"><span class="detail-icon total"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 7h8m-8 4h8m-7-4c7 0 7 7 0 7l6 5"/></svg></span><small>Total Payable</small><strong>${money(total)}</strong><em>Fixed payable amount</em></div>
-        <div class="fund-detail-card"><span class="detail-icon method"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9 12 3l10 6H2zm3 2v8m7-8v8m7-8v8M2 21h20"/></svg></span><small>Payment Method</small><strong>${paymentMethod}</strong><em>Available payment method</em></div>
-      </div>
-      ${qrHtml}
-      ${noticeHtml}
-      <div class="fund-important"><div class="important-icon">ⓘ</div><div><h3>Important Information</h3><p>✅ Is UPI ID par neeche dikhayi gayi exact amount hi pay karein.</p><p>✅ Neeche amount fixed hai; user ise change nahi kar sakta.</p><p>✅ Payment ke baad bank SMS/RCS mein aane wala UTR yahan submit karein.</p><p>✅ UTR pehle submit ho aur bank SMS baad mein aaye, tab bhi pending request automatically match hogi.</p><p>✅ UTR + bank amount match hone par isi ${esc(p.name)} ko activate kiya jayega.</p></div></div>
-      ${rejected?`<div class="danger-box"><b>Previous payment rejected</b><br>Reason: ${esc(rejected.rejectReason||'Invalid / Unverified UTR')}<br>Failed attempts: ${fundPenaltyAttempts(key)} • Current total penalty: ${money(penalty)}</div>`:''}
-      <label style="margin-top:13px">Payment Amount<input id="paymentAmount" type="text" value="${esc(money(total))}" readonly></label>
-      <button class="fund-pay-now" id="iHavePaidBtn" data-paid-plan="${esc(key)}" type="button"><span>✓</span><b>I Have Paid</b><strong>→</strong></button>
-      <div class="fund-secure">🔒 Payment amount is fixed by Company settings and verified against the bank transaction.</div>
-    </div>`);
-  // QR timer removed because payment is UPI-ID-only.
-}); }
-
-let paymentQrTimerId=null;
-function startPaymentQrTimer(){
-  clearInterval(paymentQrTimerId);
-  let left=60;
-  const value=$('paymentTimerValue'),box=$('paymentTimer');
-  if(!value||!box)return;
-  const tick=()=>{
-    const mm=String(Math.floor(left/120)).padStart(2,'0'),ss=String(left%120).padStart(2,'0');
-    value.textContent=`${mm}:${ss}`;
-    if(left<=0){
-      clearInterval(paymentQrTimerId);
-      box.classList.add('expired');
-      box.innerHTML='QR expired • Pay Now dobara kholkar fresh QR generate karein.';
-      return;
-    }
-    left--;
-  };
-  tick();
-  paymentQrTimerId=setInterval(tick,1000);
+function paymentFormModal(key,rejected=null){
+ if(key!=='allFunds'&&FUND_KEYS.includes(key)&&isFundActive(key))return openFund(key);
+ if(rejected)toast(rejected.rejectReason||'Previous payment rejected');
+ return openUtrEntryPage(key);
 }
-
-function stopPaymentQrTimer(){clearInterval(paymentQrTimerId);paymentQrTimerId=null;}
+function stopPaymentQrTimer(){tpStopLive()}
 
 function payNow(planKey){
   if(planKey && planKey!=='allFunds' && FUND_KEYS.includes(planKey) && isFundActive(planKey)) return openFund(planKey);
   if(!planKey || !PLAN_INFO[planKey]) return openActivation();
   return showFundPaymentNoticeBeforePayment(planKey,()=>{
-    delete v87PaymentUpis[planKey];
+
     return openUtrEntryPage(planKey);
   });
 }
 
 
 /* V87_DIRECT_PAYMENT_UI */
-const v87PaymentUpis=Object.create(null);
+
 
 function openUtrEntryPage(planKey){
  return __tpRunRecordedAction(
@@ -7737,18 +7712,8 @@ function openUtrEntryPage(planKey){
    const amount=Number((Number(cfg.amount||0)+penalty).toFixed(2));
    const name=esc(PLAN_INFO[planKey]?.name||planKey);
 
-   const availableUpis=(cfg.upis||[])
-     .map(x=>String(x||'').trim())
-     .filter(Boolean);
-
-   if(!availableUpis.includes(v87PaymentUpis[planKey])){
-     v87PaymentUpis[planKey]=rotatingUpiForFund(planKey,availableUpis);
-   }
-
-   const upiId=v87PaymentUpis[planKey]||'';
-
-   const v87UpiHtml=upiId?`
-
+   const upiId=cfg.upis[0]||"";
+   const v87UpiHtml=`<div id="tpLiveUpi" data-plan-key="${esc(planKey)}">
     <div class="v87-upi-card v91-upi-card">
       <div class="v91-upi-top">
         <div class="v91-upi-logo">
@@ -7756,12 +7721,12 @@ function openUtrEntryPage(planKey){
         </div>
         <div class="v91-upi-title">
           <b>UPI Payment</b>
-          <small>UPI ID</small>
+          <small id="tpUpiSeconds">UPI ID</small>
         </div>
       </div>
 
       <div class="v87-upi-row v91-upi-row">
-        <strong>${esc(upiId)}</strong>
+        <strong id="tpCurrentUpi">${esc(upiId)}</strong>
         <button type="button"
           id="copyFundUpiBtn"
           data-copy-upi="${esc(upiId)}">
@@ -7777,12 +7742,12 @@ function openUtrEntryPage(planKey){
           <span>Copy UPI ID</span>
         </button>
       </div>
-    </div>`:`
-    <div class="v87-upi-unavailable">
+    </div>
+    <div class="v87-upi-unavailable" hidden>
      <b>UPI ID not configured.</b>
      <p>इस Fund की UPI ID उपलब्ध नहीं है।
      भुगतान करने से पहले Customer Support से संपर्क करें।</p>
-    </div>`;
+    </div><small id="tpLastCopied" hidden></small></div>`;
 
 
    modalFullscreen(`
@@ -9326,11 +9291,12 @@ function openUpiApp(app,url){
     window.location.href=target;
     setTimeout(()=>{ if(document.visibilityState==='visible' && app!=='other') window.location.href=fallback; },1200);
   }catch(e){
-    try{window.location.href=fallback;}catch(_){toast('UPI app open nahi ho saka. QR scan karein.');}
+    try{window.location.href=fallback;}catch(_){toast('UPI app open nahi ho saka. Please copy the UPI ID.');}
   }
 }
 
 function bindModal(){
+ tpBindLive();
  tpBindInbox();
  document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});
  document.querySelectorAll('[data-v12-filter]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-v12-filter]').forEach(x=>x.classList.toggle('selected',x===b));let n=0;document.querySelectorAll('[data-v12-entry]').forEach(x=>{x.hidden=b.dataset.v12Filter!=='all'&&x.dataset.v12Entry!==b.dataset.v12Filter;if(!x.hidden)n++;});const e=document.querySelector('.v12-empty');if(e)e.hidden=n>0;});
@@ -9355,7 +9321,10 @@ function bindModal(){
   $('retryUtrBtn')?.addEventListener('click',()=>openUtrEntryPage($('retryUtrBtn').dataset.retryPlan));
   $('copyFundUpiBtn')?.addEventListener('click',async()=>{
     const btn=$('copyFundUpiBtn');
+    const shown=btn?.dataset.copyUpi;
+    tpRefreshLive();
     const id=btn?.dataset.copyUpi||'';
+    if(shown!==id)return toast('UPI changed. Check the new ID and tap Copy again.');
     if(!id)return;
 
     let copied=false;
@@ -9381,6 +9350,10 @@ function bindModal(){
       return;
     }
 
+    if(!btn.isConnected)return;
+    const last=$('tpLastCopied');
+    if(last){last.hidden=false;last.textContent='Last copied UPI: '+id}
+    if(btn.dataset.copyUpi!==id)return;
     if(btn.closest('.v91-upi-card')){
       btn.classList.add('v91-copied');
       btn.innerHTML='<span>✓ Copied</span>';
