@@ -6546,36 +6546,6 @@ function pendingActivationNotices(){
 function showNextFundActivationPopup(){ return; }
 
 
-function showFundPaymentNotices(){
-  if(!me||fundPaymentNoticeBusy)return;
-  const notices=Object.entries(state.settings?.fundPaymentNotices||{})
-    .filter(([,n])=>n?.enabled===true);
-  if(!notices.length)return;
-
-  const [fund,n]=notices[0];
-  const info=FUND_INFO[fund]||{name:fund,icon:'⚠️'};
-  const seenKey=`ravanFundPaymentNoticeSeen:${me.uid}:${fund}`;
-  if(localStorage.getItem(seenKey))return;
-
-  fundPaymentNoticeBusy=true;
-  modal(`<div style="position:relative;max-height:82vh;overflow:auto;border-radius:26px;background:#fff;padding:24px 20px;text-align:center;border-top:8px solid #f58220;box-shadow:0 22px 70px rgba(0,0,0,.35)">
-    <div style="font-size:48px">⚠️</div>
-    <div style="font-size:25px;font-weight:900;color:#138808;margin:8px 0">IMPORTANT NOTICE</div>
-    <div style="font-size:22px;font-weight:900;color:#f58220">${esc(info.name)}</div>
-    <div style="margin:18px 5px;padding:16px;border-radius:16px;background:#fff7ed;color:#7c2d12;font-size:18px;font-weight:800;line-height:1.5">
-      ${esc(n.message||'Is fund mein abhi payment na karein.')}
-    </div>
-    <div style="font-size:15px;color:#667085;line-height:1.45">Company ke notice ke anusaar payment karne se pehle fund status check karein.</div>
-    <button class="primary wide" id="fundPaymentNoticeOk" style="margin-top:20px;background:linear-gradient(135deg,#138808,#35a866);border:0;border-radius:15px;padding:15px 12px;font-size:17px;font-weight:900;color:#fff">OK, I UNDERSTAND</button>
-  </div>`);
-
-  $('fundPaymentNoticeOk').onclick=()=>{
-    localStorage.setItem(seenKey,String(now()));
-    closeModal();
-    fundPaymentNoticeBusy=false;
-    setTimeout(showFundPaymentNotices,120);
-  };
-}
 function withdrawalArray(){ return Object.entries(state.withdrawals||{}).map(([id,w])=>({id,...w})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 function withdrawalValueInr(w){
   const amount=Number(w?.amount||0);
@@ -7515,9 +7485,7 @@ function openPlan(key){ return __tpRunRecordedAction(() => ({ kind: 'fundPlan', 
   const volume=FUND_DAILY_VOLUME[key]||'—';
   const fundBonusAmount=Number(state.settings?.fundBonusAmounts?.[key]||0);
   const bonusHtml=fundBonusAmount>0?`<div class="fund-bonus-banner"><span class="v94-art v94-gift" aria-hidden="true"></span><span>Bonus on activation</span> <strong>${money(fundBonusAmount)}</strong></div>`:'';
-  const notice=state.settings?.fundPaymentNotices?.[key];
-  const noticeHtml=notice?.enabled===true
-    ? `<div class="fund-payment-mini-notice"><span class="mini-notice-icon">⚠️</span><div><b>IMPORTANT NOTICE</b><span>${esc(notice.message||'Is fund mein abhi payment na karein.')}</span></div></div>` : '';
+  const noticeHtml='';
   const rejectedHtml=latest?.status==='rejected'
     ? `<div class="danger-box"><b>Previous payment rejected</b><br>Reason: ${esc(latest.rejectReason||'Invalid / Unverified UTR')}<br>Failed attempts: ${fundPenaltyAttempts(key)} • Current penalty: ${money(penalty)}</div>` : '';
   tpResetFundLayout();
@@ -7543,11 +7511,11 @@ function openPlan(key){ return __tpRunRecordedAction(() => ({ kind: 'fundPlan', 
 }); }
 
 function showFundPaymentNoticeBeforePayment(key, after){
-  const notice=state.settings?.fundPaymentNotices?.[key];
-  if(!notice?.enabled)return after();
+  const notice=state.settings?.paymentNoticesV2?.[key];
+  if(notice?.enabled!==true||typeof notice.message!=='string'||!notice.message.trim())return after();
 
-  const info=FUND_INFO[key]||{name:key,icon:'⚠️'};
-  const message=notice.message||'Is fund mein abhi payment na karein.';
+  const info=FUND_INFO[key]||PLAN_INFO[key]||{name:key,icon:'⚠️'};
+  const message=notice.message.trim();
 
   fundPaymentNoticeBusy=true;
   modal(`<div style="position:relative;max-width:520px;border-radius:24px;background:#fff;padding:24px 20px;text-align:center;border-top:7px solid #f58220;box-shadow:0 18px 60px rgba(0,0,0,.28)">
@@ -7577,9 +7545,7 @@ function paymentFormModal(key,rejected=null){ return __tpRunRecordedAction(() =>
   const volume=FUND_DAILY_VOLUME[key]||'—';
   const fundBonusAmount=Number(state.settings?.fundBonusAmounts?.[key]||0);
   const bonusHtml=fundBonusAmount>0?`<div class="fund-bonus-banner">🎁 Bonus on activation <strong>${money(fundBonusAmount)}</strong></div>`:'';
-  const paymentNotice=state.settings?.fundPaymentNotices?.[key];
-  const noticeHtml=paymentNotice?.enabled===true
-    ? `<div class="fund-payment-mini-notice"><span class="mini-notice-icon">⚠️</span><div><b>IMPORTANT NOTICE</b><span>${esc(paymentNotice.message||'Is fund mein abhi payment na karein.')}</span></div></div>` : '';
+  const noticeHtml='';
   const paymentMethod=displayCfg.upi?`UPI • ${esc(displayCfg.upi)}`:'UPI / QR';
   const upiId=String(displayCfg.upi||'').trim();
   const qrData=upiId ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent('Tiranga Pay')}&am=${encodeURIComponent(total.toFixed(2))}&cu=INR` : '';
@@ -8265,8 +8231,8 @@ async function submitPayment(planKey){
       [`users/${me.uid}/activationStatus`]:'verified'
     });
     try{ await addActivity('payment','Payment Verified',`${PLAN_INFO[planKey]?.name||planKey} • ${money(expectedAmount)} • UTR ${utr}`); }catch(_){ }
+    bonusRetry.clear();
     queuePaidBonuses();
-
     stopPaymentQrTimer();
     closeModal();
     paymentResultModal('success','Payment verified successfully. Your selected fund is now active.',planKey,utr);
@@ -8412,7 +8378,9 @@ function hasVerifiedFundActivation(k){
   );
   return hasAuthorizedProof;
 }
+const pendingFundCredits=new Set();
 function isBonusActuallyCredited(k){
+  if(pendingFundCredits.has(me?.uid+'/'+k))return false;
   if(!k) return false;
   const fbEntry = state.user?.fundBonuses?.[k];
   const entries = Object.entries(state.transactions || {});
@@ -8563,8 +8531,9 @@ async function syncPaidBonuses(){
       if(auth.currentUser?.uid!==uid || me?.uid!==uid) return;
       const amount=getAdminFundBonusAmount(k);
       if(!amount || !hasVerifiedFundActivation(k) || isBonusActuallyCredited(k)) continue;
-      const match=payments.find(([,p])=>p.planKey===k || p.planKey==='allFunds' || k==='allFunds');
-      if(!match) continue;
+      const proofs=payments.filter(([id,p])=>/^[A-Za-z0-9_-]{1,128}$/.test(id) && /^[0-9]{12}$/.test(p.utr) &&
+        (p.planKey===k || p.planKey==='allFunds' || k==='allFunds'));
+      if(!proofs.length)continue;
       if(state.user?.fundBonuses?.[k] || Object.entries(state.transactions||{}).some(([id,t])=>
         id==='fund-bonus-'+k || id==='AUTO-BONUS-'+k+'-'+uid || (k==='political' && id==='bonus-claim') ||
         (t?.type==='bonus' && (t.fundKey||t.fund)===k))){
@@ -8574,7 +8543,18 @@ async function syncPaidBonuses(){
       if(last?.until>now()) continue;
       bonusRetry.delete(k);
       try{
-        await update(ref(db),paidBonusUpdate(uid,k,match[0],amount));
+        for(const [id] of proofs){
+          if(auth.currentUser?.uid!==uid||me?.uid!==uid||isBonusActuallyCredited(k))break;
+          try{
+            pendingFundCredits.add(uid+'/'+k);
+            try{await update(ref(db),paidBonusUpdate(uid,k,id,amount));}
+            finally{pendingFundCredits.delete(uid+'/'+k);}
+            if(typeof tp70Collect==='function')tp70Collect();
+            break;
+          }catch(err){
+            if(!/permission/i.test(String(err.code)+' '+err.message)||id===proofs.at(-1)[0])throw err;
+          }
+        }
       }catch(err){
         if(me?.uid===uid){
           const delay=Math.min((last?.delay||2500)*2,120000);
@@ -9465,9 +9445,31 @@ const reg=Number(p.registerBonusCredited);if(reg>0)add('welcome',p.registeredAt,
 const funds=p.fundActivations||{},all=funds.allFunds||funds.allfunds;const allTime=Number(all?.activatedAt||0);
 for(const [raw,f] of Object.entries(funds)){const k=raw.toLowerCase(),name=tp70Names[k],stamp=Number(f?.activatedAt||0);if(!name||f?.active!==true||!stamp)continue;if(k!=='allfunds'&&all?.active===true&&allTime&&Math.abs(allTime-stamp)<60000)continue;add('activation:'+k,stamp,'Fund Activation',name+' Activated Successfully',null,'Your selected fund is now active.',1);}
 for(const [id,t] of Object.entries(tx)){if(!t||t.type!=='bonus'||!['completed','verified','approved','credited','paid'].includes(String(t.status).trim().toLowerCase())||!(Number(t.amount)>0))continue;const stamp=Number(t.availableAt||t.createdAt||0),amount=Number(t.amount);if(stamp>Date.now())continue;const source=String(t.source||'');if(source==='referral_registration_claim'||source==='referral_activation_claim'){const act=source==='referral_activation_claim';add('ref:'+id,stamp,act?'Referral Activation Reward':'Referral Registration Reward',act?'Activation Reward Received':'Registration Reward Received',amount,[t.memberUsername,t.memberUserId,act?tp70Names[String(t.fundKey||'').toLowerCase()]:null].filter(Boolean).join(' • '),3);continue;}
-const raw=String(t.fundKey||t.fund||(id.startsWith('fund-bonus-')?id.slice(11):id)),k=raw.toLowerCase(),name=tp70Names[k],fb=p.fundBonuses?.[raw]||p.fundBonuses?.[k]||(k==='allfunds'?p.fundBonuses?.allFunds:null);if(!name)continue;const f=funds[raw]||funds[k]||(k==='allfunds'?all:null);if(f?.active!==true)continue;add('fundbonus:'+k,Math.max(stamp,Number(f.activatedAt||0)),'Bonus Received',name+' Activation Bonus',amount,'Your fund activation bonus has been credited.',2);}
+const raw=String(t.fundKey||t.fund||(id.startsWith('fund-bonus-')?id.slice(11):id)),k=raw.toLowerCase(),name=tp70Names[k],fb=p.fundBonuses?.[raw]||p.fundBonuses?.[k]||(k==='allfunds'?p.fundBonuses?.allFunds:null);if(!name||pendingFundCredits.has(tp70.uid+'/'+raw))continue;const f=funds[raw]||funds[k]||(k==='allfunds'?all:null);if(f?.active!==true)continue;add('fundbonus:'+k,Math.max(stamp,Number(f.activatedAt||0)),'Bonus Received',name+' Activation Bonus',amount,'Your fund activation bonus has been credited.',2);}
 events.sort((a,b)=>a.priority-b.priority||a.time-b.time);tp70.queue.push(...events);tp70.queue.sort((a,b)=>a.priority-b.priority||a.time-b.time);tp70Show();}
-function tp70Show(){if(tp70.current||!tp70.queue.length||auth.currentUser?.uid!==tp70.uid)return;if(document.getElementById('appView')?.classList.contains('hidden')){clearTimeout(tp70.timer);tp70.timer=setTimeout(()=>{tp70.timer=null;tp70Show();},800);return;}const e=tp70.queue.shift();tp70.current=e;const overlay=document.createElement('div');overlay.id='tp70Overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',e.title);overlay.innerHTML='<div class="tp70card"><div class="tp70brand">TIRANGA PAY</div><div class="tp70icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(e.amount===null?'<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>':'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8C2 8 5 0 12 8c7-8 10 0 0 0"/>')+'</svg></div><h2></h2><p class="tp70sub"></p><div class="tp70amount"></div><p class="tp70detail"></p><button type="button">OK</button></div>';overlay.querySelector('h2').textContent=e.title;overlay.querySelector('.tp70sub').textContent=e.sub;overlay.querySelector('.tp70detail').textContent=e.detail;const amt=overlay.querySelector('.tp70amount');amt.textContent=e.amount===null?'Active':money(e.amount);const btn=overlay.querySelector('button');btn.onclick=()=>{tp70.seen.add(e.id);tp70Save();overlay.remove();tp70.current=null;tp70Show();};document.body.append(overlay);btn.focus();}
+/* TP_FUND_LIVE_1 */
+function tpFundHomeReady(){
+ const el=id=>document.getElementById(id);
+ return !document.hidden && el('page-home')?.classList.contains('active') &&
+ !el('appView')?.classList.contains('hidden') &&
+ el('modal')?.classList.contains('hidden') && el('loading')?.classList.contains('hidden') &&
+ !document.querySelector('#customerSupportScreen.is-open,#tp-referral-page.is-open,#tpAppLockOverlay.show,#tpReferralRewardPopup.is-open');
+}
+function tpIsFundEvent(e){return /^(activation|fundbonus):/.test(e?.id||'');}
+function tpRefreshFundOverlay(){
+ if(tpIsFundEvent(tp70.current)&&!tpFundHomeReady()){
+   document.getElementById('tp70Overlay')?.remove();
+   tp70.queue.unshift(tp70.current);tp70.current=null;
+ }
+ tp70Show();
+}
+const tpHomeWatcher=new MutationObserver(tpRefreshFundOverlay);
+for(const id of ['page-home','modal','appView','loading','customerSupportScreen','tp-referral-page','tpAppLockOverlay','tpReferralRewardPopup']){
+ const el=document.getElementById(id);if(el)tpHomeWatcher.observe(el,{attributes:true,attributeFilter:['class']});
+}
+document.addEventListener('visibilitychange',tpRefreshFundOverlay);
+
+function tp70Show(){if(tp70.current||!tp70.queue.length||auth.currentUser?.uid!==tp70.uid)return;if(document.getElementById('appView')?.classList.contains('hidden')){clearTimeout(tp70.timer);tp70.timer=setTimeout(()=>{tp70.timer=null;tp70Show();},800);return;}if(tpIsFundEvent(tp70.queue[0])&&!tpFundHomeReady())return;const e=tp70.queue.shift();tp70.current=e;const overlay=document.createElement('div');overlay.id='tp70Overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',e.title);overlay.innerHTML='<div class="tp70card"><div class="tp70brand">TIRANGA PAY</div><div class="tp70icon"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(e.amount===null?'<path d="m13 2-9 12h7l-1 8 10-12h-7z"/>':'<rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13M12 8C2 8 5 0 12 8c7-8 10 0 0 0"/>')+'</svg></div><h2></h2><p class="tp70sub"></p><div class="tp70amount"></div><p class="tp70detail"></p><button type="button">OK</button></div>';overlay.querySelector('h2').textContent=e.title;overlay.querySelector('.tp70sub').textContent=e.sub;overlay.querySelector('.tp70detail').textContent=e.detail;const amt=overlay.querySelector('.tp70amount');amt.textContent=e.amount===null?'Active':money(e.amount);const btn=overlay.querySelector('button');btn.onclick=()=>{tp70.seen.add(e.id);tp70Save();overlay.remove();tp70.current=null;tp70Show();};document.body.append(overlay);btn.focus();}
 
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tp70Collect();});
 window.addEventListener('online',()=>tp70Collect());

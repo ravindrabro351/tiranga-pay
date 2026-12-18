@@ -305,7 +305,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
     
 
-    <section id="panel-fundManagement" class="panel">
+    <section id="panel-paymentNotices" class="panel"><div class="section-head"><div><h2>Fund Payment Notice</h2><p>ON करने पर केवल उसी फंड के Pay Now पर मैसेज दिखेगा। यह पेमेंट को ब्लॉक नहीं करता।</p></div></div>
+ <div class="plan-admin-grid" id="paymentNoticeList"></div>
+ <button type="button" id="savePaymentNotices" class="btn green">Save Fund Notices</button></section>
+ <section id="panel-fundManagement" class="panel">
       <div class="section-head"><div><h2>Fund Management</h2><p>Global activation fee, UPI, QR, fund rates and user-specific overrides</p></div></div>
       <div class="box"><h3>Fund Percentages</h3><div id="fundRateForm" class="grid3"></div><button id="saveFundRatesBtn" class="btn green">Save Fund Rates</button></div>
       <div class="box"><h3>Global Activation Payment Settings</h3><div id="activationPlanForm" class="plan-admin-grid"></div><div class="notice-box" style="margin:10px 0">Penalty schedule is fixed: 1st failed UTR ₹100 • 2nd ₹300 • 3rd ₹500 • 4th ₹1,000. QR amount = Activation Amount + current fund penalty.</div><button id="saveActivationPlansBtn" class="btn green">Save All Activation Plans</button></div>
@@ -1572,7 +1575,7 @@ let planQrDrafts={}, overrideQrDraft='';
 
 const MENU = [
   ['dashboard','Dashboard'],['users','Users List'],['pendingPayments','Pending Payments'],['approvedPayments','Approved Payments'],['rejectedPayments','Rejected Payments'],
-  ['activationCodes','Activation Codes'],['referrals','Referral Management'],['fundManagement','Fund Management'],['manualActivation','Manual Fund Activation'],
+  ['activationCodes','Activation Codes'],['referrals','Referral Management'],['fundManagement','Fund Management'],['paymentNotices','Fund Payment Notice'],['manualActivation','Manual Fund Activation'],
   ['ledger','Commission & Ledger'],['transactionHistory','Transaction History'],['bankTransactions','Bank SMS / RCS Transactions'],['withdrawals','Withdrawal Management'],['bonus','Bonus Management'],
   ['policies','Policies & App Content'],['notificationsActivity','Notifications & Activity'],['settings','Email Verification'],['limits','Minimum Withdrawal'],['refSettings','Referral Settings'],['customerSupport','Customer Support'],['bankDirectory','All India Bank Directory'],['audit','Audit Logs']
 ];
@@ -1757,6 +1760,52 @@ function renderReferralManagement(){
 }
 
 
+
+/* TP_FUND_LIVE_1 */
+const tpNoticeEdits=new Set();
+function renderPaymentNotices(){
+ const box=$('paymentNoticeList');
+ for(const key of [...FUND_KEYS,'allFunds']){
+  const id='payNotice_'+key;
+  if(!$(id)){
+   const row=document.createElement('div');
+   row.className='box form-stack';
+   row.innerHTML='<div class="box-title"><h3>'+esc(PLAN_INFO[key].name)+'</h3><button type="button" class="btn outline" role="switch" id="'+id+'"></button></div><label>Message<input maxlength="240" id="'+id+'_msg" placeholder="Payment से पहले दिखाई देने वाला मैसेज"></label>';
+   box.appendChild(row);
+   $(id+'_msg').oninput=()=>tpNoticeEdits.add(key);
+   $(id).onclick=()=>{tpNoticeEdits.add(key);tpNoticeState($(id),$(id).getAttribute('aria-checked')!=='true');};
+  }
+  if(tpNoticeEdits.has(key))continue;
+  const cfg=settings.paymentNoticesV2?.[key];
+  tpNoticeState($(id),cfg?.enabled===true);
+  $(id+'_msg').value=cfg?.message||'';
+ }
+}
+function tpNoticeState(btn,on){
+ btn.setAttribute('aria-checked',String(on));
+ btn.textContent=on?'ON':'OFF';
+ btn.className=on?'btn green':'btn outline';
+}
+async function savePaymentNotices(){
+ if(!me?.uid||!tpPolicyReady)return toast('Wait for settings');
+ const patch={};
+ for(const k of tpNoticeEdits){
+  const enabled=$('payNotice_'+k).getAttribute('aria-checked')==='true';
+  const input=$('payNotice_'+k+'_msg'),message=input.value.trim();
+  if(enabled&&!message){input.focus();return toast('ON करने से पहले Message लिखें।');}
+  patch[k]={enabled,message};
+ }
+ if(!Object.keys(patch).length)return toast('No changes');
+ $('savePaymentNotices').disabled=true;
+ try{
+  await update(ref(db,'settings/paymentNoticesV2'),patch);
+  for(const [k,v] of Object.entries(patch)){
+    if($('payNotice_'+k+'_msg').value.trim()===v.message&&($('payNotice_'+k).getAttribute('aria-checked')==='true')===v.enabled)tpNoticeEdits.delete(k);
+  }
+  toast('Fund notices saved');
+  await audit('FUND_PAYMENT_NOTICES_UPDATED',{funds:Object.keys(patch)}).catch(()=>{});
+ }finally{$('savePaymentNotices').disabled=false;}
+}
 
 function renderFundManagement(){
   const rates=[...FUND_KEYS,'performance'];$('fundRateForm').innerHTML=rates.map(k=>`<label>${esc(FUND_INFO[k].name)} %<input id="rate-${k}" type="number" step="0.01" min="0" value="${esc(settings[FUND_INFO[k].rateKey]??FUND_INFO[k].fallbackRate)}"></label>`).join('');
@@ -2264,7 +2313,7 @@ function startAdminSubscriptions(){
     const was=tpPolicyOn;
     tpPolicyReady=true;tpPolicyOn=v.emailVerificationRequired!==false;
     if(was!==tpPolicyOn&&!tpPolicySaving)$('tpEmailSaved').textContent='';
-    tpDrawPolicy();ensureReferralOn(v);schedulePaidScan('settings');
+    tpDrawPolicy();renderPaymentNotices();ensureReferralOn(v);schedulePaidScan('settings');
   });
   subscribe('auditLogs',v=>audits=v);
   subscribe('bonusClaims',v=>bonusClaims=v);
@@ -2311,7 +2360,7 @@ async function toggleFundAccount(uid,fund,id){
 }
 window.toggleFundAccount=toggleFundAccount;
 function bindStatic(){
-  initMenu();bindAdminUpdate();
+  initMenu();bindAdminUpdate();$('savePaymentNotices').onclick=()=>savePaymentNotices().catch(e=>toast(e.message));
   $('adminLoginBtn').onclick=async()=>{
     const email=$('adminEmail').value.trim(),pass=$('adminPass').value;
     $('adminMsg').textContent='';
@@ -2333,7 +2382,7 @@ function bindStatic(){
       $('panelView').classList.add('hidden');
     }finally{showLoading(false)}
   };
-  $('adminLogoutBtn').onclick=async()=>{editedSettings.clear();if($('accountsDialog').open)$('accountsDialog').close();manualBankVisible(false);adminSubscriptionsStartedFor='';await signOut(auth);};
+  $('adminLogoutBtn').onclick=async()=>{editedSettings.clear();tpNoticeEdits.clear();if($('accountsDialog').open)$('accountsDialog').close();manualBankVisible(false);adminSubscriptionsStartedFor='';await signOut(auth);};
   $('userSearch').addEventListener('input',renderUsers);$('referralAdminSearch')?.addEventListener('input',renderReferralManagement);$('syncReferralCodesBtn')?.addEventListener('click',async()=>{try{showLoading(true);await repairReferralStatsFromUsers();renderReferralManagement();toast('Existing referral data synced.');}catch(e){console.error(e);toast(e.message||'Referral sync failed.');}finally{showLoading(false);}});
   ['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search');if(input)input.addEventListener('input',applyUserSelectSearch);});
   $('saveFundRatesBtn').onclick=()=>saveFundRates().catch(e=>toast(e.message));$('saveActivationPlansBtn').onclick=()=>saveActivationPlans().catch(e=>toast(e.message));
