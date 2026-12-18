@@ -2655,7 +2655,30 @@ function firebasePermissionMessage(error,path='',operation='read/write'){
 function subscribe(path,cb){return onValue(ref(db,path),s=>{cb(s.val()||{});render();},e=>{console.error(path,e);$('syncState').textContent='● Permission / Sync Error';toast(firebasePermissionMessage(e,path,'read'));});}
 
 bindStatic();
+let tpReviewAdmin=false;
+function tpReadReview(){
+ const m=/^#credit-review=([0-9]{12}),([0-9]{1,12}[.][0-9]{2})$/.exec(location.hash);
+ if(!m)return null;
+ history.replaceState(history.state,'',location.pathname+location.search);
+ return [m[1],m[2]];
+}
+let tpReviewPair=tpReadReview();
+function tpShowReview(){
+ if(!tpReviewAdmin||!tpReviewPair||!me?.uid)return;
+ const [utr,amt]=tpReviewPair;
+ tpReviewPair=null;
+ if(/^0+$/.test(utr)||Number(amt)<=0||$('manualBankSave').disabled)return;
+ if(!confirm('Unverified message • ₹'+amt+' • Ref '+utr+'\nOpen for review? Verify against your bank statement before saving.'))return;
+ showPanel('bankTransactions');
+ manualBankVisible(true);
+ $('manualBankUtr').value=utr;
+ $('manualBankAmount').value=amt;
+ $('manualBankResult').textContent='Unverified • बैंक स्टेटमेंट से रकम और UTR मिलाने के बाद ही Save करें।';
+}
+window.addEventListener('hashchange',()=>{tpReviewPair=tpReadReview();tpShowReview()});
+
 onAuthStateChanged(auth,async user=>{
+  tpReviewAdmin=false;
   tpStopSent();
   me=user||null;
   if(!user){
@@ -2668,6 +2691,7 @@ onAuthStateChanged(auth,async user=>{
   showLoading(true);
   try{
     await verifyAdminAndOpenPanel(user);
+    if(me?.uid===user.uid){tpReviewAdmin=true;tpShowReview();}
     if(me?.uid===user.uid)tpStartSent(user.uid);
     if(adminSubscriptionsStartedFor!==user.uid){
       adminSubscriptionsStartedFor=user.uid;

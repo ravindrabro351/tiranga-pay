@@ -31,8 +31,8 @@ android {
         applicationId "com.tirangapay.smsgateway"
         minSdk 23
         targetSdk 34
-        versionCode 97
-        versionName "V97"
+        versionCode 99
+        versionName "V99"
         buildConfigField "String", "FIREBASE_RTDB_URL", "\"${fbRtdbUrl.toString().trim()}\""
         buildConfigField "String", "FIREBASE_API_KEY", "\"${fbApiKey.toString().trim()}\""
         // Preserved strictly to match existing database.rules.json line 284 validation without modifying rules

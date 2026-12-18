@@ -138,6 +138,9 @@ public final class FirebaseRest {
             for (PendingSyncStore.PendingItem item : PendingSyncStore.all(context)) {
                 if (FirebaseRest.put(item.utr, item.amount)) {
                     PendingSyncStore.remove(context, item.utr);
+                    LocalHistory.log(context,item.utr,item.amount,"Retry • Server accepted");
+                } else {
+                    LocalHistory.log(context,item.utr,item.amount,"Retry • Still pending");
                 }
             }
         }).start();

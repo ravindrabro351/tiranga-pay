@@ -29,6 +29,9 @@ public class BankSmsReceiver extends BroadcastReceiver {
                 new Thread(() -> {
                     if (!FirebaseRest.put(parsed.utr, parsed.amount)) {
                         PendingSyncStore.add(appContext, parsed.utr, parsed.amount);
+                        LocalHistory.log(appContext,parsed.utr,parsed.amount,"SMS • Pending");
+                    } else {
+                        LocalHistory.log(appContext,parsed.utr,parsed.amount,"SMS • Server accepted");
                     }
                 }).start();
             }
