@@ -8,30 +8,30 @@ import android.telephony.SmsMessage;
 
 public class BankSmsReceiver extends BroadcastReceiver {
 
-    private static boolean isCreditOrReceivePaymentText(String body) {
-        if (body == null) return false;
-        String low = body.toLowerCase(java.util.Locale.ROOT);
-        boolean hasCreditOrRecv = low.contains("credited") || low.contains("received");
-        boolean hasUpiOrRef = low.contains("upi") || low.contains("utr") || low.contains("ref id") || low.contains("reference");
-        return hasCreditOrRecv && hasUpiOrRef;
-    }
-
     @Override
     public void onReceive(Context c, Intent i) {
         if (i == null || !"android.provider.Telephony.SMS_RECEIVED".equals(i.getAction())) return;
         final Context appContext = c.getApplicationContext();
         SmsMessage[] msgs = Telephony.Sms.Intents.getMessagesFromIntent(i);
         if (msgs == null) return;
-        for (SmsMessage m : msgs) {
-            if (m == null) continue;
-            final PaymentParser.Result parsed = PaymentParser.parseIncomingCredit(m.getMessageBody());
-            if (parsed != null) {
-                new Thread(() -> {
-                    if (!FirebaseRest.put(parsed.utr, parsed.amount)) {
-                        PendingSyncStore.add(appContext, parsed.utr, parsed.amount);
-                    }
-                }).start();
-            }
+        // The PDUs in one SMS delivery are ordered segments of one message.
+        StringBuilder body = new StringBuilder();
+        for (SmsMessage part : msgs) {
+            if (part == null || part.getMessageBody() == null) return;
+            body.append(part.getMessageBody());
         }
+        final PaymentParser.Result parsed = PaymentParser.parseIncomingCredit(body.toString());
+        if (parsed == null) return;
+
+        final PendingResult pending = goAsync();
+        new Thread(() -> {
+            try {
+                if (!FirebaseRest.put(parsed.utr, parsed.amount)) {
+                    PendingSyncStore.add(appContext, parsed.utr, parsed.amount);
+                }
+            } finally {
+                pending.finish();
+            }
+        }).start();
     }
 }
