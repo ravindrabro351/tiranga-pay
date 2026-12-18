@@ -6809,17 +6809,22 @@ function ledgerIcon(type){
 function tpEvent(t,fallback,wdStatus,uid){
  if(!t||t.simulated||t.isSimulated||/demo|sim/i.test(t.source||''))return null;
  const kind=String(t.type||'').toLowerCase();
- if(!['credit','debit'].includes(kind))return null;
+ if(kind!=='credit'&&kind!=='debit')return null;
  let status=String(wdStatus||t.status||'completed').toLowerCase().trim();
  if(['paid','success','completed','verified','approved','credited'].includes(status))status='completed';
  else if(['declined','rejected'].includes(status))status='rejected';
  else if(['failed','error'].includes(status))status='failed';
  else if(!['cancelled','processing','pending','verifying'].includes(status))status='updated';
- const amount=Number(t.amount);
- if(!Number.isFinite(amount)||!amount)return null;
+ const w=kind==='withdrawal';
+ const key=w&&t.withdrawalId?String(t.withdrawalId).toUpperCase():String(t.transactionId||fallback);
+ const amount=Number(w?(t.amountInr??t.amount):t.amount);
+ const ref12=tpRef12(t,fallback,uid);
  const when=Number(t.availableAt||t.createdAt);
- const batchCode=t.batchId?(/^[1-9][0-9]{3}$/.test(t.batchCode)?String(t.batchCode):tpRef12({},'batch/'+t.batchId,uid).slice(0,4)):'';
- return {ref12:tpRef12(t,fallback,uid),batchCode,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,String(t.transactionId||fallback),status]),kind,status,amount:String(Math.abs(amount))};
+ const admin=String(t.source||'').startsWith('admin_');
+ const context=admin?'Tiranga Pay':
+  w?'Withdrawal':String(t.title||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,64);
+ const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
+ return {ref12,context,balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
 }
 function tpRef12(t,id,uid){
  const wd=t.type==='withdrawal'&&t.withdrawalId;
@@ -6856,8 +6861,19 @@ function tpLedgerChanged(){
  if(!window.TirangaLedger||!tpAlertsUser||me?.uid!==tpAlertsUser||!balanceReady.has('transactions')||!balanceReady.has('withdrawals'))return;
  const first=tpAlertsSeen===null;
  if(first)tpAlertsSeen=new Set();
+ const map=getWithdrawalRecordsByCanonicalId();
  for(const t of txArray().slice().reverse()){
-  const data=tpEvent(t,t.__tpKey||t.id,null,tpAlertsUser);
+  let st;
+  if(t.type==='withdrawal'){
+   const w=map.get(canonicalWithdrawalId(t));
+   if(w?.simulated||w?.isSimulated)continue;
+   st=resolveAuthoritativeWithdrawalStatus(t,w||t).bucket;
+  }
+  const data=tpEvent(t,t.__tpKey||t.id,st,tpAlertsUser);
+  if(data){
+   data.wallet=String(state.user?.userCode||"").slice(-4);
+   if(!data.balance&&state.user&&typeof liveLedgerBalance==="function")data.current=String(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()));
+  };
   if(!data||tpAlertsSeen.has(data.key))continue;
   tpAlertsSeen.add(data.key);
   if(!first)tpSendAlert({...data,action:'entry',uid:tpAlertsUser});

@@ -10,6 +10,14 @@ import org.json.JSONObject;
 final class LedgerAlerts {
     static final String CHANNEL="tiranga_ledger_v1";
     static SharedPreferences prefs(Context c){return c.getSharedPreferences("ledger_alerts",Context.MODE_PRIVATE);}
+    static boolean muted(String kind){
+        return !"credit".equals(kind) && !"debit".equals(kind);
+    }
+    static int amountColor(String kind,boolean night){
+        if("credit".equals(kind))return night?0xff71e59b:0xff007336;
+        if("debit".equals(kind))return night?0xffff9292:0xffbb1827;
+        return 0;
+    }
     static void setup(Activity a){
         if(Build.VERSION.SDK_INT>=26){
             NotificationChannel ch=new NotificationChannel(CHANNEL,"Transaction alerts",NotificationManager.IMPORTANCE_HIGH);
@@ -50,28 +58,46 @@ final class LedgerAlerts {
         String tag=hash(uid+"|"+key);
         if(p.contains("seen_"+tag))return;
         String kind=d.optString("kind"), status=d.optString("status");
-        if(!kind.matches("credit|debit")||!status.matches("completed|rejected|failed|cancelled|pending|processing|verifying|updated"))return;
-        String value=money(d.optString("amount"));
-        if(value.isEmpty())return;
-        boolean credit=kind.equals("credit");
-        String label=status.equals("completed")?(credit?"credited":"debited"):kind+" "+status;
-        String ref=d.optString("ref12"),batch=d.optString("batchCode");
-        String line=batch.matches("[1-9][0-9]{3}")?"Batch ID: "+batch:"Wallet entry";
-        String time="";
+        if(muted(kind))return;
+        if(!kind.matches("credit|debit|bonus|commission|withdrawal|transaction")||!status.matches("completed|rejected|failed|cancelled|pending|processing|verifying|updated"))return;
+        String label=Character.toUpperCase(kind.charAt(0))+kind.substring(1);
+        if(!status.equals("completed"))label+=" · "+status;
+        else switch(kind){
+            case "credit": label="credited";break;
+            case "debit": label="debited";break;
+            case "bonus": label="bonus received";break;
+            case "commission": label="commission earned";break;
+            case "withdrawal": label="withdrawal successful";break;
+            default:label="wallet update";
+        }
+        String value=money(d.optString("amount")),asset=d.optString("asset"),units=d.optString("units");
+        if(asset.matches("USDT|BTC")&&units.matches("[0-9]+(\\.[0-9]+)?"))value=units+" "+asset+(value.isEmpty()?"":" · "+value);
+        android.text.SpannableString title=new android.text.SpannableString((value.isEmpty()?"":value+" ")+label);
+        int mode=c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        int tint=amountColor(kind,mode==android.content.res.Configuration.UI_MODE_NIGHT_YES);
+        if(tint!=0&&!value.isEmpty())title.setSpan(new android.text.style.ForegroundColorSpan(tint),0,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        String wallet=d.optString("wallet"),ref=d.optString("ref12"),context=d.optString("context");
+        if(context.trim().matches("(?i)Admin batch|Admin entry|Batch adjustment|Manual adjustment"))context="Tiranga Pay";
+        String line="Tiranga Pay Wallet"+(wallet.matches("[0-9]{4}")?" X"+wallet:"");
+        if(!context.isEmpty()&&!"Tiranga Pay".equalsIgnoreCase(context))line+=" • "+context;
+        String details=line, time="";
         long stamp=d.optLong("stamp",0);
         if(stamp>0){
             java.text.SimpleDateFormat date=new java.text.SimpleDateFormat("dd-MM-yy HH:mm:ss",Locale.US);
             date.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
-            time=date.format(new Date(stamp))+" IST";
+            time=date.format(new Date(stamp));
+            details+="\n"+time+" IST";
         }
-        String number=ref.matches("[0-9]{12}")?"Ref ID: "+ref:"";
-        String details=line+(time.isEmpty()?"":"\n"+time)+(number.isEmpty()?"":"\n"+number);
-        boolean night=(c.getResources().getConfiguration().uiMode & 48)==32;
-        int color=credit?(night?0xff71e59b:0xff007336):(night?0xffff9292:0xffbb1827);
-        android.text.SpannableString title=new android.text.SpannableString(value+" "+label);
-        title.setSpan(new android.text.style.ForegroundColorSpan(color),0,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        CharSequence shortTitle=android.text.TextUtils.concat(title," • ",line);
-        String info=time;
+        String balance=money(d.optString("balance")),current=money(d.optString("current"));
+        if(!balance.isEmpty())details+="\nWallet balance "+balance;
+        else if(!current.isEmpty())details+="\nCurrent wallet balance "+current;
+        if(ref.matches("[0-9]{12}"))details+="\nRef ID: "+ref;
+        int color=!status.equals("completed")?0xff555555:kind.equals("debit")?0xffba2121:kind.equals("commission")?0xff007b77:kind.equals("bonus")?0xff965300:0xff007340;
+        CharSequence shortTitle=android.text.TextUtils.concat(title," • Wallet",wallet.matches("[0-9]{4}")?" X"+wallet:"");
+        String bal=!balance.isEmpty()?"Bal "+balance:!current.isEmpty()?"Now "+current:"";
+        String info=time+(time.isEmpty()||bal.isEmpty()?"":" • ")+bal;
+        String number=ref.matches("[0-9]{12}")?"Ref "+ref:"";
+        if(!context.isEmpty())number+=(number.isEmpty()?"":" • ")+context;
         android.widget.RemoteViews compact=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_compact);
         compact.setTextViewText(R.id.tp_sum,shortTitle);
         compact.setTextViewText(R.id.tp_info,info);
