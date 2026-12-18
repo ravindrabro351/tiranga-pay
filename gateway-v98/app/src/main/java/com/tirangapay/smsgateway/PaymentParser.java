@@ -98,4 +98,25 @@ public final class PaymentParser {
             return null;
         }
     }
+
+    public static final class Result {
+        public final String amount;
+        public final String utr;
+        public final String formatType;
+        public final String rawMessage;
+
+        public Result(String amount, String utr, String formatType, String rawMessage) {
+            this.amount = amount;
+            this.utr = utr;
+            this.formatType = formatType;
+            this.rawMessage = rawMessage;
+        }
+    }
+
+    public static Result parseIncomingCredit(String rawMessage) {
+        ParsedPayment parsed = parse(rawMessage);
+        if (parsed == null) return null;
+        return new Result(parsed.amount, parsed.utr, parsed.formatType, parsed.rawMessage);
+    }
+
 }
