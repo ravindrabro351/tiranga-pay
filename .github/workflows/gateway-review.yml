@@ -1,14 +1,17 @@
-name: Gateway credit review APK
+name: Gateway V99 Release
 on:
   push:
-    branches: ['gateway-review-*']
+    branches: ['gateway-release-*']
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -16,12 +19,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.2.1'
-      - run: gradle testDebugUnitTest assembleDebug
+          cache-read-only: false
+      - name: Test and build V99
         working-directory: gateway-v97
         env:
           FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GatewayReview
-          path: gateway-v97/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_API_KEY" || { echo "Missing FIREBASE_API_KEY"; exit 1; }
+          log="$RUNNER_TEMP/gateway-gradle.log"
+          for delay in 0 90 240; do
+            sleep "$delay"
+            if gradle --max-workers=2 --console=plain testDebugUnitTest assembleDebug 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            grep -Eqi 'status code 429|429 Too Many Requests' "$log" || exit 1
+          done
+          exit 1
+      - name: Publish gateway test APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=TirangaPay-V99-SMS-Gateway.apk
+          cp gateway-v97/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          unzip -tq "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          tag="v99-gateway-$GITHUB_RUN_ID"
+          gh release create "$tag" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --prerelease --latest=false --title "Tiranga Pay V99 SMS Gateway" --notes "Debug APK for merchant testing. Local delivery history and manual RCS review. A different signing key can prevent updating an installed copy."
