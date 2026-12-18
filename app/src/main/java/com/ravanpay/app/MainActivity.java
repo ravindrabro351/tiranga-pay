@@ -145,7 +145,8 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 if (url == null) return false;
-                if (latestApkUrl().equals(url) && isAccountPage()) {
+                if (latestApkUrl().equals(url)) {
+                    if (!isAccountPage()) return true;
                     downloadTirangaPay();
                     return true;
                 }
@@ -219,20 +220,13 @@ public class MainActivity extends Activity {
         apkDialog = new AlertDialog.Builder(this).setTitle("Tiranga Pay.apk")
             .setMessage("Download the latest Tiranga Pay update?")
             .setNegativeButton("Cancel", null)
-            .setPositiveButton("Download", (d, i) -> startApkDownload())
-            .setNeutralButton("Browser", (d, i) -> apkBrowser()).show();
-    }
-
-    private void apkBrowser() {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(latestApkUrl()))); }
-        catch (RuntimeException e) { android.widget.Toast.makeText(this, "Please open Tiranga Pay in Chrome.", android.widget.Toast.LENGTH_LONG).show(); }
+            .setPositiveButton("Download", (d, i) -> startApkDownload()).show();
     }
 
     private void apkError(String message) {
         if (isDestroyed() || isFinishing()) return;
         apkDialog = new AlertDialog.Builder(this).setTitle("Download failed").setMessage(message)
-            .setNegativeButton("Cancel",null).setPositiveButton("Retry",(d,i)->startApkDownload())
-            .setNeutralButton("Browser",(d,i)->apkBrowser()).show();
+            .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,i)->startApkDownload()).show();
     }
 
     @SuppressWarnings("deprecation")
@@ -344,7 +338,7 @@ public class MainActivity extends Activity {
         try{
             Uri u=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".updates",file);
             startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,APK_MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        }catch(RuntimeException e){apkError("Open the downloaded APK from Downloads or use Browser.");}
+        }catch(RuntimeException e){apkError("Open the downloaded APK from Downloads.");}
     }
 
 
@@ -383,21 +377,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 if (downloadUrl == null || downloadUrl.isEmpty()) return;
-                final String apkUrl = downloadUrl;
-                final String releaseName = release.optString("name", tag);
-                new Handler(Looper.getMainLooper()).post(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Tiranga Pay Update Available")
-                        .setMessage("A new version is available: " + releaseName + "\nDownload the update now?")
-                        .setNegativeButton("Later", (dialog, which) -> dialog.dismiss())
-                        .setPositiveButton("Download Update", (dialog, which) -> {
-                            try { downloadTirangaPay(); }
-                            catch (Exception ignored) {}
-                        })
-                        .setCancelable(true)
-                        .show();
-                });
+                new Handler(Looper.getMainLooper()).post(this::downloadTirangaPay);
             } catch (Exception e) {
                 Log.d("RavanPayUpdate", "Update check skipped: " + e.getMessage());
             } finally {

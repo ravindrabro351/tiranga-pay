@@ -5171,7 +5171,7 @@ html:has(#tpMailGate:not(.hidden)),body:has(#tpMailGate:not(.hidden)){overflow:h
       
 
       <div class="royal-ticker"><span>Withdrawal: ₹100 – ₹1,00,00,000 • Bonus: Check eligibility • Commission: View earnings • Registration: Create your account • Refer &amp; Earn: View referral details • Fund Activation: Explore available funds</span></div><div class="section-title"><div><h3>Quick Access</h3><p>Fund & account features</p></div><span id="quickState" class="status-badge gray">Locked</span></div>
-      <div class="royal-actions"><div id="quickGrid" class="quick-grid"></div><div class="quick-grid royal-extra"><button class="quick-card" data-royal="ref"><span class="qicon">👥</span><b>Refer &amp; Earn</b></button><button class="quick-card" data-royal="support"><span class="qicon">🎧</span><b>Support</b></button></div></div><div class="royal-footer" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff8dc" stroke="#ffc24c" stroke-width="4"/><g stroke="#173c91" stroke-width="2" fill="none"><circle cx="50" cy="50" r="39"/><path d="M50 50V12" transform="rotate(0 50 50)"/><path d="M50 50V12" transform="rotate(15 50 50)"/><path d="M50 50V12" transform="rotate(30 50 50)"/><path d="M50 50V12" transform="rotate(45 50 50)"/><path d="M50 50V12" transform="rotate(60 50 50)"/><path d="M50 50V12" transform="rotate(75 50 50)"/><path d="M50 50V12" transform="rotate(90 50 50)"/><path d="M50 50V12" transform="rotate(105 50 50)"/><path d="M50 50V12" transform="rotate(120 50 50)"/><path d="M50 50V12" transform="rotate(135 50 50)"/><path d="M50 50V12" transform="rotate(150 50 50)"/><path d="M50 50V12" transform="rotate(165 50 50)"/><path d="M50 50V12" transform="rotate(180 50 50)"/><path d="M50 50V12" transform="rotate(195 50 50)"/><path d="M50 50V12" transform="rotate(210 50 50)"/><path d="M50 50V12" transform="rotate(225 50 50)"/><path d="M50 50V12" transform="rotate(240 50 50)"/><path d="M50 50V12" transform="rotate(255 50 50)"/><path d="M50 50V12" transform="rotate(270 50 50)"/><path d="M50 50V12" transform="rotate(285 50 50)"/><path d="M50 50V12" transform="rotate(300 50 50)"/><path d="M50 50V12" transform="rotate(315 50 50)"/><path d="M50 50V12" transform="rotate(330 50 50)"/><path d="M50 50V12" transform="rotate(345 50 50)"/></g><circle cx="50" cy="50" r="5" fill="#173c91"/></svg><small>Bharat ka Vishwas • Tirange ke Saath</small></div></div>
+      <div class="royal-actions"><div id="quickGrid" class="quick-grid"></div><div class="quick-grid royal-extra"><button class="quick-card" data-royal="ref"><span class="qicon">👥</span><b>Refer &amp; Earn</b></button><button class="quick-card" data-royal="support"><span class="qicon">🎧</span><b>Support</b></button></div></div><section id="tpHistory"><div><strong>Recent Activity</strong><button id="tpMore">View All ›</button></div><div id="tpRecent"></div></section><div class="royal-footer" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fff8dc" stroke="#ffc24c" stroke-width="4"/><g stroke="#173c91" stroke-width="2" fill="none"><circle cx="50" cy="50" r="39"/><path d="M50 50V12" transform="rotate(0 50 50)"/><path d="M50 50V12" transform="rotate(15 50 50)"/><path d="M50 50V12" transform="rotate(30 50 50)"/><path d="M50 50V12" transform="rotate(45 50 50)"/><path d="M50 50V12" transform="rotate(60 50 50)"/><path d="M50 50V12" transform="rotate(75 50 50)"/><path d="M50 50V12" transform="rotate(90 50 50)"/><path d="M50 50V12" transform="rotate(105 50 50)"/><path d="M50 50V12" transform="rotate(120 50 50)"/><path d="M50 50V12" transform="rotate(135 50 50)"/><path d="M50 50V12" transform="rotate(150 50 50)"/><path d="M50 50V12" transform="rotate(165 50 50)"/><path d="M50 50V12" transform="rotate(180 50 50)"/><path d="M50 50V12" transform="rotate(195 50 50)"/><path d="M50 50V12" transform="rotate(210 50 50)"/><path d="M50 50V12" transform="rotate(225 50 50)"/><path d="M50 50V12" transform="rotate(240 50 50)"/><path d="M50 50V12" transform="rotate(255 50 50)"/><path d="M50 50V12" transform="rotate(270 50 50)"/><path d="M50 50V12" transform="rotate(285 50 50)"/><path d="M50 50V12" transform="rotate(300 50 50)"/><path d="M50 50V12" transform="rotate(315 50 50)"/><path d="M50 50V12" transform="rotate(330 50 50)"/><path d="M50 50V12" transform="rotate(345 50 50)"/></g><circle cx="50" cy="50" r="5" fill="#173c91"/></svg><small>Bharat ka Vishwas • Tirange ke Saath</small></div></div>
     </section>
 
     <section id="page-activity" class="page"><div class="sticky-page-top activity-sticky-top"><div class="page-head"><h2>Activity</h2><p>Your latest account updates</p></div><div id="activityFilters" class="filter-row"></div></div><div id="activityList" class="stack"></div></section>
@@ -6853,6 +6853,11 @@ function renderActivity(){
     }]).sort((a,b) => (Number(b.createdAt)||0) - (Number(a.createdAt)||0));
   }
 
+
+  $('tpRecent').innerHTML=baseRows.slice(0,3).map(a=>{
+    const v=resolveActivityVisual(a);
+    return '<article><i>'+ledgerIcon(v.iconKey)+'</i><div><b>'+esc(a.title||'Activity')+'</b><small>'+esc(a.message||'')+'</small></div><time>'+dt(a.createdAt)+'</time><span>'+esc(v.badgeText)+'</span></article>';
+  }).join('')||'<p>No activity yet</p>';
   const hasUtrRecords=baseRows.some(a=>resolveActivityVisual(a).cat==='utr');
   const filters=hasUtrRecords?['all','registration','activation','bonus','utr','withdrawal']:['all','registration','activation','bonus','withdrawal'];
   if(filters.indexOf(activityFilter)===-1) activityFilter='all';
@@ -10430,5 +10435,153 @@ html body #appView .app-header .brand-line small{font-size:10px!important}
 html body #appView #page-profile .pr-info-row{grid-template-columns:16px minmax(58px,.8fr) minmax(0,1.5fr) auto!important}
 }
 </style>
+<style id="tp-adapt">html body #appView #page-home .home-lock-panel{min-height:0!important;gap:12px!important;background:transparent!important;padding:0 0 16px!important}
+html body #appView #page-home .home-lock-panel:before{display:none!important}
+html body #appView #page-home :is(.royal-footer,.royal-ticker){display:none!important}
+html body #appView .app-header{border-bottom:3px solid transparent!important;border-image:linear-gradient(90deg,#f99224,#fff,#00834d) 1!important}
+html body #appView #page-home .home-user-card{margin:0!important;min-height:72px!important;height:auto!important}
+html body #appView #page-home .summary-grid .metric{display:grid!important;grid-template-columns:auto minmax(0,1fr)!important;grid-template-rows:auto auto!important;text-align:left!important;align-content:center!important;justify-items:start!important;padding:9px!important;gap:3px 8px!important;height:auto!important;min-height:74px!important;border-radius:14px!important}
+html body #appView #page-home .metric .metric-icon{grid-row:1/3;align-self:center;margin:0!important}
+html body #appView #page-home .summary-grid .metric strong{font-size:clamp(15px,3.8vw,21px)!important;line-height:1.25!important;margin:0!important}
+html body #appView #page-home .summary-grid .metric small{font-size:12px!important;white-space:normal!important;margin:0!important}
+html body #appView #page-home .section-title{background:none!important;justify-content:flex-start!important;padding:0!important;box-shadow:none!important}
+html body #appView #page-home .section-title h3{font-size:18px!important;color:#11291f!important;text-align:left!important}
+html body #appView #page-home .home-lock-panel .royal-actions{flex:none!important;height:auto!important;min-height:0!important;align-content:start!important;grid-auto-rows:auto!important;gap:9px!important}
+html body #appView #page-home .royal-actions .quick-grid>.quick-card{padding:10px 2px!important;min-height:82px!important;border:1px solid #dce7e2!important;border-radius:14px!important;box-shadow:0 3px 8px #0b41200c!important}
+html body #appView #page-home .quick-card :is(small,b){white-space:normal!important;overflow-wrap:anywhere!important}
+#tpHistory{color:#12281f;font-size:14px}
+#tpHistory>div:first-child{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+#tpMore,#tpToggle{border:none;background:transparent;color:#006c39;font-size:14px;font-weight:bold;min-height:44px}
+#tpRecent{background:white;border-radius:16px;border:1px solid #e3ebe6;padding:0 14px}
+#tpRecent article{display:grid;grid-template-columns:32px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:13px 0;overflow-wrap:anywhere}
+#tpRecent article+article{border-top:1px solid #e6eeeb}
+#tpRecent i{border-radius:12px;background:#fff3db;color:#ac6503;display:grid;place-items:center;height:32px}
+#tpRecent svg{height:19px;width:19px}
+#tpRecent small,#tpRecent time{display:block;color:#51635c;margin-top:3px;font-size:12px}
+#tpRecent article span{font-size:12px;background:#edf4f5;padding:5px 9px;border-radius:12px}
+html body #modal #modalBody :is(.v80-fund-page,.v12-bonus,.fund-activate-shell,.v83-utr-page,.v83-utr-main,.v12-ledger){min-height:0!important;height:auto!important;flex:none!important;justify-content:start!important;gap:14px!important}
+html body #modal #modalBody .v80-grid{flex:none!important;height:auto!important;min-height:0!important;grid-auto-rows:auto!important;align-content:start!important;gap:12px!important}
+html body #modal #modalBody .v80-grid .v80-card{min-height:84px!important;padding:12px 8px!important}
+html body #modal #modalBody .v12-bonus .v12-bonus-row{flex:none!important;min-height:78px!important;padding:12px!important;border-radius:13px!important}
+html body #modal #modalBody .v12-ledger .account-entry{padding:14px!important;font-size:16px!important;overflow-wrap:anywhere}
+html body #modal #modalBody .v12-filters{flex-wrap:wrap!important}
+html body #modal #modalBody .v12-history{height:auto!important;max-height:none!important;overflow:visible!important}
+html body #modal #modalBody :is(.balance-pair,.crypto-balance-grid)>div{min-width:0!important;overflow-wrap:anywhere}
+html body #modal #modalBody .crypto-balance-grid :is(b,small){display:block!important}
+html body #modal #modalBody #withdrawForm :is(input,select){width:100%!important;min-width:0!important;font-size:16px!important}
+html body #modal #modalBody .tabs button{min-width:0!important;white-space:normal!important;overflow-wrap:anywhere}
+html body #appView #tpRail,html body #appView #tpToggle{display:none}
+#tpRail{box-sizing:border-box;position:fixed;inset:0 auto 0 0;z-index:10001;background:linear-gradient(165deg,#003622,#006230);color:white;padding:12px;overflow:auto;flex-direction:column;gap:5px}
+#tpRail strong{display:flex;align-items:center;gap:12px;color:#ffcf60;font-size:21px;padding:15px 6px 24px}
+#tpRail strong span{color:white;font-size:17px}
+#tpRail button{display:flex;align-items:center;gap:14px;font-size:15px;font-weight:600;padding:12px;border:0;border-radius:11px;color:white;background:transparent;min-height:45px;flex-shrink:0}
+#tpRail button:is(.current,:hover,:focus-visible){background:#ffffff24}
+#tpRail button:nth-child(9){border-top:1px solid #ffffff40;margin-top:10px}
+@media(max-width:739px),(min-width:740px) and (max-aspect-ratio:2/3){
+#tpRecent article{grid-template-columns:32px minmax(0,1fr) auto;gap:4px 8px}
+#tpRecent time{grid-column:2/4}
+#tpRecent article span{grid-column:3;grid-row:1}
+}
+@media(max-width:380px){
+html body #appView #page-home .summary-grid .metric{grid-template-columns:minmax(0,1fr)!important}
+html body #appView #page-home .metric .metric-icon{display:none!important}
+}
+@media(min-width:740px) and (min-aspect-ratio:667/1000){
+:root{--rail:76px}
+html body #appView.app:not(.hidden):has(.page.active){padding-left:calc(var(--rail) + var(--tp-left))!important;padding-bottom:var(--tp-bottom)!important;max-width:none!important;width:100%!important}
+html body #appView #tpRail{display:flex;width:var(--rail);left:var(--tp-left);top:var(--tp-top);bottom:var(--tp-bottom)}
+html body #appView .bottom-nav{display:none!important}
+html body #appView .app-header{padding-inline:24px!important}
+html body #appView .page.active{max-width:1260px!important;padding:18px 24px!important}
+html body #appView #page-home .home-lock-panel{gap:18px!important}
+html body #appView #page-home .royal-actions>.quick-grid>.quick-card b{font-size:14px!important}
+html body #appView #page-profile.active{display:grid!important;grid-template-columns:minmax(0,1.5fr) minmax(220px,1fr)!important;align-content:start!important;gap:18px!important;max-width:1100px!important}
+html body #appView #page-profile :is(.pr-hero,.account-progress){grid-column:1/-1}
+html body #appView #page-profile .pr-info-row{padding:12px 0!important}
+html body #modal #modalBody .v80-grid .v80-card{grid-template-columns:56px minmax(0,1fr)!important;gap:12px!important;padding:18px!important}
+html body #modal #modalBody .v80-card .v80-action{grid-column:1/-1;width:100%!important}
+html body #modal #modalBody .v80-copy h4{font-size:17px!important}
+html body #modal#modal:has(.v80-fund-page) .modal-card{max-width:1150px!important;max-inline-size:1150px!important}
+html body #modal #modalBody .v12-bonus-row>div{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+html body #modal #modalBody .v12-bonus-sub{grid-column:1/-1}
+html body #tp-referral-page .tp-ref-content{gap:16px!important}
+}
+@media(min-width:740px) and (max-width:1099px){
+#tpRail:not(.shown) span{display:none}
+#tpRail:not(.shown) :is(button,strong){justify-content:center}
+}
+@media(min-width:940px) and (min-aspect-ratio:667/1000){
+html body #appView #page-home .home-lock-panel .royal-actions{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+html body #modal #modalBody .v80-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(min-width:1100px) and (min-aspect-ratio:667/1000){
+:root{--rail:225px}
+}
+@media(min-width:740px) and (max-aspect-ratio:2/3){
+html body #appView.app:not(.hidden):has(.page.active),html body #modal#modal:not(.hidden),html body #tp-referral-page.is-open{zoom:2!important;height:50dvh!important;max-height:50dvh!important;min-height:0!important;width:50vw!important;max-width:50vw!important;padding:0!important}
+html body #appView #tpToggle{display:block;font-size:22px;min-width:44px}
+html body #appView #tpRail.shown{display:flex;width:220px;bottom:auto;max-height:50dvh;box-shadow:0 0 0 80vw #061d2955}
+html body #appView .bottom-nav{display:none!important}
+html body #appView #page-home .summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #modal #modalBody .v80-grid{grid-template-columns:minmax(0,1fr)!important}
+html body #appView .app-header{padding:6px 12px!important;height:64px!important}
+html body #appView #page-home .metric strong{font-size:16px!important}
+html body #appView #page-profile.active{gap:8px!important}
+html body #appView #page-profile #profileActions button{min-height:46px!important}
+}
+html body #modal#modal:has(.v12-ledger) .modal-card{overflow-y:auto!important;max-height:100%!important;max-width:960px!important;margin:auto!important}
+html body #modal#modal:has(.v12-ledger) #modalBody{overflow:visible!important;height:auto!important;max-height:none!important}
+html body #modal #modalBody .v12-ledger .v12-history{flex:none!important}
+html body #appView .app-header{background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 72'%3E%3Cpath d='M0 54Q90 10 200 36T420 26T560 19' fill='none' stroke='%23ff981d' stroke-width='9'/%3E%3Cpath d='M0 65Q90 25 200 51T420 41T560 34' fill='none' stroke='%23009048' stroke-width='8'/%3E%3C/svg%3E") no-repeat 80% center/40% auto!important}
+@media(max-width:739px),(max-aspect-ratio:2/3){
+html body #appView .app-header{background-position:center bottom!important;background-size:100% 12px!important}
+html body #appView #page-home .summary-grid .metric strong{font-size:16px!important}
+}
+@media(min-width:740px) and (max-aspect-ratio:2/3){
+html body #appView #page-home .royal-actions .quick-grid>.quick-card b{font-size:13px!important}
+html body #appView #page-home .royal-actions .quick-grid>.quick-card small{font-size:11px!important}
+html body #appView #page-home .home-lock-panel .royal-actions{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body #appView #page-profile.active{display:flex!important}
+html body #modal#modal:not(.hidden) .modal-card{max-width:100%!important;max-height:100%!important}
+html body #modal #modalBody .v80-grid .v80-card{grid-template-columns:14% minmax(0,1fr) 34%!important;padding:12px 8px!important;gap:6px!important}
+html body #modal #modalBody .v80-grid .v80-action{grid-column:auto!important}
+html body #modal #modalBody .v80-copy h4{font-size:14px!important}
+}
+html body #modal #modalBody .v83-utr-main>:is(.v83-notice,.v83-entry-card,.v87-upi-unavailable,.v87-upi-card){display:flex!important;flex-direction:column!important;flex:none!important;align-items:stretch!important;justify-content:flex-start!important;height:auto!important;min-height:0!important;gap:9px!important}
+html body #modal #modalBody .v83-entry-card :is(input,button){min-height:44px!important}
+</style><script id="tp-adapt-js">(()=>{
+ const app=document.getElementById('appView'),el=s=>app.querySelector(s);
+ const links=[
+ ['Home','[data-page="home"]','M3 10 12 3l9 7v11h-6v-7H9v7H3Z'],
+ ['Fund','[data-feature="funds_hub"]','M3 6h18v14H3z M3 6l14-3v3 M21 11h-6v4h6'],
+ ['Commission','[data-feature="commission"]','M4 20V12h3v8z M11 20V8h3v12z M18 20V3h3v17z'],
+ ['Withdrawal','[data-feature="withdrawal"]','M2 9l10-6 10 6H2z M6 12v6m6-6v6m6-6v6 M2 21h20'],
+ ['Bonus','[data-feature="bonus"]','M3 8h18v4H3z M5 12v9h14v-9 M12 8v13M12 8C2 8 7-3 12 8c5-11 10 0 0 0'],
+ ['Refer & Earn','[data-royal="ref"]','M11 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M1 21v-2a6 6 0 0 1 12 0v2 M18 7v10m-5-5h10'],
+ ['Support','[data-royal="support"]','M3 14v-3a9 9 0 0 1 18 0v7l-5 3h-4 M3 12h4v6H3zM21 12h-4v6h4'],
+ ['Activity','[data-page="activity"]','M2 12h5l3-8 4 16 3-8h5'],
+ ['Transactions','[data-page="transactions"]','M5 3h14v18H5z M9 8h6m-6 4h6m-6 4h4'],
+ ['Profile','[data-page="profile"]','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 8 0 0 1 16 0Z'],
+ ['Logout','#logoutHome','M11 3H4v18h7 M9 12h12m-5-5 5 5-5 5']];
+ const rail=document.createElement('nav'),toggle=document.createElement('button');
+ rail.id='tpRail';rail.setAttribute('aria-label','Main menu');
+ rail.innerHTML='<strong>TP <span>TIRANGA PAY</span></strong>';
+ toggle.id='tpToggle';toggle.textContent='☰';toggle.setAttribute('aria-label','Menu');toggle.setAttribute('aria-controls',rail.id);
+ app.append(rail);el('.app-header').append(toggle);
+ function menu(on){rail.classList.toggle('shown',on);toggle.setAttribute('aria-expanded',String(on))}
+ menu(false);toggle.onclick=()=>menu(!rail.classList.contains('shown'));
+ document.addEventListener('click',e=>{if(!rail.contains(e.target)&&!toggle.contains(e.target))menu(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&rail.classList.contains('shown')){menu(false);toggle.focus()}});
+ const buttons=links.map(([name,target,path])=>{
+  const b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);
+  b.innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+path+'"/></svg><span></span>';
+  b.lastChild.textContent=name;
+  b.onclick=()=>{menu(false);el(target)?.click()};rail.append(b);return b;
+ });
+ const mark=()=>buttons.forEach((b,i)=>b.classList.toggle('current',!!el(links[i][1])?.matches('.nav-btn.active')));
+ const obs=new MutationObserver(mark);app.querySelectorAll('.nav-btn').forEach(b=>obs.observe(b,{attributes:true,attributeFilter:['class']}));mark();
+ el('#tpMore').onclick=()=>el('[data-page="activity"]').click();
+})();
+</script>
 </body>
 </html>
