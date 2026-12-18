@@ -6821,7 +6821,7 @@ function tpEvent(t,fallback,wdStatus,uid){
  const ref12=tpRef12(t,fallback,uid);
  const when=Number(t.availableAt||t.createdAt);
  const admin=String(t.source||'').startsWith('admin_');
- const context=admin?(t.source==='admin_combined_batch'?'Admin batch':'Admin entry'):
+ const context=admin?'Tiranga Pay':
   w?'Withdrawal':String(t.title||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,64);
  const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
  return {ref12,context,balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};

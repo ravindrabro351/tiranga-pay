@@ -65,27 +65,42 @@ final class LedgerAlerts {
         if(asset.matches("USDT|BTC")&&units.matches("[0-9]+(\\.[0-9]+)?"))value=units+" "+asset+(value.isEmpty()?"":" · "+value);
         String title=(value.isEmpty()?"":value+" ")+label;
         String wallet=d.optString("wallet"),ref=d.optString("ref12"),context=d.optString("context");
+        if(context.trim().matches("(?i)Admin batch|Admin entry|Batch adjustment|Manual adjustment"))context="Tiranga Pay";
         String line="Tiranga Pay Wallet"+(wallet.matches("[0-9]{4}")?" X"+wallet:"");
-        if(!context.isEmpty())line+=" • "+context;
-        String details=line;
+        if(!context.isEmpty()&&!"Tiranga Pay".equalsIgnoreCase(context))line+=" • "+context;
+        String details=line, time="";
         long stamp=d.optLong("stamp",0);
         if(stamp>0){
             java.text.SimpleDateFormat date=new java.text.SimpleDateFormat("dd-MM-yy HH:mm:ss",Locale.US);
             date.setTimeZone(TimeZone.getTimeZone("Asia/Kolkata"));
-            details+="\n"+date.format(new Date(stamp))+" IST";
+            time=date.format(new Date(stamp));
+            details+="\n"+time+" IST";
         }
         String balance=money(d.optString("balance")),current=money(d.optString("current"));
         if(!balance.isEmpty())details+="\nWallet balance "+balance;
         else if(!current.isEmpty())details+="\nCurrent wallet balance "+current;
         if(ref.matches("[0-9]{12}"))details+="\nRef ID: "+ref;
         int color=!status.equals("completed")?0xff555555:kind.equals("debit")?0xffba2121:kind.equals("commission")?0xff007b77:kind.equals("bonus")?0xff965300:0xff007340;
+        String shortTitle=title+" • Wallet"+(wallet.matches("[0-9]{4}")?" X"+wallet:"");
+        String bal=!balance.isEmpty()?"Bal "+balance:!current.isEmpty()?"Now "+current:"";
+        String info=time+(time.isEmpty()||bal.isEmpty()?"":" • ")+bal;
+        String number=ref.matches("[0-9]{12}")?"Ref "+ref:"";
+        if(!context.isEmpty())number+=(number.isEmpty()?"":" • ")+context;
+        android.widget.RemoteViews compact=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_compact);
+        compact.setTextViewText(R.id.tp_sum,shortTitle);
+        compact.setTextViewText(R.id.tp_info,info);
+        compact.setTextViewText(R.id.tp_number,number);
+        android.widget.RemoteViews full=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_full);
+        full.setTextViewText(R.id.tp_sum,title);
+        full.setTextViewText(R.id.tp_info,details);
         Intent open=new Intent(c,MainActivity.class).setAction("com.ravanpay.app.HISTORY")
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi=PendingIntent.getActivity(c,7611,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b=new NotificationCompat.Builder(c,CHANNEL)
             .setSmallIcon(R.drawable.tp_alert).setColor(color).setContentTitle(title)
-            .setContentText(line)
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(details))
+            .setContentText(line+(ref.matches("[0-9]{12}")?" • Ref "+ref:""))
+            .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(compact).setCustomBigContentView(full).setCustomHeadsUpContentView(full)
             .setContentIntent(pi).setAutoCancel(true).setOnlyAlertOnce(true)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(Notification.DEFAULT_ALL);

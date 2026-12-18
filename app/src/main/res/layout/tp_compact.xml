@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:orientation="vertical" android:layout_width="match_parent" android:layout_height="48dp">
+ <TextView android:id="@+id/tp_sum" android:layout_width="match_parent" android:layout_height="17dp"
+ android:textAppearance="@style/TextAppearance.Compat.Notification.Title" android:textSize="13sp" android:textStyle="bold"
+ android:includeFontPadding="false" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"/>
+ <TextView android:id="@+id/tp_info" android:layout_width="match_parent" android:layout_height="15dp"
+ android:textAppearance="@style/TextAppearance.Compat.Notification" android:textSize="12sp"
+ android:includeFontPadding="false" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"/>
+ <TextView android:id="@+id/tp_number" android:layout_width="match_parent" android:layout_height="16dp"
+ android:textAppearance="@style/TextAppearance.Compat.Notification" android:textSize="12sp"
+ android:includeFontPadding="false" android:gravity="center_vertical" android:maxLines="1" android:ellipsize="end"/>
+</LinearLayout>
