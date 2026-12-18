@@ -9165,7 +9165,10 @@ function profileAction(k){
   if(k==='apk'){
     const a=document.createElement('a');
     a.href='https://github.com/ravindrabro351/tiranga-pay/releases/latest/download/TirangaPay.apk';
-    if(!navigator.userAgent.includes('; wv)'))a.download='Tiranga Pay.apk';
+    if(!navigator.userAgent.includes('; wv)')){
+      if(!window.confirm('Download the latest Tiranga Pay.apk?'))return;
+      a.download='Tiranga Pay.apk';
+    }
     a.referrerPolicy='no-referrer';
     document.body.appendChild(a);a.click();a.remove();
     return;
@@ -10333,5 +10336,99 @@ html body #tp-referral-page #tpRefList{flex:1 0 auto!important;min-height:0!impo
 #tp-referral-page .v72-status{color:#46566c;font-weight:500}
 #tp-referral-page .v72-active{color:#087b19!important}#tp-referral-page .v72-registered{color:#0065bd!important}
 #tp-referral-page .v72-arrow{font-size:24px;line-height:1;flex:none}
-</style></body>
+</style>
+<style id="tp-fit-2">
+/* TP_SCREEN_FIT_2 */
+:root{--tp-top:env(safe-area-inset-top,0px);--tp-bottom:env(safe-area-inset-bottom,0px);--tp-left:env(safe-area-inset-left,0px);--tp-right:env(safe-area-inset-right,0px);--tp-nav:clamp(56px,7.8dvh,68px);--tp-gap:clamp(6px,1.35dvh,18px)}
+html body #appView.app:not(.hidden):has(.page.active){
+ display:flex!important;flex-direction:column!important;height:100vh!important;height:100dvh!important;min-height:0!important;box-sizing:border-box!important;
+ padding:var(--tp-top) var(--tp-right) calc(var(--tp-nav) + var(--tp-bottom)) var(--tp-left)!important;overflow:hidden!important}
+html body #appView .app-header{box-sizing:border-box!important;position:relative!important;top:auto!important;flex:none!important;height:clamp(52px,8.5dvh,76px)!important;min-height:0!important;gap:6px!important;padding:5px clamp(8px,3vw,24px)!important}
+html body #appView .app-header .ravan-logo{width:clamp(34px,6.6dvh,52px)!important;height:clamp(34px,6.6dvh,52px)!important;flex-shrink:0}
+html body #appView .bottom-nav{position:fixed!important;box-sizing:border-box!important;bottom:0!important;min-height:0!important;height:calc(var(--tp-nav) + var(--tp-bottom))!important;padding:4px max(4px,var(--tp-right)) calc(4px + var(--tp-bottom)) max(4px,var(--tp-left))!important}
+html body #appView .page.active{box-sizing:border-box!important;flex:1 1 0!important;min-height:0!important;width:100%!important;max-width:1050px!important;margin:0 auto!important;height:auto!important}
+html body #appView :is(#page-home,#page-profile,#page-runstatus).active{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain}
+html body #appView #page-home .home-lock-panel{box-sizing:border-box!important;min-height:100%!important;height:auto!important;justify-content:flex-start!important;gap:clamp(5px,1.16dvh,18px)!important;overflow:visible!important}
+html body #page-home .home-lock-panel>*{flex-shrink:0!important}
+html body #page-home .royal-footer{margin-top:0!important}
+html body #page-home .home-lock-panel .royal-actions{flex:1 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-content:stretch!important}
+html body #page-home .home-lock-panel .quick-card{min-height:clamp(56px,10.5dvh,116px)!important;height:auto!important;padding:5px 2px!important}
+html body #appView :is(.grow,.pr-info-row,.prow-copy,.tx-main,.activity-copy,.brand-line,.metric,.quick-card,.topline>div){min-width:0!important;overflow-wrap:anywhere;max-width:100%}
+html body #appView :is(.tx-meta,.tx-meta-grey,.act-meta-grey,.topline h4,.pr-info-row b,#homeName,.metric strong){white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body #appView #page-profile.active{display:flex!important;flex-direction:column;gap:clamp(5px,1.22dvh,16px)!important}
+html body #appView #page-profile>*{flex-shrink:0!important}
+html body #page-profile #profileActions{gap:clamp(4px,1dvh,14px)!important}
+html body #page-profile #profileActions button{min-height:clamp(39px,5.9dvh,66px)!important;height:auto!important}
+html body #appView #page-profile .pr-info-row{padding-block:clamp(3px,.78dvh,10px)!important}
+html body #appView :is(#txFilters,#activityFilters){flex-wrap:wrap!important;overflow:visible!important}
+html body #appView :is(#activityList,#transactionList){min-height:0!important;padding-bottom:10px!important}
+html body #appView :is(.list-card.activity-entry,.list-card.premium-tx){height:auto!important;min-height:clamp(66px,10dvh,124px)!important;padding:clamp(8px,1.5dvh,22px) 10px!important;flex-shrink:0!important}
+html body #modal:not(.hidden){box-sizing:border-box!important;max-height:100dvh!important}
+html body #modal#modal:not(.hidden):has(:is(.v80-fund-page,.fund-activate-shell,.v83-utr-page,.v12-bonus,.withdraw-head)){
+ display:flex!important;align-items:stretch!important;justify-content:center!important;height:100dvh!important;inset:0!important;padding:var(--tp-top) var(--tp-right) var(--tp-bottom) var(--tp-left)!important}
+html body #modal#modal:has(:is(.v80-fund-page,.fund-activate-shell,.v83-utr-page,.v12-bonus,.withdraw-head)) .modal-card{
+ width:100%!important;max-width:820px!important;max-inline-size:820px!important;height:100%!important;max-height:100%!important;min-height:0!important;margin:0 auto!important;box-sizing:border-box!important;overflow-y:auto!important;overscroll-behavior:contain}
+html body #modal#modal:has(:is(.v80-fund-page,.fund-activate-shell,.v83-utr-page,.v12-bonus,.withdraw-head)) #modalBody{
+ box-sizing:border-box!important;height:auto!important;min-height:100%!important;max-height:none!important;overflow:visible!important;min-width:0!important}
+html body #modal #modalBody :is(.v80-fund-page,.fund-activate-shell,.v83-utr-page,.v12-bonus){
+ display:flex!important;flex-direction:column!important;box-sizing:border-box!important;height:auto!important;min-height:calc(100dvh - var(--tp-top) - var(--tp-bottom) - 32px)!important;max-height:none!important;overflow:visible!important;gap:var(--tp-gap)!important}
+html body #modal #modalBody :is(.v80-fund-page,.fund-activate-shell,.v83-utr-page,.v83-utr-main,.v12-bonus)>*{flex-shrink:0!important;min-width:0}
+html body #modal #modalBody .v80-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:minmax(min-content,1fr)!important;flex:1 0 auto!important;gap:var(--tp-gap)!important}
+html body #modal #modalBody .v80-card{height:auto!important;min-height:clamp(62px,10.6dvh,126px)!important;grid-template-columns:14% minmax(0,1fr) 34%!important;gap:6px!important}
+html body #modal #modalBody .v80-card :is(h4,.v80-action,.v80-verified){white-space:normal!important;overflow-wrap:anywhere!important;max-width:100%!important;height:auto!important;line-height:1.22!important}
+html body #modal #modalBody .v80-action{min-height:42px!important;padding:7px 4px!important}
+html body #modal #modalBody .v80-notice{margin:0!important}
+html body #modal #modalBody .fund-activate-shell{justify-content:space-evenly!important}
+html body #modal #modalBody .fund-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:var(--tp-gap)!important}
+html body #modal #modalBody .fund-detail-card{min-height:clamp(80px,11dvh,136px)!important;height:auto!important;justify-content:center!important;overflow-wrap:anywhere!important}
+html body #modal #modalBody .fund-important{padding:clamp(8px,1.8dvh,22px)!important}
+html body #modal #modalBody .fund-important p{line-height:1.4!important;margin-block:clamp(2px,.52dvh,7px)!important}
+html body #modal #modalBody .v83-utr-main{justify-content:flex-start!important;flex:1 0 auto!important;gap:clamp(9px,2dvh,28px)!important}
+html body #modal #modalBody .v83-utr-main>:is(.v83-notice,.v83-entry-card,.v87-upi-unavailable,.v87-upi-card){margin-block:0!important;padding-block:clamp(11px,2.2dvh,30px)!important;flex:1 0 auto!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-content:stretch!important}
+html body #modal #modalBody .v83-utr-main .v83-notice{padding:0!important;flex-grow:0!important}
+html body #modal #modalBody :is(.v83-summary-item b,.v91-upi-row strong,.fund-info-copy strong,.fund-detail-card strong,.v12-bonus-row b){white-space:normal!important;overflow-wrap:anywhere!important;min-width:0!important}
+html body #modal #modalBody .v83-summary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #modal #modalBody .v83-summary-item>div{min-width:0}
+html body #modal #modalBody .v12-bonus-row{height:auto!important;min-height:clamp(65px,9.8dvh,112px)!important;flex:1 0 auto!important}
+html body #tp-referral-page.is-open{box-sizing:border-box;height:100dvh!important;padding:var(--tp-top) var(--tp-right) var(--tp-bottom) var(--tp-left)!important}
+html body #tp-referral-page .tp-ref-content{max-width:850px!important;max-inline-size:850px!important;gap:clamp(9px,2.4dvh,32px)!important;padding:clamp(10px,2dvh,24px) 12px!important}
+html body #tp-referral-page .tp-ref-content .tp-ref-card{padding:clamp(12px,2.4dvh,32px) 12px!important;flex-shrink:0!important}
+html body #tp-referral-page .tp-ref-stats>div{padding:clamp(10px,2.4dvh,32px) 2px!important}
+html body #tp-referral-page .tp-ref-stats span,html body #tp-referral-page #tpRefUrl{white-space:normal!important;overflow-wrap:anywhere!important;height:auto!important}
+html body #tp-referral-page #tpRefList .tp-ref-row{min-height:clamp(46px,7.4dvh,92px)!important;height:auto!important;flex-wrap:wrap!important}
+@media(max-width:380px){
+html body #appView :is(.quick-card small,.quick-card b){font-size:10px!important;white-space:normal!important}
+html body #appView .topline{flex-wrap:wrap!important}
+html body #modal #modalBody :is(.v80-copy h4,.v80-action){font-size:12px!important}
+html body #modal #modalBody .fund-volume-card{flex-wrap:wrap!important;height:auto!important}
+html body #modal #modalBody .v83-summary{grid-template-columns:minmax(0,1fr)!important}
+html body #modal #modalBody .v91-upi-row{flex-wrap:wrap!important;height:auto!important}
+}
+@media(min-width:740px){
+html body #modal #modalBody .v80-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #appView :is(.app-header,.bottom-nav){padding-inline:max(20px,calc((100vw - 1050px)/2))!important}
+html body #appView #page-home .summary-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body #appView #page-home .quick-card{min-height:clamp(88px,14dvh,184px)!important}
+html body #appView #page-profile.active{max-width:820px!important}
+}
+@media(max-height:490px){
+html body #appView :is(#page-activity.active,#page-transactions.active){overflow-y:auto!important}
+html body #appView :is(#activityList,#transactionList){flex:none!important;height:auto!important;overflow:visible!important}
+}
+html body #appView #page-home .royal-actions>.quick-grid{display:contents!important}
+html body #appView #page-home .royal-actions>.quick-grid>.quick-card{max-height:none!important;align-self:stretch!important}
+html body #appView .bottom-nav button{min-width:0!important;min-height:0!important;height:auto!important}
+html body #modal #modalBody :is(.v80-action,.v80-copy,.fund-title-wrap,.fund-info-copy,.fund-bonus-banner,.fund-detail-card,.v83-summary-item,.v83-input-wrap,.v12-bonus-row>div){min-width:0!important;overflow-wrap:anywhere}
+html body #modal #modalBody .v83-entry-card input{width:100%;min-width:0;font-size:16px!important}
+html body #modal #modalBody .v83-entry-card .v83-input-wrap{flex-shrink:0!important}
+html body #modal #modalBody .v91-upi-row strong{white-space:normal!important;overflow-wrap:anywhere!important;max-height:none!important}
+html body #modal #modalBody .v12-bonus .v12-bonus-row{margin-block:0!important}
+@media(max-width:360px){
+html body #appView #page-home .royal-actions{gap:5px!important}
+html body #appView .app-header .brand-line{gap:5px!important}
+html body #appView .app-header .brand-line small{font-size:10px!important}
+html body #appView #page-profile .pr-info-row{grid-template-columns:16px minmax(58px,.8fr) minmax(0,1.5fr) auto!important}
+}
+</style>
+</body>
 </html>

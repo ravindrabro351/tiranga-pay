@@ -109,6 +109,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         finishPhoto(null);
+        stopApk=true;
+        if(apkDialog!=null&&apkDialog.isShowing())apkDialog.dismiss();
         super.onDestroy();
     }
 
@@ -121,8 +123,11 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
 
         webView = findViewById(R.id.webView);
+        fitSystemBars();
 
         WebSettings settings = webView.getSettings();
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(false);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -185,38 +190,163 @@ public class MainActivity extends Activity {
 
 
     /** Checks the latest GitHub Release. The update check is optional and never blocks app startup. */
-    private long lastApkTap = -10000L;
     private String latestApkUrl() {
         return "https://github.com/" + BuildConfig.GITHUB_REPOSITORY + "/releases/latest/download/TirangaPay.apk";
     }
 
-    private void downloadTirangaPay() {
-        long now = android.os.SystemClock.elapsedRealtime();
-        if (now - lastApkTap < 2000L) return;
-        lastApkTap = now;
-        Uri uri = Uri.parse(latestApkUrl());
-        if (Build.VERSION.SDK_INT >= 29) {
-            try {
-                android.app.DownloadManager dm = (android.app.DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-                android.app.DownloadManager.Request request = new android.app.DownloadManager.Request(uri);
-                request.setTitle("Tiranga Pay.apk");
-                request.setMimeType("application/vnd.android.package-archive");
-                request.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                // Keep existing downloads intact.
-                String name = "Tiranga Pay.apk";
-                java.io.File folder = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS);
-                for (int i = 1; new java.io.File(folder, name).exists(); i++) name = "Tiranga Pay (" + i + ").apk";
-                request.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS, name);
-                dm.enqueue(request);
-                android.widget.Toast.makeText(this, "Downloading Tiranga Pay.apk", android.widget.Toast.LENGTH_SHORT).show();
-                return;
-            } catch (RuntimeException unavailable) { /* Use the browser below. */ }
-        }
-        try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); }
-        catch (RuntimeException unavailable) {
-            android.widget.Toast.makeText(this, "Open the Tiranga Pay website in Chrome to download.", android.widget.Toast.LENGTH_LONG).show();
+    private void fitSystemBars() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            android.view.View root = (android.view.View) webView.getParent();
+            root.setBackgroundColor(android.graphics.Color.WHITE);
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets area = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                        | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+                v.setPadding(area.left, area.top, area.right, area.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+            root.post(root::requestApplyInsets);
         }
     }
+
+    private AlertDialog apkDialog;
+    private volatile boolean stopApk;
+    private volatile HttpURLConnection activeApk;
+    private static final String APK_MIME = "application/vnd.android.package-archive";
+
+    private void downloadTirangaPay() {
+        if (isFinishing() || isDestroyed() || activeApk != null || (apkDialog != null && apkDialog.isShowing())) return;
+        apkDialog = new AlertDialog.Builder(this).setTitle("Tiranga Pay.apk")
+            .setMessage("Download the latest Tiranga Pay update?")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Download", (d, i) -> startApkDownload())
+            .setNeutralButton("Browser", (d, i) -> apkBrowser()).show();
+    }
+
+    private void apkBrowser() {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(latestApkUrl()))); }
+        catch (RuntimeException e) { android.widget.Toast.makeText(this, "Please open Tiranga Pay in Chrome.", android.widget.Toast.LENGTH_LONG).show(); }
+    }
+
+    private void apkError(String message) {
+        if (isDestroyed() || isFinishing()) return;
+        apkDialog = new AlertDialog.Builder(this).setTitle("Download failed").setMessage(message)
+            .setNegativeButton("Cancel",null).setPositiveButton("Retry",(d,i)->startApkDownload())
+            .setNeutralButton("Browser",(d,i)->apkBrowser()).show();
+    }
+
+    @SuppressWarnings("deprecation")
+    private void checkApk(java.io.File file) throws Exception {
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.pm.PackageInfo remote = pm.getPackageArchiveInfo(file.getAbsolutePath(),android.content.pm.PackageManager.GET_SIGNATURES);
+        android.content.pm.PackageInfo local = pm.getPackageInfo(getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES);
+        if (remote == null || !getPackageName().equals(remote.packageName) || remote.versionCode < local.versionCode ||
+            remote.signatures == null || remote.signatures.length == 0 || !java.util.Arrays.equals(local.signatures,remote.signatures))
+            throw new java.io.IOException("APK verification failed. Check the signed release.");
+    }
+
+    private void startApkDownload() {
+        stopApk = false;
+        AlertDialog progress = new AlertDialog.Builder(this).setTitle("Tiranga Pay.apk").setMessage("Connecting…")
+            .setCancelable(false).setNegativeButton("Cancel",(d,i)->{
+                stopApk=true;
+                HttpURLConnection c=activeApk;
+                if(c!=null)new Thread(c::disconnect).start();
+            }).show();
+        apkDialog=progress;
+        new Thread(()->{
+            java.io.File tmp=null;
+            try {
+                java.io.File dir=new java.io.File(getCacheDir(),"updates");
+                if(!dir.exists()&&!dir.mkdirs())throw new java.io.IOException("Storage unavailable");
+                tmp=java.io.File.createTempFile("tp-", ".apk",dir);
+                URL url=new URL(latestApkUrl());
+                for(int hop=0;hop<6;hop++){
+                    if(stopApk)return;
+                    String host=url.getHost().toLowerCase(java.util.Locale.ROOT);
+                    if(!"https".equals(url.getProtocol()) || !(host.equals("github.com") || host.endsWith(".githubusercontent.com")))
+                        throw new java.io.IOException("Unexpected download host");
+                    HttpURLConnection c=(HttpURLConnection)url.openConnection();
+                    activeApk=c;
+                    c.setInstanceFollowRedirects(false);
+                    c.setConnectTimeout(15000);c.setReadTimeout(30000);
+                    c.setRequestProperty("Accept-Encoding","identity");
+                    c.setRequestProperty("User-Agent","TirangaPay-Android/"+BuildConfig.VERSION_CODE);
+                    int code=c.getResponseCode();
+                    if(code>=300&&code<400&&c.getHeaderField("Location")!=null){
+                        url=new URL(url,c.getHeaderField("Location"));c.disconnect();continue;
+                    }
+                    if(code!=200)throw new java.io.IOException("Release download failed (HTTP "+code+")");
+                    int total=c.getContentLength();
+                    long count=0,last=-500;
+                    try(java.io.InputStream input=c.getInputStream();java.io.FileOutputStream out=new java.io.FileOutputStream(tmp)){
+                        byte[] buf=new byte[32768];int n;
+                        while((n=input.read(buf))!=-1){
+                            if(stopApk)return;
+                            count+=n;
+                            if(count>268435456L)throw new java.io.IOException("Unexpected file size");
+                            out.write(buf,0,n);
+                            long tick=android.os.SystemClock.elapsedRealtime();
+                            if(tick-last>=250){
+                                last=tick;
+                                String text=(total>0?(100*count/total)+"%  •  ":"")+(count/1024)+" KB downloaded";
+                                runOnUiThread(()->{if(progress.isShowing())progress.setMessage(text);});
+                            }
+                        }
+                    }
+                    if(count==0 || (total>0&&count!=total))throw new java.io.IOException("Incomplete download");
+                    if(stopApk)return;
+                    runOnUiThread(()->progress.setMessage("Checking signature…"));
+                    checkApk(tmp);
+                    if(stopApk)return;
+                    java.io.File file=new java.io.File(dir,"Tiranga Pay.apk");
+                    if(!tmp.renameTo(file))throw new java.io.IOException("Could not save APK");
+                    Uri copy=saveDownload(file);
+                    runOnUiThread(()->{
+                        if(stopApk||isFinishing()||isDestroyed())return;
+                        progress.dismiss();
+                        apkDialog=new AlertDialog.Builder(this).setTitle("Download complete")
+                          .setMessage(copy==null?"Tiranga Pay.apk is ready in the app.":"Tiranga Pay.apk saved in Downloads.")
+                          .setNegativeButton("Later",null).setPositiveButton("Install",(d,i)->installApk(file)).show();
+                    });
+                    return;
+                }
+                throw new java.io.IOException("Too many redirects");
+            }catch(Exception e){
+                runOnUiThread(()->{if(!stopApk&&!isDestroyed()&&!isFinishing()){progress.dismiss();apkError(e instanceof java.io.IOException && e.getMessage()!=null && !e.getMessage().contains("://")?e.getMessage():"Check connection and storage. Try again.");}});
+            }finally{
+                if(tmp!=null)tmp.delete();
+                if(activeApk!=null)activeApk.disconnect();
+                activeApk=null;
+            }
+        }).start();
+    }
+
+    private Uri saveDownload(java.io.File file) {
+        if(Build.VERSION.SDK_INT<29)return null;
+        android.content.ContentResolver cr=getContentResolver();
+        android.content.ContentValues v=new android.content.ContentValues();
+        v.put("_display_name","Tiranga Pay.apk");v.put("mime_type",APK_MIME);v.put("is_pending",1);
+        Uri u=null;
+        try{
+            u=cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI,v);
+            if(u==null)return null;
+            try(java.io.InputStream in=new java.io.FileInputStream(file);java.io.OutputStream out=cr.openOutputStream(u)){
+                byte[] buf=new byte[32768];int n;
+                while((n=in.read(buf))!=-1)out.write(buf,0,n);
+            }
+            v.clear();v.put("is_pending",0);cr.update(u,v,null,null);
+            return u;
+        }catch(Exception e){if(u!=null)try{cr.delete(u,null,null);}catch(Exception ignored){}return null;}
+    }
+
+    private void installApk(java.io.File file){
+        try{
+            Uri u=androidx.core.content.FileProvider.getUriForFile(this,getPackageName()+".updates",file);
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u,APK_MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        }catch(RuntimeException e){apkError("Open the downloaded APK from Downloads or use Browser.");}
+    }
+
 
     private void checkForAppUpdate() {
         final String repository = BuildConfig.GITHUB_REPOSITORY;
