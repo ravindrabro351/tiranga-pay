@@ -257,7 +257,39 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 .tpUpiRow button{background:transparent;color:#ac2936;border:none;padding:9px;cursor:pointer}
 .tpUpiBox button[data-add]{width:100%}
 @media(max-width:680px){#activationPlanForm{grid-template-columns:minmax(0,1fr)!important}}
-</style></head>
+</style><style>
+#panelView .sidebar{background:white!important;padding:12px;display:flex;flex-direction:column;height:100dvh;overflow:hidden;border-right:1px solid #dce4ec}
+.sidebar .sidebar-brand{border:0;padding:3px 6px 12px}
+#navToggle{display:none}
+#quickNav{display:flex;flex-direction:column;min-height:0;flex:1}
+#navSearch{background:#f6f8fb;color:#162944;border:1px solid #d7e0ea;border-radius:11px;padding:11px 12px 11px 37px;width:100%;font:500 15px system-ui}
+.navFind{position:relative;margin:2px 2px 8px}
+.navFind svg{position:absolute;top:12px;left:11px;color:#637289}
+#menu{display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:0;flex:1;padding:0 3px}
+#menu h3{font:750 11px system-ui;letter-spacing:1.25px;text-transform:uppercase;color:#606f82;margin:16px 8px 6px}
+#menu button[data-panel]{min-width:0;display:flex;align-items:center;gap:10px;padding:6px 7px;min-height:45px;margin:2px 0;font:600 13px/1.28 system-ui;color:#23324a!important;background:white!important;border:0!important;box-shadow:none;cursor:pointer}
+#menu button::before{content:none!important}
+#menu button svg{width:31px;height:31px;flex:none;padding:6px;border-radius:9px;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,white)}
+#menu button:hover{background:#f3f6fa!important}
+#menu button.active{background:color-mix(in srgb,var(--accent) 10%,white)!important;color:var(--accent)!important;box-shadow:inset 4px 0 var(--accent);font-weight:750}
+#menu button.active svg{background:var(--accent);color:white}
+#menu [hidden]{display:none!important}
+#quickNav :focus-visible{outline:2px solid #1671c6;outline-offset:-2px}
+#navEmpty{color:#536478;font:14px system-ui;padding:8px}
+#adminLogoutBtn{margin:8px 0 0;flex:none;min-height:40px}
+@media(max-width:850px){
+#panelView .sidebar{height:auto;max-height:86dvh;position:relative;padding:8px 12px}
+.sidebar .sidebar-brand{padding:3px}
+#navToggle{display:block;margin-left:auto;background:#144f46;color:white;border:0;border-radius:9px;padding:12px 15px;font-weight:bold}
+#quickNav{flex:0 1 auto;margin-top:10px}
+#navSearch{font-size:16px}
+#navToggle[aria-expanded=false] ~ *{display:none}
+.sidebar:not(.navOpen) #quickNav{display:none}
+#menu{flex:0 1 auto}
+#menu button[data-panel]{font-size:15px;min-height:48px}
+}
+</style>
+</head>
 <body>
 <div id="loading" class="loading hidden"><div class="spinner"></div><p>Please wait...</p></div>
 <section id="loginView" class="login-wrap">
@@ -273,9 +305,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 
 <div id="panelView" class="shell hidden">
   <aside class="sidebar">
-    <div class="sidebar-brand"><div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"></div><div><b><span style="color:#D96500">TIRANGA</span> <span style="color:#138808">PAY</span></b><small>ADMIN PANEL</small></div></div>
-    <nav id="menu"></nav>
-    <button id="adminLogoutBtn" class="side-logout">⏻ Logout</button>
+    <div class="sidebar-brand"><div class="ravan-logo"><img src="../assets/ravan-admin-logo.png" alt="Tiranga Pay Admin Logo"></div><div><b><span style="color:#D96500">TIRANGA</span> <span style="color:#138808">PAY</span></b><small>ADMIN PANEL</small></div><button type="button" id="navToggle" aria-expanded="false" aria-controls="quickNav">☰ Menu</button></div>
+    <div id="quickNav"><label class="navFind"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" id="navSearch" placeholder="Search menu…" aria-label="Search menu" autocomplete="off"></label>
+    <nav id="menu" aria-label="Admin menu"></nav><div id="navEmpty" role="status" hidden>No matching options</div>
+    <button id="adminLogoutBtn" class="side-logout">⏻ Logout</button></div>
   </aside>
   <main class="content">
     <header class="topbar"><div><b id="panelTitle">Dashboard</b><small id="adminIdentity"></small></div><div class="top-actions"><span id="syncState">● Live</span><span>🔔 <b id="unreadCount">0</b></span></div></header>
@@ -1691,11 +1724,75 @@ async function userActivity(uid,type,title,message){const r=push(ref(db,`activit
 async function adminActivity(title,message){const r=push(ref(db,'adminActivityFeed'));await set(r,{id:r.key,title,message,unread:true,createdAt:now(),adminUid:me?.uid||''});}
 
 function initMenu(){
-  $('menu').innerHTML=MENU.map(([k,n],i)=>`<button class="${i===0?'active':''}" data-panel="${k}"><span>${esc(n)}</span></button>`).join('');
-  $('menu').querySelectorAll('[data-panel]').forEach(b=>b.onclick=()=>showPanel(b.dataset.panel,b));
+  const groups = [
+    ['Overview', ['dashboard','users']],
+    ['Payments',['pendingPayments','approvedPayments','rejectedPayments','bankTransactions','transactionHistory','withdrawals']],
+    ['Funds',['fundManagement','paymentNotices','manualActivation','activationCodes','ledger']],
+    ['Rewards & referrals',['bonus','referrals','refSettings']],
+    ['Settings & support',['policies','notificationsActivity','settings','limits','customerSupport','bankDirectory','audit']]
+  ];
+  const icons = {
+    dashboard:['365bd4','M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
+    users:['7141cc','M13 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M2 21v-2a7 5 0 0 1 14 0v2M17 5q6 3 0 6M18 15q4 1 4 6'],
+    pendingPayments:['b46100','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2'],
+    approvedPayments:['108343','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6'],
+    rejectedPayments:['cf3045','M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9l6 6m0-6-6 6'],
+    bankTransactions:['00786b','M3 4h18v13H9l-6 4z M7 9h10M7 13h6','utr upi rrn reference gateway'],
+    transactionHistory:['1867be','M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l4 2'],
+    withdrawals:['8840b8','M3 7h18v14H3zM3 7l14-5v5M21 12h-6v4h6'],
+    fundManagement:['087945','M3 20h18M5 16v-5h3v5zM11 16V7h3v9zM17 16V3h3v13z'],
+    paymentNotices:['c34b12','M3 9h5l12-5v15L8 14H3zM6 14l2 7h4l-2-6'],
+    manualActivation:['006aa3','M12 3v9M6 6a9 9 0 1 0 12 0'],
+    activationCodes:['a73384','M9 7l-6 5 6 5M15 7l6 5-6 5M14 4l-4 16'],
+    ledger:['6051af','M4 3h16v18H4zM8 3v18M12 8h4M12 12h4'],
+    bonus:['bb265b','M3 8h18v5H3zM5 13v8h14v-8M12 8v13M12 8C0 8 7-4 12 8c5-12 12 0 0 0'],
+    referrals:['057c88','M9 3h6v6H9zM3 16h6v5H3zM15 16h6v5h-6zM12 9v3M6 16v-4h12v4'],
+    refSettings:['6740ac','M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z'],
+    policies:['506287','M5 3h10l4 4v14H5zM9 11h6M9 15h6'],
+    notificationsActivity:['ab6500','M4 17l2-4V9a6 6 0 0 1 12 0v4l2 4zM10 20q2 2 4 0'],
+    settings:['2365a8','M3 5h18v14H3zM3 5l9 8 9-8'],
+    limits:['ab403b','M12 3v12m-6-6 6 6 6-6M4 20h16'],
+    customerSupport:['00805b','M3 15v-4a9 9 0 0 1 18 0v7q0 3-8 3M3 12h4v6H3zM21 12h-4v6h4z','help'],
+    bankDirectory:['484eb2','M2 9l10-6 10 6zM5 12v6m7-6v6m7-6v6M2 21h20','ifsc'],
+    audit:['525f73','M5 21V4h14v6M8 9h6M8 13h2M19 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 19l4 4']
+  };
+  const menu=$('menu'), search=$('navSearch'), toggle=$('navToggle'), side=menu.closest('aside');
+  const names=new Map(MENU);
+  menu.innerHTML=groups.map(([title,keys])=>`<section><h3>${title}</h3>${keys.map(k=>{
+    const [color,path,aliases='']=icons[k];
+    return `<button type="button" style="--accent:#${color}" data-panel="${k}" data-alias="${aliases}" ${k==='dashboard'?'class="active" aria-current="page"':''}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg><span>${esc(names.get(k))}</span></button>`;
+  }).join('')}</section>`).join('');
+  function filterMenu(){
+    const terms=search.value.trim().toLowerCase().split(/\s+/);
+    for(const section of menu.children){
+      for(const btn of section.querySelectorAll('button')){
+        const text=(btn.textContent+' '+btn.dataset.alias).toLowerCase();
+        btn.hidden=!terms.every(t=>text.includes(t));
+      }
+      section.hidden=!section.querySelector('button:not([hidden])');
+    }
+    $('navEmpty').hidden=!!menu.querySelector('button:not([hidden])');
+    menu.scrollTop=0;
+  }
+  function expand(open){
+    side.classList.toggle('navOpen',open);
+    toggle.setAttribute('aria-expanded',String(open));
+    toggle.textContent=open?'× Close':'☰ Menu';
+  }
+  toggle.onclick=()=>expand(!side.classList.contains('navOpen'));
+  search.oninput=filterMenu;
+  search.onkeydown=e=>{
+    if(e.key==='Enter'&&!e.isComposing){e.preventDefault();menu.querySelector('button:not([hidden])')?.click();}
+    if(e.key==='Escape'){search.value='';filterMenu();}
+  };
+  menu.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(search.value){search.value='';filterMenu();}
+    expand(false);
+    showPanel(b.dataset.panel,b);
+  });
   document.querySelectorAll('[data-goto]').forEach(b=>b.onclick=()=>showPanel(b.dataset.goto,document.querySelector(`[data-panel="${b.dataset.goto}"]`)));
 }
-function showPanel(k,b){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===`panel-${k}`));document.querySelectorAll('#menu button').forEach(x=>x.classList.remove('active'));(b||document.querySelector(`[data-panel="${k}"]`))?.classList.add('active');$('panelTitle').textContent=MENU.find(x=>x[0]===k)?.[1]||'Tiranga Pay';window.scrollTo({top:0,behavior:'smooth'});}
+function showPanel(k,b){document.querySelectorAll('.panel').forEach(x=>x.classList.toggle('active',x.id===`panel-${k}`));document.querySelectorAll('#menu button').forEach(x=>x.classList.remove('active'));(b||document.querySelector(`[data-panel="${k}"]`))?.classList.add('active');document.querySelectorAll('#menu button').forEach(el=>{if(el.classList.contains('active')) el.setAttribute('aria-current','page');else el.removeAttribute('aria-current');});$('panelTitle').textContent=MENU.find(x=>x[0]===k)?.[1]||'Tiranga Pay';window.scrollTo({top:0,behavior:'smooth'});}
 
 function render(){ if(!me)return; renderDashboard();renderUsers();renderPayments();renderActivationCodes();renderReferralManagement();renderReferralRewardClaims();renderFundManagement();renderManualActivation();renderUserFundAccounts();renderLedger();renderTransactions();renderWithdrawals();renderBonus();renderPolicies();renderNotifications();renderSettings();renderBanks();renderAudit();renderBankTransactions(); }
 function renderUserSelects(){
