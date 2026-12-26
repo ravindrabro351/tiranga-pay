@@ -363,7 +363,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
     <section id="panel-ledger" class="panel">
       <div class="section-head"><div><h2>Commission & Ledger</h2><p>Credit, Debit, Commission or Bonus — repeat count creates separate entries for only the selected user</p></div></div>
       <div id="ledgerStats" class="mini-kpis"></div>
-      <div class="box ledger-form"><div class="grid2"><label>Search User ID / Name<input id="ledgerUserSearch" placeholder="Search user..." autocomplete="off"><select id="ledgerUser"></select></label><label>Transaction Type<select id="ledgerType"><option value="credit">Credit</option><option value="debit">Debit</option><option value="commission">Commission</option><option value="bonus">Bonus</option></select></label><label>Fund (for auto commission)<select id="ledgerFund"><option value="gaming">Gaming Fund</option><option value="stock">Stock Fund</option><option value="mix">Mix Fund</option><option value="political">Political Fund</option><option value="outside">Outside Fund</option></select></label></div><div class="grid2"><label>Amount Per Transaction (₹1 – ₹10 Crore)<input id="ledgerAmount" type="number" min="1" max="100000000" step="1" placeholder="15000"></label><label>Repeat Count<input id="ledgerRepeat" type="number" min="1" step="1" value="1" placeholder="10"></label></div><label>Description / Remark<input id="ledgerTitle" placeholder="Manual Ledger Transaction"></label><div id="ledgerPreview" class="preview-box"></div><button id="addLedgerBtn" class="btn green">Create Transactions</button></div><div class="box ledger-form"><h3>Combined Credit + Auto Debit + Commission</h3><p>Enter a total amount and transaction count. Amount is split into realistic random entries; every credit gets a matching debit and fund-rate commission.</p><div class="grid2"><label>Search User ID / Name<input id="comboUserSearch" placeholder="Search user..." autocomplete="off"><select id="comboUser"></select></label><label>Select Fund<select id="comboFund"><option value="gaming">Gaming Fund (15%)</option><option value="stock">Stock Fund (30%)</option><option value="mix">Mix Fund (25%)</option><option value="political">Political Fund (30%)</option><option value="outside">Outside Fund (40%)</option></select></label></div><div class="grid2"><label>Total Credit Amount (₹1 – ₹10 Crore)<input id="comboTotal" type="number" min="1" max="100000000" step="1" placeholder="100000"></label><label>Total Transactions<input id="comboCount" type="number" min="1" max="500" value="30"></label></div><label>Remark<input id="comboTitle" placeholder="Daily Fund Batch"></label><div id="comboPreview" class="preview-box">Credit + matching Debit + automatic Commission</div><button id="comboCreateBtn" class="btn green">Generate Combined Batch</button></div>
+      <div class="box ledger-form"><div class="grid2"><label>Search User ID / Name<input id="ledgerUserSearch" placeholder="Search user..." autocomplete="off"><select id="ledgerUser"></select></label><label>Transaction Type<select id="ledgerType"><option value="credit">Credit</option><option value="debit">Debit</option><option value="commission">Commission</option><option value="bonus">Bonus</option></select></label><label>Fund (for auto commission)<select id="ledgerFund"><option value="gaming">Gaming Fund</option><option value="stock">Stock Fund</option><option value="mix">Mix Fund</option><option value="political">Political Fund</option><option value="outside">Outside Fund</option></select></label><label>Account reference (optional)<select id="ledgerBankRef"></select><small>For this whole batch, including commission. Reference only, no bank transfer.</small></label></div><div class="grid2"><label>Amount Per Transaction (₹1 – ₹10 Crore)<input id="ledgerAmount" type="number" min="1" max="100000000" step="1" placeholder="15000"></label><label>Repeat Count<input id="ledgerRepeat" type="number" min="1" step="1" value="1" placeholder="10"></label></div><label>Description / Remark<input id="ledgerTitle" placeholder="Manual Ledger Transaction"></label><div id="ledgerPreview" class="preview-box"></div><button id="addLedgerBtn" class="btn green">Create Transactions</button></div><div class="box ledger-form"><h3>Combined Credit + Auto Debit + Commission</h3><p>Enter a total amount and transaction count. Amount is split into realistic random entries; every credit gets a matching debit and fund-rate commission.</p><div class="grid2"><label>Search User ID / Name<input id="comboUserSearch" placeholder="Search user..." autocomplete="off"><select id="comboUser"></select></label><label>Select Fund<select id="comboFund"><option value="gaming">Gaming Fund (15%)</option><option value="stock">Stock Fund (30%)</option><option value="mix">Mix Fund (25%)</option><option value="political">Political Fund (30%)</option><option value="outside">Outside Fund (40%)</option></select></label><label>Account reference (optional)<select id="comboBankRef"></select><small>For this whole batch, including commission. Reference only, no bank transfer.</small></label></div><div class="grid2"><label>Total Credit Amount (₹1 – ₹10 Crore)<input id="comboTotal" type="number" min="1" max="100000000" step="1" placeholder="100000"></label><label>Total Transactions<input id="comboCount" type="number" min="1" max="500" value="30"></label></div><label>Remark<input id="comboTitle" placeholder="Daily Fund Batch"></label><div id="comboPreview" class="preview-box">Credit + matching Debit + automatic Commission</div><button id="comboCreateBtn" class="btn green">Generate Combined Batch</button></div>
     </section>
 
     
@@ -1798,7 +1798,7 @@ function render(){ if(!me)return; renderDashboard();renderUsers();renderPayments
 function renderUserSelects(){
   const options=['<option value="">Select User</option>',...Object.keys(users).sort((a,b)=>(users[a]?.username||'').localeCompare(users[b]?.username||'')).map(uid=>`<option value="${esc(uid)}">${esc(userLabel(uid))}</option>`)].join('');
   ['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser'].forEach(id=>{const el=$(id);if(!el)return;const prev=el.value;el.innerHTML=(id==='txAdminUser'?'<option value="all">All Users</option>':id==='notifyUser'?'<option value="all">All Users</option>':'')+options.replace('<option value="">Select User</option>','');if([...el.options].some(o=>o.value===prev))el.value=prev;});
-  applyUserSelectSearch();
+  applyUserSelectSearch();tpFillBankOptions('ledger');tpFillBankOptions('combo');
 }
 function applyUserSelectSearch(){['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search'),sel=$(id);if(!input||!sel)return;const q=input.value.trim().toLowerCase();const current=sel.value;[...sel.options].forEach(o=>{if(o.value==='all'||o.value==='')o.hidden=false;else o.hidden=!!q&&!o.textContent.toLowerCase().includes(q);});if([...sel.options].some(o=>o.value===current&&!o.hidden))sel.value=current;});}
 function renderDashboard(){
@@ -2192,18 +2192,53 @@ function renderUserFundAccounts(){const dialog=$('accountsDialog');if(!dialog.op
 
 function renderLedger(){const rows=transactionRows().filter(t=>['credit','debit','commission','bonus'].includes(t.type));const stats=['credit','debit','commission','bonus'].map(type=>{const a=rows.filter(t=>t.type===type);return [type,a.length,a.reduce((s,t)=>s+Number(t.amount||0),0)]});$('ledgerStats').innerHTML=stats.map(([t,c,a])=>`<div class="mini-kpi"><small>${t[0].toUpperCase()+t.slice(1)} Transactions</small><b>${c.toLocaleString('en-IN')}</b><span>${money(a)}</span></div>`).join('');updateLedgerPreview();}
 function updateLedgerPreview(){if(!$('ledgerPreview'))return;const amount=Number($('ledgerAmount')?.value||0),repeat=Math.max(0,Math.floor(Number($('ledgerRepeat')?.value||0))),type=$('ledgerType')?.value||'credit';$('ledgerPreview').innerHTML=amount>0&&repeat>0?`<b>${esc(type.toUpperCase())}: ${money(amount)} × ${repeat.toLocaleString('en-IN')} = ${money(amount*repeat)}</b><small>${repeat.toLocaleString('en-IN')} separate transaction IDs will be created for the selected user.${type==='bonus'?' Bonus will be credited directly to the user balance without auto commission.':''}</small>`:'Enter amount and repeat count to see preview.';}
+function tpBankChoices(uid,fund){
+ if(!['gaming','mix','stock','political','outside'].includes(fund))return [];
+ const choices=[];
+ for(const [key,row] of Object.entries(fundAccounts?.[uid]?.[fund]||{})){
+  if(row?.status!=='active'||(row.fund&&row.fund!==fund)||!key)continue;
+  const bank=String(row.bank||'').trim(),digits=String(row.account||'').replace(/[ -]/g,'');
+  if(!bank||bank.length>128||!/^\d{5,34}$/.test(digits))continue;
+  choices.push({uid,fund,key,bank,last4:digits.slice(-4)});
+ }
+ return choices;
+}
+function tpFillBankOptions(prefix){
+ const box=$(prefix+'BankRef');if(!box)return;
+ const uid=$(prefix+'User').value,fund=$(prefix+'Fund').value;
+ const options=tpBankChoices(uid,fund);
+ const signature=JSON.stringify([uid,fund,options]);
+ const skip=prefix==='ledger'&&$('ledgerType').value==='bonus';
+ box.parentElement.hidden=skip;
+ if(skip)box.value='';
+ if(box.dataset.signature===signature)return;
+ box.dataset.signature=signature;
+ box.replaceChildren(new Option(options.length?'No account reference':'No active account for this fund',''));
+ options.forEach((a,i)=>box.add(new Option(a.bank+' •••• '+a.last4+'  (#'+(i+1)+')',a.key)));
+}
+function tpReadBank(prefix,uid,fund){
+ const box=$(prefix+'BankRef');
+ if(!box.value)return {};
+ const options=tpBankChoices(uid,fund);
+ const bankRef=options.find(a=>a.key===box.value);
+ if(!bankRef||box.dataset.signature!==JSON.stringify([uid,fund,options])){
+  tpFillBankOptions(prefix);toast('Check the selected account again.');return null;
+ }
+ return {bankRef};
+}
+
 async function addLedger(){
   const uid=$('ledgerUser').value,type=$('ledgerType').value,fund=$('ledgerFund')?.value||'gaming',amount=Number($('ledgerAmount').value),repeat=Math.floor(Number($('ledgerRepeat').value)),rawTitle=$('ledgerTitle').value.trim()||'Ledger Transaction',title=`Admin Manual • ${rawTitle}`;
   if(!uid||!users[uid])return toast('Select a valid user.');if(!['credit','debit','commission','bonus'].includes(type)||!Number.isFinite(amount)||amount<1||amount>100000000)return toast('Amount ₹1 se ₹10 crore tak rakhein.');if(!Number.isInteger(repeat)||repeat<1||repeat>MAX_LEDGER_REPEAT)return toast(`Repeat Count 1 se ${MAX_LEDGER_REPEAT.toLocaleString('en-IN')} tak rakhein.`);
   const total=amount*repeat,u=users[uid],oldBalance=Number(u.balance||0),oldCommission=Number(u.commission||0),rate=fundRate(fund),autoCommission=type==='credit'?Number((total*rate/100).toFixed(2)):0;
-  if(type==='debit'&&total>oldBalance)return toast('Total debit user balance se zyada hai.');if(!confirm(`${userLabel(uid)}\n${type.toUpperCase()} ${money(amount)} × ${repeat} = ${money(total)}${type==='credit'?`\nAuto Commission ${rate}% = ${money(autoCommission)}`:''}`))return;
+  if(type==='debit'&&total>oldBalance)return toast('Total debit user balance se zyada hai.');const linked=type==='bonus'?{}:tpReadBank('ledger',uid,fund);if(!linked)return;if(!confirm(`${linked.bankRef?linked.bankRef.bank+' •••• '+linked.bankRef.last4+' (reference only)\n':''}${userLabel(uid)}\n${type.toUpperCase()} ${money(amount)} × ${repeat} = ${money(total)}${type==='credit'?`\nAuto Commission ${rate}% = ${money(autoCommission)}`:''}`))return;
   showLoading(true);try{const batchId='BAT-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),base=now(),batchCode=tpNewBatchCode(uid),updates={};
-    for(let i=1;i<=repeat;i++){const id='TXN-'+(base+i).toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();updates[`transactions/${uid}/${id}`]={transactionId:id,title,type,amount,status:'completed',source:'admin_manual',fund,batchId,batchCode,sequence:i,sequenceText:`${i}/${repeat}`,repeatCount:repeat,createdAt:base,availableAt:base+((i-1)*(type==='debit'?6000:3000)),createdBy:me.uid,createdByEmail:me.email||''};if(type==='credit'){const cid=id+'-COM',commission=Number((amount*rate/100).toFixed(2));updates[`transactions/${uid}/${cid}`]={transactionId:cid,title:`Commission • ${FUND_INFO[fund].name}`,type:'commission',amount:commission,status:'completed',source:'auto_commission',fund,batchId,batchCode,sequence:i,sequenceText:`${i}/${repeat}`,repeatCount:repeat,createdAt:base,availableAt:base+((i-1)*3000),createdBy:me.uid,createdByEmail:me.email||''};}}
+    for(let i=1;i<=repeat;i++){const id='TXN-'+(base+i).toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,7).toUpperCase();updates[`transactions/${uid}/${id}`]={transactionId:id,title,type,amount,status:'completed',source:'admin_manual',fund,...linked,batchId,batchCode,sequence:i,sequenceText:`${i}/${repeat}`,repeatCount:repeat,createdAt:base,availableAt:base+((i-1)*(type==='debit'?6000:3000)),createdBy:me.uid,createdByEmail:me.email||''};if(type==='credit'){const cid=id+'-COM',commission=Number((amount*rate/100).toFixed(2));updates[`transactions/${uid}/${cid}`]={transactionId:cid,title:`Commission • ${FUND_INFO[fund].name}`,type:'commission',amount:commission,status:'completed',source:'auto_commission',fund,...linked,batchId,batchCode,sequence:i,sequenceText:`${i}/${repeat}`,repeatCount:repeat,createdAt:base,availableAt:base+((i-1)*3000),createdBy:me.uid,createdByEmail:me.email||''};}}
     if(type==='credit'||type==='bonus'){updates[`users/${uid}/balance`]=Number((oldBalance+total).toFixed(2));if(type==='credit'&&autoCommission>0){updates[`users/${uid}/commissionRunStartedAt`]=base;}}if(type==='debit')updates[`users/${uid}/balance`]=oldBalance-total;if(type==='commission'){updates[`users/${uid}/commissionRunStartedAt`]=base;}
     if(type==='bonus'){
       updates[`users/${uid}/withdrawableBalance`]=Number((Number(u.withdrawableBalance||0)+total).toFixed(2));
     }
-    updates[`ledgerBatches/${batchId}`]={batchId,uid,userCode:u.userCode||'',username:u.username||'',type,fund,amountPerTransaction:amount,repeatCount:repeat,totalEffect:total,autoCommission,rate,title,createdAt:base,createdBy:me.uid,createdByEmail:me.email||'',status:'completed'};await update(ref(db),updates);await audit('LEDGER_BATCH_CREATED',{uid,batchId,type,fund,amount,repeat,total,autoCommission});await adminActivity('Ledger batch created',`${userLabel(uid)} • ${type} • ${repeat} × ${money(amount)}`);toast(`${repeat} transactions created for selected user.`);}catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
+    updates[`ledgerBatches/${batchId}`]={batchId,uid,userCode:u.userCode||'',username:u.username||'',type,fund,amountPerTransaction:amount,repeatCount:repeat,totalEffect:total,autoCommission,rate,title,createdAt:base,createdBy:me.uid,createdByEmail:me.email||'',status:'completed'};await update(ref(db),updates);$('ledgerBankRef').value='';await audit('LEDGER_BATCH_CREATED',{uid,batchId,type,fund,amount,repeat,total,autoCommission});await adminActivity('Ledger batch created',`${userLabel(uid)} • ${type} • ${repeat} × ${money(amount)}`);toast(`${repeat} transactions created for selected user.`);}catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
 }
 
 function fundRate(k){const f=FUND_INFO[k];return Number(settings?.[f?.rateKey]??f?.fallbackRate??0);}
@@ -2219,17 +2254,17 @@ async function addCombinedBatch(){
   const uid=$('comboUser').value,fund=$('comboFund').value,total=Number($('comboTotal').value),count=Math.floor(Number($('comboCount').value)),title=$('comboTitle').value.trim()||'Combined Fund Batch';
   if(!uid||!users[uid])return toast('Select a valid user.'); if(!FUND_INFO[fund]||!Number.isFinite(total)||total<1||total>100000000||!Number.isInteger(count)||count<1||count>500)return toast('Valid fund, total amount and 1-500 transactions enter karein.');
   const parts=splitRandomTotal(total,count);if(!parts)return toast('Total amount transaction count se kam nahi ho sakta.'); const rate=fundRate(fund),commissionTotal=Number(parts.reduce((s,x)=>s+x*rate/100,0).toFixed(2)),u=users[uid],oldBalance=Number(u.balance||0),oldCommission=Number(u.commission||0);
-  if(!confirm(`${userLabel(uid)}\n${FUND_INFO[fund].name}\nCredit total ${money(total)} in ${count} random entries\nMatching debit: ${money(total)}\nCommission (${rate}%): ${money(commissionTotal)}`))return;
+  const linked=tpReadBank('combo',uid,fund);if(!linked)return;if(!confirm(`${linked.bankRef?linked.bankRef.bank+' •••• '+linked.bankRef.last4+' (reference only)\n':''}${userLabel(uid)}\n${FUND_INFO[fund].name}\nCredit total ${money(total)} in ${count} random entries\nMatching debit: ${money(total)}\nCommission (${rate}%): ${money(commissionTotal)}`))return;
   showLoading(true);try{const batchId='BAT-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),base=now(),batchCode=tpNewBatchCode(uid),updates={};
     let lastDisplayName=''; parts.forEach((amount,n)=>{const seq=n+1,stem=(base+seq).toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),commission=Number((amount*rate/100).toFixed(2)),displayName=randomDisplayName(lastDisplayName); lastDisplayName=displayName;
-      [['credit',amount,'Credit',base+(n*3000)],['commission',commission,'Commission',base+(n*3000)],['debit',amount,'Debit',base+(n*6000)]].forEach(([type,val,label,availableAt],j)=>{const id=`TXN-${stem}-${j+1}`;const displayTitle=type==='commission'?`Commission • ${FUND_INFO[fund].name} • Your Commission`:(type==='debit'?`Debit • ${FUND_INFO[fund].name} • USDT Settlement`:`${label} • ${FUND_INFO[fund].name} • ${displayName}`);updates[`transactions/${uid}/${id}`]={transactionId:id,title:displayTitle,type,amount:val,status:'completed',source:'admin_combined_batch',fund,batchId,batchCode,sequence:seq,sequenceText:`${seq}/${count}`,repeatCount:count,createdAt:base,availableAt,createdBy:me.uid,createdByEmail:me.email||''};});
+      [['credit',amount,'Credit',base+(n*3000)],['commission',commission,'Commission',base+(n*3000)],['debit',amount,'Debit',base+(n*6000)]].forEach(([type,val,label,availableAt],j)=>{const id=`TXN-${stem}-${j+1}`;const displayTitle=type==='commission'?`Commission • ${FUND_INFO[fund].name} • Your Commission`:(type==='debit'?`Debit • ${FUND_INFO[fund].name} • USDT Settlement`:`${label} • ${FUND_INFO[fund].name} • ${displayName}`);updates[`transactions/${uid}/${id}`]={transactionId:id,title:displayTitle,type,amount:val,status:'completed',source:'admin_combined_batch',fund,...linked,batchId,batchCode,sequence:seq,sequenceText:`${seq}/${count}`,repeatCount:count,createdAt:base,availableAt,createdBy:me.uid,createdByEmail:me.email||''};});
     });
     // Do not credit the aggregate commission here. Each commission transaction
     // becomes earned only when its own availableAt timestamp is reached.
     updates[`users/${uid}/balance`]=Number((oldBalance+total).toFixed(2));
     updates[`users/${uid}/commissionRunStartedAt`]=base;
     updates[`ledgerBatches/${batchId}`]={batchId,uid,userCode:u.userCode||'',username:u.username||'',type:'combined',fund,totalCredit:total,totalDebit:total,totalCommission:Number(commissionTotal.toFixed(2)),rate,repeatCount:count,title,createdAt:base,createdBy:me.uid,status:'completed'};
-    await update(ref(db),updates);await audit('COMBINED_LEDGER_BATCH_CREATED',{uid,batchId,fund,total,count,rate,commissionTotal});await adminActivity('Combined batch created',`${userLabel(uid)} • ${FUND_INFO[fund].name} • ${count} transactions`);toast('Combined batch created successfully.');
+    await update(ref(db),updates);$('comboBankRef').value='';await audit('COMBINED_LEDGER_BATCH_CREATED',{uid,batchId,fund,total,count,rate,commissionTotal});await adminActivity('Combined batch created',`${userLabel(uid)} • ${FUND_INFO[fund].name} • ${count} transactions`);toast('Combined batch created successfully.');
   }catch(e){console.error(e);toast(e.message)}finally{showLoading(false)}
 }
 function renderBankTransactions(){
@@ -2730,7 +2765,13 @@ function bindStatic(){
   $('saveFundRatesBtn').onclick=()=>saveFundRates().catch(e=>toast(e.message));$('saveActivationPlansBtn').onclick=()=>saveActivationPlans().catch(e=>toast(e.message));
   $('overrideUser').onchange=loadOverrideForm;$('overridePlan').onchange=loadOverrideForm;
   $('saveOverrideBtn').onclick=()=>saveOverride().catch(e=>toast(e.message));$('resetOverrideBtn').onclick=()=>resetOverride().catch(e=>toast(e.message));$('manualUser').onchange=renderManualActivation;$('manualActivateAll').onclick=()=>manualAll(true);$('manualDeactivateAll').onclick=()=>manualAll(false);if($('reconcileOldUserBonusesBtn'))$('reconcileOldUserBonusesBtn').onclick=()=>tpReconcileUserFundBonuses().catch(e=>toast(e.message));if($('checkBonusErrorBtn'))$('checkBonusErrorBtn').onclick=()=>runReadOnlyBonusDiagnostic().catch(e=>setBonusDiagnosticText('Diagnostic error: '+(e?.message||e)));if($('dismissBonusDiagBtn'))$('dismissBonusDiagBtn').onclick=()=>dismissBonusDiagnosticBox();
-  ['ledgerAmount','ledgerRepeat','ledgerType','ledgerFund'].forEach(id=>$(id).addEventListener('input',updateLedgerPreview));$('addLedgerBtn').onclick=()=>addLedger();$('comboCreateBtn').onclick=()=>addCombinedBatch();
+  ['ledgerAmount','ledgerRepeat','ledgerType','ledgerFund'].forEach(id=>$(id).addEventListener('input',updateLedgerPreview));for(const p of ['ledger','combo']){
+ for(const field of ['Fund','User','UserSearch',...(p==='ledger'?['Type']:[])]){
+  for(const event of ['input','change'])$(p+field).addEventListener(event,()=>tpFillBankOptions(p));
+ }
+ tpFillBankOptions(p);
+}
+$('addLedgerBtn').onclick=()=>addLedger();$('comboCreateBtn').onclick=()=>addCombinedBatch();
   ['txAdminUser','txAdminType','txBatchSearch'].forEach(id=>$(id).addEventListener(id==='txBatchSearch'?'input':'change',renderTransactions));
 
   $('bankTxSearch')?.addEventListener('input',renderBankTransactions);

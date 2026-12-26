@@ -6974,7 +6974,7 @@ function tpEvent(t,fallback,wdStatus,uid){
  const ref12=tpRef12(t,fallback,uid);
  const when=Number(t.availableAt||t.createdAt);
  const admin=String(t.source||'').startsWith('admin_');
- const context=admin?'Tiranga Pay':
+ const context=admin?tpAlertSummary(t):
   w?'Withdrawal':String(t.title||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,64);
  const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
  return {ref12,context,balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
@@ -7038,6 +7038,38 @@ function tpLedgerChanged(){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpLedgerChanged()});
 window.addEventListener('tpOpenLedger',()=>{if(me)goPage('transactions')});
 
+function tpHolderName(t){
+ const r=t?.bankRef;
+ if(!r||!me?.uid||me.uid!==r.uid||r.fund!==t.fund||!FUND_KEYS.includes(t.fund)||
+    typeof r.key!=='string'||!r.key||typeof r.last4!=='string'||!/^\d{4}$/.test(r.last4))return '';
+ const rows=state.fundAccounts?.[r.fund];
+ if(!rows||!Object.prototype.hasOwnProperty.call(rows,r.key))return '';
+ const a=rows[r.key],digits=String(a?.account||'').replace(/[ -]/g,'');
+ if(!a||a.bank!==r.bank||(a.fund&&a.fund!==r.fund)||!/^\d{5,34}$/.test(digits)||digits.slice(-4)!==r.last4||typeof a.holder!=='string')return '';
+ const name=a.holder.trim().replace(/\s+/g,' ');
+ return /^[\p{L}\p{M} .'’-]{1,70}$/u.test(name)?name:'';
+}
+function tpSourceName(t){
+ if(t.source==='admin_combined_batch')return 'Demo batch';
+ if(t.source==='admin_manual')return 'Manual entry';
+ if(t.source==='auto_commission')return 'Auto commission';
+ return 'Wallet entry';
+}
+function tpAlertSummary(t){
+ const name=tpHolderName(t).split(' ')[0].slice(0,22);
+ return tpSourceName(t)+(name?' · '+name:'');
+}
+
+function tpBankLine(t,type){
+ if(!FUND_KEYS.includes(t.fund)||!['credit','debit','commission'].includes(type))return '';
+ const r=t.bankRef;
+ if(!me?.uid||!r||r.uid!==me.uid||r.fund!==t.fund||typeof r.key!=='string'||!r.key||
+    typeof r.bank!=='string'||!r.bank.trim()||r.bank.length>128||
+    typeof r.last4!=='string'||!/^\d{4}$/.test(r.last4))return '';
+ const holder=tpHolderName(t);
+ return '<div class="tpBankLine">'+vipLogo(r.bank)+'<span>'+(holder?'<b>'+esc(holder)+'</b><small>'+esc(r.bank)+'</small>':'<b>'+esc(r.bank)+'</b>')+'</span><strong>•••• '+r.last4+'</strong></div>';
+}
+
 function renderTransactions(){
   const filters=['all','credit','debit','commission','bonus','withdrawal'];
   $('txFilters').innerHTML=filters.map(f=>`<button data-txf="${f}" class="${txFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
@@ -7062,7 +7094,8 @@ function renderTransactions(){
     const statusLabel=rawStatus.toUpperCase();
     const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">SIMULATED / DEMO</span>':'';
     const icon=tpTxArt(t,type,negative);
-    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div><p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${t.batchId?` • Batch: ${esc(t.batchId)}`:''}${t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
+    const bankLine=tpBankLine(t,type);
+    return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}${!isSimulated&&(bankLine||t.source==='admin_combined_batch')?'<span class="tpOrigin">'+tpSourceName(t)+'</span>':''}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div>${bankLine}<p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${!bankLine&&t.batchId?` • Batch: ${esc(t.batchId)}`:''}${bankLine?'':t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
   }).join(''):'<div class="list-card"><b>No transactions yet</b><p class="tx-meta-grey">Your realtime transaction history will appear here.</p></div>';
   if($('transactionList').dataset.markup!==txMarkup){$('transactionList').innerHTML=txMarkup;$('transactionList').dataset.markup=txMarkup;}
 }
@@ -11372,5 +11405,15 @@ html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctR
 #tpOffer .offerActions{margin-top:20px}
 #tpOffer button,#tpOffer a{padding:12px 5px;flex:1;background:white;color:#14294e;text-decoration:none;font:650 14px system-ui;border-radius:24px;border:1px solid #d5dadd;text-align:center}
 #tpOffer a{flex:1.6;background:linear-gradient(#ffb949,#ff941c);color:#402307;border-color:#f69922}
+</style><style>
+.premium-tx .tpOrigin{display:inline-block;font:600 11px/1.55 system-ui;margin:2px 0 2px 4px;background:#fff0cd;color:#734609;padding:1px 7px;border-radius:8px}
+.premium-tx .tpBankLine span b{font-size:14px;color:#173e36}
+.premium-tx .tpBankLine span small{font-size:12px;color:#405062}
+.premium-tx .tpBankLine{display:flex;align-items:center;gap:7px;margin:6px 0;padding:6px 8px;border:1px solid #e7e4d8;border-radius:12px;background:linear-gradient(110deg,#fff6e6,white 53%,#edfaf4);font-size:12px;color:#193346;flex-wrap:wrap}
+.tpBankLine span:not(.vbFallback){flex:1;min-width:86px;overflow-wrap:anywhere}
+.tpBankLine small,.tpBankLine b{display:block;line-height:1.35}
+.tpBankLine small{color:#645337;font-size:10px}
+.tpBankLine strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+.tpBankLine .vbLogo,.tpBankLine .vbFallback{display:grid;place-items:center;width:25px!important;height:25px!important;object-fit:contain;border-radius:6px}
 </style></body>
 </html>
