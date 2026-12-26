@@ -6960,7 +6960,7 @@ function ledgerIcon(type){
 }
 
 function tpEvent(t,fallback,wdStatus,uid){
- if(!t||t.simulated||t.isSimulated||/demo|sim/i.test(t.source||''))return null;
+ if(!t||t.simulated||t.isSimulated||/real|sim/i.test(t.source||''))return null;
  const kind=String(t.type||'').toLowerCase();
  if(kind!=='credit'&&kind!=='debit')return null;
  let status=String(wdStatus||t.status||'completed').toLowerCase().trim();
