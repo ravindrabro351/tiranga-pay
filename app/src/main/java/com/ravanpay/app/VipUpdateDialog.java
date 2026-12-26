@@ -28,7 +28,7 @@ final class VipUpdateDialog extends Dialog {
     private String lastStatus = "";
 
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    VipUpdateDialog(Activity activity) {
+    VipUpdateDialog(Activity activity, Runnable closed) {
         super(activity, android.R.style.Theme_Material_Dialog_NoActionBar);
         Window win=getWindow();
         win.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -67,6 +67,7 @@ final class VipUpdateDialog extends Dialog {
             ready=false;
             root.removeView(art);
             art.destroy();
+            closed.run();
         });
         try(InputStream in=activity.getAssets().open("vip-update.html");
             ByteArrayOutputStream out=new ByteArrayOutputStream()){
@@ -96,8 +97,8 @@ final class VipUpdateDialog extends Dialog {
     }
     void prompt(Runnable download){
         setTitle("Tiranga Pay update available");
-        action(left,"Not now",29,119,116,50,this::dismiss);
-        action(right,"Download Tiranga Pay",149,119,201,50,download);
+        action(left,"Not now",30,116,119,49,this::dismiss);
+        action(right,"Download Tiranga Pay",151,116,199,49,download);
         paint(0,-1,false,false);
     }
     void downloading(Runnable cancel){
@@ -105,7 +106,7 @@ final class VipUpdateDialog extends Dialog {
         setCancelable(false);
         setCanceledOnTouchOutside(false);
         right.setVisibility(View.GONE);
-        action(left,"Cancel download",28,134,324,48,()->{cancel.run();dismiss();});
+        action(left,"Cancel download",28,130,324,44,()->{cancel.run();dismiss();});
         report(0,-1,false);
     }
     void report(long count,long total,boolean checking){
@@ -122,8 +123,8 @@ final class VipUpdateDialog extends Dialog {
         mode=2;
         setCancelable(true);setCanceledOnTouchOutside(true);
         setTitle("Download complete");
-        action(left,"Later",29,119,116,50,this::dismiss);
-        action(right,"Install update",149,119,201,50,()->{dismiss();install.run();});
+        action(left,"Later",30,116,119,49,this::dismiss);
+        action(right,"Install update",151,116,199,49,()->{dismiss();install.run();});
         paint(0,-1,false,saved);
         right.announceForAccessibility("Download complete. Install update or choose Later.");
     }

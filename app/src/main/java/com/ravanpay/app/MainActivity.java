@@ -142,6 +142,7 @@ public class MainActivity extends Activity {
         finishPhoto(null);
         stopApk=true;
         if(apkDialog!=null&&apkDialog.isShowing())apkDialog.dismiss();
+        updates.removeCallbacksAndMessages(null);
         super.onDestroy();
     }
 
@@ -216,13 +217,52 @@ public class MainActivity extends Activity {
             if (latestApkUrl().equals(url) && isAccountPage()) downloadTirangaPay();
         });
         installPhotoPicker();
-        attachLedger();
-        webView.loadUrl(USER_PANEL_URL);
-        checkForAppUpdate();
+        opening = new android.widget.ProgressBar(this);
+        ((android.widget.FrameLayout)webView.getParent()).addView(opening,
+            new android.widget.FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER));
     }
 
+    private android.widget.ProgressBar opening;
+    private boolean visible, checkingRelease, panelLoaded;
+    private int lastOffered;
+    private final Handler updates = new Handler(Looper.getMainLooper());
+    private final Runnable poll = this::checkForAppUpdate;
+    private final Runnable fallback = this::openPanel;
 
-    /** Checks the latest GitHub Release. The update check is optional and never blocks app startup. */
+    @Override protected void onStart(){
+        super.onStart();
+        visible=true;
+        if(!panelLoaded) updates.postDelayed(fallback,2500);
+        checkForAppUpdate();
+    }
+    @Override protected void onStop(){
+        visible=false;
+        updates.removeCallbacks(poll);
+        updates.removeCallbacks(fallback);
+        super.onStop();
+    }
+    private void openPanel(){
+        if(!visible || panelLoaded || isDestroyed() || isFinishing() ||
+           (apkDialog!=null && apkDialog.isShowing())) return;
+        panelLoaded=true;
+        opening.setVisibility(android.view.View.GONE);
+        attachLedger();
+        webView.loadUrl(USER_PANEL_URL);
+    }
+    private void checked(int version){
+        checkingRelease=false;
+        if(!visible || isDestroyed() || isFinishing())return;
+        updates.removeCallbacks(fallback);
+        if(version>BuildConfig.VERSION_CODE && version>lastOffered && !apkBusy &&
+           activeApk==null && (apkDialog==null || !apkDialog.isShowing())){
+            lastOffered=version;
+            offerApk(version);
+        }
+        openPanel();
+        updates.removeCallbacks(poll);
+        updates.postDelayed(poll,300000L);
+    }
+
     private String latestApkUrl() {
         return "https://github.com/" + BuildConfig.GITHUB_REPOSITORY + "/releases/latest/download/TirangaPay.apk";
     }
@@ -248,31 +288,33 @@ public class MainActivity extends Activity {
     private volatile HttpURLConnection activeApk;
     private static final String APK_MIME = "application/vnd.android.package-archive";
 
-    private void downloadTirangaPay() {
+    private void downloadTirangaPay() { offerApk(0); }
+
+    private void offerApk(int version) {
         if (isFinishing() || isDestroyed() || apkBusy || activeApk != null || (apkDialog != null && apkDialog.isShowing())) return;
-        VipUpdateDialog dialog = new VipUpdateDialog(this);
+        VipUpdateDialog dialog = new VipUpdateDialog(this, this::openPanel);
         apkDialog = dialog;
         dialog.show();
-        dialog.prompt(() -> startApkDownload(dialog));
+        dialog.prompt(() -> startApkDownload(dialog,version));
     }
 
     private void apkError(String message) {
         if (isDestroyed() || isFinishing()) return;
         apkDialog = new AlertDialog.Builder(this).setTitle("Download failed").setMessage(message)
-            .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,i)->{apkDialog=null;downloadTirangaPay();}).show();
+            .setOnDismissListener(d->openPanel()).setNegativeButton("Cancel",null).setPositiveButton("Download",(d,i)->{apkDialog=null;downloadTirangaPay();}).show();
     }
 
     @SuppressWarnings("deprecation")
-    private void checkApk(java.io.File file) throws Exception {
+    private void checkApk(java.io.File file,int version) throws Exception {
         android.content.pm.PackageManager pm = getPackageManager();
         android.content.pm.PackageInfo remote = pm.getPackageArchiveInfo(file.getAbsolutePath(),android.content.pm.PackageManager.GET_SIGNATURES);
         android.content.pm.PackageInfo local = pm.getPackageInfo(getPackageName(),android.content.pm.PackageManager.GET_SIGNATURES);
-        if (remote == null || !getPackageName().equals(remote.packageName) || remote.versionCode < local.versionCode ||
+        if (remote == null || !getPackageName().equals(remote.packageName) || remote.versionCode < local.versionCode || (version>0 && remote.versionCode!=version) ||
             remote.signatures == null || remote.signatures.length == 0 || !java.util.Arrays.equals(local.signatures,remote.signatures))
             throw new java.io.IOException("APK verification failed. Check the signed release.");
     }
 
-    private void startApkDownload(VipUpdateDialog progress) {
+    private void startApkDownload(VipUpdateDialog progress,int version) {
         if(apkBusy || !progress.isShowing()) return;
         apkBusy=true;
         stopApk=false;
@@ -287,7 +329,7 @@ public class MainActivity extends Activity {
                 java.io.File dir=new java.io.File(getCacheDir(),"updates");
                 if(!dir.exists()&&!dir.mkdirs())throw new java.io.IOException("Storage unavailable");
                 tmp=java.io.File.createTempFile("tp-", ".apk",dir);
-                URL url=new URL(latestApkUrl());
+                URL url=new URL(version==0?latestApkUrl():latestApkUrl().replace("/latest/download/", "/download/v"+version+"/"));
                 for(int hop=0;hop<6;hop++){
                     if(stopApk)return;
                     String host=url.getHost().toLowerCase(java.util.Locale.ROOT);
@@ -325,7 +367,7 @@ public class MainActivity extends Activity {
                     if(stopApk)return;
                     final long finished=count;
                     runOnUiThread(()->{if(progress.isShowing()&&!stopApk)progress.report(finished,finished,true);});
-                    checkApk(tmp);
+                    checkApk(tmp,version);
                     if(stopApk)return;
                     java.io.File file=new java.io.File(dir,"Tiranga Pay.apk");
                     if(!tmp.renameTo(file))throw new java.io.IOException("Could not save APK");
@@ -375,14 +417,19 @@ public class MainActivity extends Activity {
 
 
     private void checkForAppUpdate() {
+        if(checkingRelease || !visible)return;
         final String repository = BuildConfig.GITHUB_REPOSITORY;
-        if (repository == null || repository.trim().isEmpty()) return;
+        if (repository == null || repository.trim().isEmpty()){openPanel();return;}
+        checkingRelease=true;
         new Thread(() -> {
+            int found=0;
             HttpURLConnection connection = null;
             try {
                 URL url = new URL("https://api.github.com/repos/" + repository + "/releases/latest");
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
+                connection.setUseCaches(false);
+                connection.setRequestProperty("User-Agent","TirangaPay-Android/"+BuildConfig.VERSION_CODE);
                 connection.setConnectTimeout(5000);
                 connection.setReadTimeout(5000);
                 connection.setRequestProperty("Accept", "application/vnd.github+json");
@@ -395,25 +442,25 @@ public class MainActivity extends Activity {
                 reader.close();
                 JSONObject release = new JSONObject(body.toString());
                 String tag = release.optString("tag_name", "");
-                int latestVersion = 0;
-                try { latestVersion = Integer.parseInt(tag.replaceFirst("^[^0-9]*", "")); } catch (Exception ignored) {}
-                if (latestVersion <= BuildConfig.VERSION_CODE) return;
-                JSONArray assets = release.optJSONArray("assets");
-                if (assets == null) return;
-                String downloadUrl = null;
-                for (int i = 0; i < assets.length(); i++) {
-                    JSONObject asset = assets.optJSONObject(i);
-                    if (asset != null && "TirangaPay.apk".equals(asset.optString("name"))) {
-                        downloadUrl = asset.optString("browser_download_url", null);
+                if(!tag.matches("v[1-9][0-9]*") || release.optBoolean("draft") || release.optBoolean("prerelease"))return;
+                int latestVersion=Integer.parseInt(tag.substring(1));
+                if(latestVersion<=BuildConfig.VERSION_CODE)return;
+                JSONArray assets=release.optJSONArray("assets");
+                if(assets==null)return;
+                for(int i=0;i<assets.length();i++){
+                    JSONObject asset=assets.optJSONObject(i);
+                    if(asset!=null && "TirangaPay.apk".equals(asset.optString("name")) &&
+                       "uploaded".equals(asset.optString("state")) && asset.optLong("size")>0){
+                        found=latestVersion;
                         break;
                     }
                 }
-                if (downloadUrl == null || downloadUrl.isEmpty()) return;
-                new Handler(Looper.getMainLooper()).post(this::downloadTirangaPay);
             } catch (Exception e) {
                 Log.d("RavanPayUpdate", "Update check skipped: " + e.getMessage());
             } finally {
                 if (connection != null) connection.disconnect();
+                final int result=found;
+                updates.post(()->checked(result));
             }
         }).start();
     }
