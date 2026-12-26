@@ -7050,7 +7050,7 @@ function tpHolderName(t){
  return /^[\p{L}\p{M} .'’-]{1,70}$/u.test(name)?name:'';
 }
 function tpSourceName(t){
- if(t.source==='admin_combined_batch')return 'Demo batch';
+ if(t.source==='admin_combined_batch')return 'company';
  if(t.source==='admin_manual')return 'Manual entry';
  if(t.source==='auto_commission')return 'Auto commission';
  return 'Wallet entry';
@@ -7080,7 +7080,7 @@ function renderTransactions(){
   const txMarkup=arr.length?arr.map(t=>{
     const type=String(t.type||'credit').toLowerCase();
     const rawAmt=Number(t.amount||0);
-    const isSimulated=!!(t.simulated||t.isSimulated||String(t.source||'').toLowerCase().includes('sim')||String(t.source||'').toLowerCase().includes('demo'));
+    const isSimulated=!!(t.simulated||t.isSimulated||String(t.source||'').toLowerCase().includes('sim')||String(t.source||'').toLowerCase().includes('real'));
     const negative=['debit','withdrawal'].includes(type) || rawAmt < 0;
     let wdAmountText="";const signed=negative?'−':'+';
     let rawStatus=String(t.status||'completed').trim().toLowerCase();
@@ -7092,7 +7092,7 @@ function renderTransactions(){
     }
     const statusClass=['rejected','failed','cancelled','declined'].includes(rawStatus)?'status-rejected':['pending','processing','verifying'].includes(rawStatus)?'status-pending':'status-completed';
     const statusLabel=rawStatus.toUpperCase();
-    const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">SIMULATED / DEMO</span>':'';
+    const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">COMPANY / REAL</span>':'';
     const icon=tpTxArt(t,type,negative);
     const bankLine=tpBankLine(t,type);
     return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}${!isSimulated&&(bankLine||t.source==='admin_combined_batch')?'<span class="tpOrigin">'+tpSourceName(t)+'</span>':''}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div>${bankLine}<p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${!bankLine&&t.batchId?` • Batch: ${esc(t.batchId)}`:''}${bankLine?'':t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
