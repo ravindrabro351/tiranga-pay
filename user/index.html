@@ -7637,61 +7637,18 @@ function openActivation(preselect=null){
       : isFundActive(k);
     const latest = latestPayment(k);
 
-    const status = active ? 'Add Bank Account Detail'
+    const status = active ? (k==='allFunds'?'View':'Add bank ›')
       : latest?.status==='pending' ? 'Pending'
       : latest?.status==='approved' ? 'Code Ready'
-      : latest?.status==='rejected' ? 'Pay Again'
-      : 'Activate';
-
-    const label = active
-      ? '<span class="v80-verified">✓ Already activated</span>'
-      : cfg.enabled===false
-      ? '<span class="v80-price">Currently disabled</span>'
-      : `<span class="v80-price">${money(Number(cfg.amount||0)+fundPenalty(k))}</span>`;
-
-    return `
-    <article class="v80-card">
-      <span class="v80-icon v81-art" aria-hidden="true" style="background-image:url(${art[k]})!important"></span>
-      <div class="v80-copy">
-        <h4>${esc(p.name)}</h4>
-        ${label}
-      </div>
-      <button type="button"
-        class="v80-action ${active?'v80-blue':'v80-green'}"
-        data-plan="${k}">
-        ${active?'<span class="v80-pencil">✎</span>':''}
-        <span>${esc(status)}</span>
-        <span class="v80-arrow">›</span>
-      </button>
-    </article>`;
+      : latest?.status==='rejected' ? 'Pay Again' : 'Activate';
+    return `<article class="vbFund"><img alt="" src="${art[k]}"><div>
+      <strong>${esc(k==='allFunds'?'Activate all funds':FUND_INFO[k].name)}</strong>
+      ${active?'<span class="vbActive">✓ Active</span>':'<span>'+ (cfg.enabled===false?'Disabled':money(Number(cfg.amount||0)+fundPenalty(k)))+'</span>'}
+      </div><button type="button" class="vbAction" data-plan="${k}">${esc(status)}</button></article>`;
   }).join('');
-
   tpResetFundLayout();
-  modal(`
-    <section class="v80-fund-page">
-      <header class="v80-header">
-        <span class="v80-ribbon-left" aria-hidden="true"></span>
-        <span class="v80-ribbon-right" aria-hidden="true"></span>
-        <button type="button" id="v80Back" aria-label="Back">←</button>
-        <span class="v80-coins v81-art" aria-hidden="true" style="background-image:url(${art.coins})!important"></span>
-        <h2>Fund Activation</h2>
-        <p>Choose one fund or activate all funds together.<br>Only verified fund(s) will unlock.</p>
-      </header>
-      <div class="v80-grid">${cards}</div>
-      <div class="v80-notice">
-        <span class="v81-warning v81-art" aria-hidden="true" style="background-image:url(${art.warning})!important"></span>
-        <div>
-          <b>Fake / invalid UTR may attract penalty.</b>
-          <p>1st penalty ₹100 <i>•</i> 2nd ₹300 <i>•</i> 3rd ₹500 <i>•</i> 4th ₹1,000.</p>
-        </div>
-      </div>
-    </section>
-  `);
-
-  $('v80Back')?.addEventListener('click',()=>{
-    closeModal();
-    __tpUnwindOneLevel();
-  });
+  modal(`<section class="vipBank">${vipHeader('Fund Activation')}<div class="vbSub">Choose one fund or activate all funds together.<br>Only verified funds will unlock.</div>
+  <div>${cards}</div><div class="vbPenalty"><b>Fake / invalid UTR may attract penalty.</b>1st penalty ₹100 • 2nd ₹300 • 3rd ₹500 • 4th ₹1,000.</div></section>`);
  });
 }
 
@@ -8445,30 +8402,112 @@ async function verifyActivation(planKey){
   } finally { showLoading(false); }
 }
 
+const vipBankDirectory={"abbl": "AB Bank", "abna": "NatWest Markets", "airp": "Airtel Payments Bank", "anzb": "Australia and New Zealand Banking Group", "aubl": "AU Small Finance Bank Limited", "barb": "Bank of Baroda", "barc": "Barclays Bank", "bbkm": "Bank of Bahrain and Kuwait", "bcey": "Bank of Ceylon", "bdbl": "Bandhan Bank", "bkid": "Bank of India", "bnpa": "BNP Paribas", "bofa": "Bank of America", "botm": "MUFG Bank", "cbin": "Central Bank of India", "chas": "J.P. Morgan Chase Bank", "citi": "Citibank", "ciub": "City Union Bank", "clbl": "Capital Small Finance Bank", "cnrb": "Canara Bank", "crly": "Crédit Agricole Corporate and Investment Bank", "csbk": "CSB Bank Limited", "ctcb": "CTBC Bank", "dbss": "DBS Bank India", "dcbl": "DCB Bank Limited", "deut": "Deutsche Bank", "dlxb": "Dhanalakshmi Bank", "ebil": "Emirates NBD Bank", "esfb": "Equitas Small Finance Bank", "esmf": "ESAF Small Finance Bank", "fdrl": "Federal Bank", "fino": "FINO Payments Bank", "firn": "FirstRand Bank", "hdfc": "HDFC Bank", "hsbc": "HSBC", "hvbk": "Woori Bank", "ibbk": "Maybank Indonesia", "ibkl": "IDBI Bank", "ibko": "Industrial Bank of Korea", "icbk": "Industrial and Commercial Bank of China", "icic": "ICICI Bank Limited", "idfb": "IDFC First Bank Limited", "idib": "Indian Bank", "indb": "IndusInd Bank", "ioba": "Indian Overseas Bank", "ipos": "India Post Payments Bank", "jaka": "Jammu and Kashmir Bank", "jiop": "Jio Payments Bank", "jsfb": "Jana Small Finance Bank", "karb": "Karnataka Bank Limited", "kbkb": "KB Kookmin Bank", "kkbk": "Kotak Mahindra Bank Limited", "koex": "Hana Bank", "kvbl": "Karur Vysya Bank", "mahb": "Bank of Maharashtra", "mhcb": "Mizuho Bank", "mshq": "Mashreq Bank", "nbad": "First Abu Dhabi Bank", "nesf": "slice Small Finance Bank", "nosc": "Scotiabank", "ntbl": "The Nainital Bank Limited", "psib": "Punjab and Sind Bank", "punb": "Punjab National Bank", "pytm": "Paytm Payments Bank", "qnba": "Qatar National Bank", "rabo": "Rabobank", "ratn": "RBL Bank Limited", "sabr": "Sberbank", "sbin": "State Bank of India", "sbld": "Sonali Bank", "scbl": "Standard Chartered Bank", "shbk": "Shinhan Bank", "sibl": "South Indian Bank", "smbc": "Sumitomo Mitsui Banking Corporation", "smcb": "Shivalik Small Finance Bank", "soge": "Société Générale", "stcb": "SBM Bank India", "sury": "Suryoday Small Finance Bank", "tmbl": "Tamilnad Mercantile Bank Limited", "ubin": "Union Bank of India", "ucba": "UCO Bank", "ujvn": "Ujjivan Small Finance Bank Ltd", "unba": "Unity Small Finance Bank", "uovb": "United Overseas Bank", "utib": "Axis Bank", "utks": "Utkarsh Small Finance Bank", "yesb": "Yes Bank"};
+const vipPopular={sbin:'SBI',hdfc:'HDFC Bank',icic:'ICICI Bank',utib:'Axis Bank',punb:'PNB',barb:'Bank of Baroda'};
+const vipKey=s=>String(s).toLowerCase().replace(/\b(limited|ltd|the)\b/g,'').replace(/[^a-z0-9]/g,'');
+const vipIndex=new Map();
+for(const [id,name] of Object.entries(vipBankDirectory)) {
+  for (const alias of [name,id,vipPopular[id],name.replace(/ bank$/i,'')]) if(alias)vipIndex.set(vipKey(alias),id);
+}
+function vipId(name){return vipIndex.get(vipKey(name))||''}
+function vipLogo(name){
+  const id=vipId(name);
+  return id?'<img class="vbLogo" alt="" loading="lazy" src="/user/vip-banks/'+id+'.png">':
+    '<span class="vbFallback" aria-hidden="true">'+esc(name.trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase())+'</span>';
+}
+function vipHeader(title,k){
+  return `<div class="vbHead"><button type="button" data-vb-back aria-label="Back">←</button><div class="vbBrand"><i>TP</i>Tiranga Pay</div><span class="vbWave"></span></div>
+    <div role="heading" aria-level="2" class="vbTitle">${esc(title)}</div>${k?'<div class="vbSub">'+esc(FUND_INFO[k].name)+'</div>':''}`;
+}
+function vipPick(k){
+  if(accountArray(k).length>=10)return toast('Maximum 10 accounts allowed in this fund.');
+  modal(`<section class="vipBank" data-fund="${k}">${vipHeader('Select Your Bank',k)}<div id="vbPicker"></div></section>`);
+}
+function vipBind(){
+  const root=$('modalBody').querySelector('.vipBank');
+  $('modal').classList.toggle('vipShowing',!!root);
+  if(!root)return;
+  for (const el of [$('modal'),$('modal').querySelector('.modal-card'),$('modalBody'),root])if(el)el.scrollTop=0;
+  root.addEventListener("error",e=>{const img=e.target;if(img.classList?.contains("vbLogo")){const icon=document.createElement("span");icon.className="vbFallback";icon.textContent="🏦";img.replaceWith(icon)}},true);
+  const k=root.dataset.fund;
+  root.querySelector('[data-vb-back]').onclick=()=>{closeModal();__tpUnwindOneLevel()};
+  const pick=$('vbPicker');
+  if(!pick)return;
+  const banks=enabledBanks(), form=$('vbDetails'),change=$('vbChange');
+  const choose=b=>{
+    if(!form)return fundStep1(k,b.name);
+    $('fundBank').value=b.name;
+    $('vbSelected').innerHTML=vipLogo(b.name)+'<strong>'+esc(b.name)+'</strong>';
+    form.hidden=false;pick.hidden=true;
+    root.querySelector('.vbTitle').textContent='Add Bank Account';
+    root.scrollTop=0;change.focus();
+  };
+  if(change){
+    change.onclick=()=>{
+      form.hidden=true;pick.hidden=false;root.querySelector('.vbTitle').textContent='Select Your Bank';
+      root.scrollTop=0;search.focus();
+    };
+    const back=root.querySelector('[data-vb-back]'),normal=back.onclick;
+    back.onclick=()=>{if(pick.hidden)return normal();choose({name:$('fundBank').value})};
+    for(const btn of root.querySelectorAll('[data-vb-type]'))btn.onclick=()=>{
+      $('fundAccountType').value=btn.dataset.vbType;
+      root.querySelectorAll('[data-vb-type]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+    };
+  }
+  pick.innerHTML='<input type="search" id="vbSearch" autocomplete="off" placeholder="Search by bank name" aria-label="Search by bank name"><div id="vbResults"></div>';
+  const search=$('vbSearch'),results=$('vbResults');
+  function render(){
+    const query=search.value.trim().toLowerCase(),letters=new Set();
+    const list=banks.filter(b=>[b.name,vipPopular[vipId(b.name)],vipBankDirectory[vipId(b.name)],vipId(b.name)].some(n=>n&&n.toLowerCase().includes(query)));
+    const popular=Object.keys(vipPopular).map(id=>banks.find(b=>vipId(b.name)===id)).filter(Boolean);
+    const row=(b,tile=false)=>{
+      let first=b.name.trim()[0]?.toUpperCase()||'#';
+      if(!/^[A-Z]$/.test(first)) first='#';
+      const anchor=!tile&&!letters.has(first);
+      if(!tile)letters.add(first);
+      return `<button type="button" class="${tile?'vbTile':'vbRow'}" data-bank-pos="${banks.indexOf(b)}" ${anchor?'id="vbLetter'+first+'"':''}>${vipLogo(b.name)}<span>${esc(tile?vipPopular[vipId(b.name)]:b.name)}</span>${tile?'':'<b>›</b>'}</button>`;
+    };
+    let html=!query&&popular.length?'<div class="vbLabel">Popular banks</div><div class="vbTiles">'+popular.map(b=>row(b,true)).join('')+'</div>':'';
+    html+='<div class="vbLabel">'+(query?'Search results':'All banks')+'</div>'+list.map(b=>row(b)).join('');
+    if(!list.length)html+='<div class="vbEmpty">'+(banks.length?'No matching bank. Try another name.':'No banks are available right now.')+'</div>';
+    results.innerHTML='<div class="vbList">'+html+'</div><nav class="vbLetters" aria-label="Bank index">'+Array.from(letters).map(l=>'<button type="button" data-vb-letter="'+l+'">'+l+'</button>').join('')+'</nav>';
+  }
+  results.onclick=e=>{
+    const button=e.target.closest('button');if(!button)return;
+    if(button.dataset.vbLetter)$('vbLetter'+button.dataset.vbLetter)?.scrollIntoView({block:'start'});
+    else if(button.dataset.bankPos!=null)choose(banks[Number(button.dataset.bankPos)]);
+  };
+  search.oninput=render;render();
+}
 async function openFund(k){
   if(k!=='performance'&&!isFundActive(k))return openActivation(k); if(k==='performance'&&!commonUnlocked())return commonGate(()=>{});
   const arr=accountArray(k),code=state.fundCodes?.[k];
   const credits=txArray().filter(t=>t.type==='credit'&&t.fund===k);
-  modal(`<h2>${FUND_INFO[k].icon} ${esc(FUND_INFO[k].name)}</h2>
-    <div class="fund-live-totals"><div><small>Total Balance</small><b>${wdMoney(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</b></div><div><small>Total Commission</small><b>${money(liveCommission())}</b></div></div>
-    <p>Commission / rate: <b>${fundRate(k)}%</b> • Bank accounts: <b>${arr.length}/10</b></p>
-    <button class="primary wide" id="addFundAccount" data-fund="${k}" ${arr.length>=10?'disabled':''}>Add Bank Account</button>
-    ${code?`<div class="success-box"><b>Permanent Fund Code</b><br><span style="font-size:20px;letter-spacing:3px">${esc(code)}</span></div>`:''}
-    <h3 style="margin-top:18px">Credit History</h3><div class="fund-credit-list">${credits.length?credits.slice(0,100).map(t=>`<div class="account-entry"><b>+${money(t.amount)}</b><br><small>${esc(t.title||'Credit')} • ${dt(t.availableAt||t.createdAt)}</small></div>`).join(''):'<div class="notice-box">No credit transactions yet.</div>'}</div>
-    <h3 style="margin-top:18px">Bank Accounts</h3><div>${arr.map(a=>`<div class="account-entry"><b>${esc(a.holder)}</b><br><small>${esc(a.bank)} • ${esc(a.accountType||'Savings')} • A/C ****${esc(String(a.account||'').slice(-4))}</small></div>`).join('')||'<div class="notice-box">No bank account added yet.</div>'}</div>`);
+  modal(`<section class="vipBank">${vipHeader(FUND_INFO[k].name)}
+    <div class="vbBalance"><div>Total balance<strong>${wdMoney(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</strong></div><div>Total commission<strong>${money(liveCommission())}</strong></div><span>Commission rate • ${fundRate(k)}%</span></div>
+    <button type="button" id="addFundAccount" data-fund="${k}" class="vbGo" ${arr.length>=10?'disabled':''}>${arr.length>=10?'Account limit reached':'＋ Add Bank Account'}</button>
+    ${code?`<div class="vbPanel">Permanent Fund Code · <strong>${esc(code)}</strong></div>`:''}
+    <div class="vbPanel"><div class="vbLabel">Bank Accounts <small>${arr.length}/10</small></div>${arr.map(a=>`<div class="vbEntry">${vipLogo(String(a.bank||''))}<div><strong>${esc(a.holder)}</strong><br>${esc(a.bank)} • ${esc(a.accountType||'Savings')} • ****${esc(String(a.account||'').slice(-4))}</div></div>`).join('')||'<div class="vbEmpty"><span>🏦</span>No accounts added yet</div>'}</div>
+    <div class="vbPanel"><div class="vbLabel">Credit History</div>${credits.length?credits.slice(0,100).map(t=>`<div class="vbEntry"><strong>+${money(t.amount)}</strong> ${esc(t.title||'Credit')} • ${dt(t.availableAt||t.createdAt)}</div>`).join(''):'<div class="vbEmpty"><span>📄</span>No credits yet</div>'}</div>
+  </section>`);
 }
-function fundStep1(k){
+function fundStep1(k,bank){
   if(accountArray(k).length>=10)return toast('Maximum 10 accounts allowed in this fund.');
-  const opts=enabledBanks().map(b=>`<option value="${esc(b.name)}"></option>`).join('');
-  modal(`<h2>${FUND_INFO[k].name} • Step 1</h2><p>Bank details</p>
-    <label>Account Holder Name<input id="fundHolder" placeholder="Account Holder Name"></label>
-    <label>Account Number<input id="fundAccount" inputmode="numeric" placeholder="Account Number"></label>
-    <label>Confirm Account Number<input id="fundAccountConfirm" inputmode="numeric" placeholder="Confirm Account Number"></label>
-    <label>Mobile Number<input id="fundPhone" inputmode="numeric" maxlength="10" placeholder="Mobile Number"></label>
-    <label>IFSC Code<input id="fundIfsc" maxlength="11" placeholder="IFSC Code"></label>
-    <label>Bank Name<input id="fundBank" list="bankOptions" placeholder="Select / type bank"><datalist id="bankOptions">${opts}</datalist></label>
-    <label>Account Type<select id="fundAccountType">${FUND_ACCOUNT_TYPES.map(x=>`<option>${x}</option>`).join('')}</select></label>
-    <button class="primary wide" id="fundStep1Next" data-fund="${k}">Continue</button>`);
+  if(!bank)return vipPick(k);
+  modal(`<section class="vipBank" data-fund="${k}">${vipHeader('Add Bank Account',k)}
+  <div id="vbPicker" hidden></div><div id="vbDetails">
+    <input type="hidden" id="fundBank" value="${esc(bank)}">
+    <div class="vbSelected"><div id="vbSelected">${vipLogo(bank)}<strong>${esc(bank)}</strong></div><button type="button" id="vbChange">Change</button></div>
+    <label>Account holder name<input id="fundHolder" placeholder="Name as per bank"></label>
+    <label>Account number<input id="fundAccount" inputmode="numeric" maxlength="20" placeholder="Enter account number"></label>
+    <label>Confirm account number<input id="fundAccountConfirm" inputmode="numeric" maxlength="20" placeholder="Re-enter account number"></label>
+    <label>Mobile number<input id="fundPhone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number"></label>
+    <label>IFSC code<input id="fundIfsc" maxlength="11" autocapitalize="characters" placeholder="Enter IFSC code"></label>
+    <label>Account type</label><input type="hidden" id="fundAccountType" value="Savings">
+    <div class="vbTypes">${FUND_ACCOUNT_TYPES.map(t=>`<button type="button" data-vb-type="${esc(t)}" aria-pressed="${t==='Savings'}">${esc(t)}</button>`).join('')}</div>
+    <div class="vbNote">Never share your PIN or OTP.</div>
+    <button class="vbGo" id="fundStep1Next" data-fund="${k}">Continue →</button>
+  </div></section>`);
 }
 function fundStep2(k){
   const holder=$('fundHolder').value.trim(),account=$('fundAccount').value.trim(),confirm=$('fundAccountConfirm').value.trim(),phone=$('fundPhone').value.trim(),ifsc=$('fundIfsc').value.trim().toUpperCase(),bank=$('fundBank').value.trim(),accountType=$('fundAccountType')?.value||'Savings';
@@ -9375,6 +9414,7 @@ function openUpiApp(app,url){
 }
 
 function bindModal(){
+ vipBind();
  tpBindLive();
  tpBindInbox();
  document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});
@@ -9454,7 +9494,7 @@ function bindModal(){
   $('paymentUtr')?.addEventListener('input',e=>{const digits=String(e.target.value||'').replace(/[^0-9]/g,'').slice(0,12); e.target.value=digits;});
   $('paymentUtr')?.addEventListener('paste',e=>{e.preventDefault(); const digits=String((e.clipboardData||window.clipboardData)?.getData('text')||'').replace(/[^0-9]/g,'').slice(0,12); e.target.value=digits; e.target.dispatchEvent(new Event('input',{bubbles:true}));});
   document.querySelectorAll('[data-upi-app]').forEach(b=>b.addEventListener('click',()=>openUpiApp(b.dataset.upiApp,b.dataset.upiLink)));
-  $('addFundAccount')?.addEventListener('click',()=>fundStep1($('addFundAccount').dataset.fund));
+  $('addFundAccount')?.addEventListener('click',()=>vipPick($('addFundAccount').dataset.fund));
   $('fundStep1Next')?.addEventListener('click',()=>fundStep2($('fundStep1Next').dataset.fund));
   $('fundStep2Next')?.addEventListener('click',()=>fundStep3($('fundStep2Next').dataset.fund).catch(e=>toast(e.message)));
   $('saveFundAccount')?.addEventListener('click',()=>saveFundAccount($('saveFundAccount').dataset.fund).catch(e=>toast(e.message)));
@@ -10766,5 +10806,66 @@ html body #modal#modal:has(#tpInbox) #tpNotes{max-height:32dvh!important}
 html body #authView.auth-shell #registerBox>.pair{grid-column:1/-1!important}
 html body #authView.auth-shell #registerBox .reg-photo-box{flex-wrap:wrap!important}
 }
+</style><style id="vip-banking">
+html body #modal#modal#modal.vipShowing:not(.hidden){display:flex!important;align-items:stretch!important;justify-content:center!important;padding:0!important;height:100%!important;background:#f7f9f7!important}
+html body #modal#modal#modal.vipShowing .modal-card,html body #modal#modal#modal.vipShowing #modalBody{width:100%!important;max-width:650px!important;inline-size:100%!important;max-inline-size:650px!important;height:100%!important;max-height:100%!important;padding:0!important;border:none!important;border-radius:0!important;margin:0!important;overflow:hidden!important;background:#fffcf5!important;display:block!important}
+html body #modal#modal#modal.vipShowing #modalClose{display:none!important}
+html body #modal#modal#modal #modalBody .vipBank{display:block!important;position:relative!important;box-sizing:border-box!important;margin:auto!important;width:100%!important;height:100%!important;overflow:auto!important;overscroll-behavior:contain!important;padding:14px 16px 42px!important;background:linear-gradient(#fff8e9,#fffefa 28%,#f7faf8)!important;color:#122622!important;text-align:left!important;font:15px/1.4 system-ui,sans-serif!important}
+html body #modal#modal#modal #modalBody .vipBank *{box-sizing:border-box!important}
+html body #modal#modal#modal #modalBody .vipBank [hidden]{display:none!important}
+html body #modal#modal#modal #modalBody .vipBank button{font:inherit!important;letter-spacing:0!important;text-transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:0!important;height:auto!important;width:auto!important;white-space:normal!important;box-shadow:none!important;padding:0!important;margin:0!important;cursor:pointer!important;background:none!important;border:none!important;border-radius:0!important;color:#075338!important;transition:transform .16s!important}
+html body #modal#modal#modal #modalBody .vipBank button:active{transform:scale(.97)!important}
+html body #modal#modal#modal #modalBody .vipBank .vbHead{display:flex!important;align-items:center!important;gap:12px!important;position:relative!important;height:48px!important;margin-bottom:14px!important;overflow:hidden!important}
+html body #modal#modal#modal #modalBody .vipBank .vbHead button{width:38px!important;height:44px!important;font-size:27px!important;color:#132923!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBrand{display:flex!important;align-items:center!important;gap:9px!important;color:#003f2d!important;font-size:21px!important;font-weight:850!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBrand i{display:grid!important;place-items:center!important;background:#00563e!important;color:#ffe09a!important;border-radius:50%!important;border:2px solid #d7aa4d!important;box-shadow:inset 0 0 0 2px #005034!important;width:39px!important;height:39px!important;font:bold italic 18px Georgia!important}
+html body #modal#modal#modal #modalBody .vipBank .vbWave{flex:1!important;position:relative!important;height:40px!important;overflow:hidden!important}
+html body #modal#modal#modal #modalBody .vipBank .vbWave:after{content:""!important;position:absolute!important;width:160%!important;height:34px!important;border-radius:50%!important;right:-36%!important;top:17px!important;border-top:6px solid #ff961d!important;box-shadow:inset 0 4px white,inset 0 10px #008649!important;transform:rotate(-12deg)!important}
+html body #modal#modal#modal #modalBody .vipBank .vbTitle{font-size:clamp(22px,6vw,30px)!important;font-weight:850!important;letter-spacing:-.8px!important;line-height:1.16!important;color:#101d1a!important;margin:4px 0!important}
+html body #modal#modal#modal #modalBody .vipBank .vbSub{font-size:15px!important;color:#57635e!important;margin-bottom:14px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBalance{padding:22px 8px!important;background:radial-gradient(ellipse at 75% 210%,transparent 63%,#f4ce7466 64%,transparent 64.5%,transparent 65%,#eac25a88 66%,transparent 66.5%),linear-gradient(135deg,#07754c,#003d2f 78%)!important;border-radius:18px!important;color:white!important;display:grid!important;grid-template-columns:1fr 1fr!important;text-align:center!important;margin:17px 0 14px!important;gap:16px 0!important;font-size:13px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBalance div+div{border-left:1px solid #eee7bc88!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBalance strong{display:block!important;font-size:clamp(18px,5.6vw,29px)!important;color:white!important;overflow-wrap:anywhere!important;margin-top:4px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbBalance span{grid-column:1/-1!important;justify-self:center!important;color:#ffe4a1!important;border:1px solid #f7d486!important;border-radius:24px!important;padding:5px 14px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbPanel,html body #modal#modal#modal #modalBody .vipBank .vbSelected,html body #modal#modal#modal #modalBody .vipBank .vbFund{background:white!important;border:1px solid #e8e5db!important;border-radius:15px!important;margin-top:14px!important;padding:14px!important;box-shadow:0 3px 9px #15392108!important;overflow-wrap:anywhere!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLabel{font-size:18px!important;font-weight:800!important;margin:16px 0 10px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbPanel .vbLabel{margin:0!important;border-bottom:1px solid #e5ede7!important;padding-bottom:10px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLabel small{float:right!important;background:#e0f3e8!important;border-radius:12px!important;color:#045336!important;padding:2px 10px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbEmpty{text-align:center!important;padding:17px 0!important;color:#53655d!important}
+html body #modal#modal#modal #modalBody .vipBank .vbEmpty span{display:block!important;font-size:48px!important;margin-bottom:7px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbEntry,html body #modal#modal#modal #modalBody .vipBank .vbSelected,html body #modal#modal#modal #modalBody .vipBank #vbSelected{display:flex!important;align-items:center!important;gap:11px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbEntry{padding:14px 0!important;font-size:13px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbSelected{justify-content:space-between!important}
+html body #modal#modal#modal #modalBody .vipBank #vbChange{font-size:14px!important;font-weight:750!important;flex-shrink:0!important}
+html body #modal#modal#modal #modalBody .vipBank .vbGo,html body #modal#modal#modal #modalBody .vipBank .vbAction{width:100%!important;min-height:48px!important;background:linear-gradient(120deg,#00774c,#004734)!important;color:white!important;border-radius:12px!important;font-weight:750!important;font-size:16px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbGo:disabled{opacity:.6!important}
+html body #modal#modal#modal #modalBody .vipBank label{margin:12px 0 5px!important;display:block!important;font-size:14px!important;color:#162720!important;font-weight:700!important;text-align:left!important}
+html body #modal#modal#modal #modalBody .vipBank input:not([type=hidden]){display:block!important;box-shadow:none!important;margin:5px 0 0!important;padding:11px 13px!important;color:#172a20!important;background:white!important;width:100%!important;border:1px solid #cad6ce!important;border-radius:11px!important;height:46px!important;font:16px system-ui!important}
+html body #modal#modal#modal #modalBody .vipBank input:focus{border-color:#008454!important;outline:2px solid #a8e9c7!important}
+html body #modal#modal#modal #modalBody .vipBank #vbSearch{position:sticky!important;top:0!important;z-index:3!important;background:#fff!important;box-shadow:0 -14px 0 5px #fffaf0,0 3px 10px #16322710!important}
+html body #modal#modal#modal #modalBody .vipBank #vbResults{display:flex!important;gap:5px!important;align-items:flex-start!important}
+html body #modal#modal#modal #modalBody .vipBank .vbList{flex:1!important;min-width:0!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLetters{position:sticky!important;top:54px!important;display:flex!important;flex-direction:column!important;justify-content:flex-start!important;max-height:calc(100dvh - 95px)!important;overflow:auto!important;width:25px!important;inset-inline:auto!important;padding:0!important;background:none!important;border:none!important;box-shadow:none!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLetters button{font-size:12px!important;min-height:23px!important;width:100%!important;border-radius:6px!important;font-weight:700!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLetters button:active{background:#d9f2da!important}
+html body #modal#modal#modal #modalBody .vipBank .vbTiles,html body #modal#modal#modal #modalBody .vipBank .vbTypes{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:7px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbTypes{grid-template-columns:1fr 1fr!important}
+html body #modal#modal#modal #modalBody .vipBank .vbRow,html body #modal#modal#modal #modalBody .vipBank .vbTile,html body #modal#modal#modal #modalBody .vipBank .vbTypes button{background:white!important;border:1px solid #e1e6dd!important;border-radius:12px!important;padding:9px!important;gap:10px!important;color:#182c23!important;font-size:14px!important;font-weight:650!important;overflow-wrap:anywhere!important}
+html body #modal#modal#modal #modalBody .vipBank .vbTile{flex-direction:column!important;font-size:12px!important;text-align:center!important;min-height:91px!important;gap:6px!important;padding:8px 3px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbRow{width:100%!important;min-height:57px!important;text-align:left!important;margin-bottom:8px!important;justify-content:flex-start!important;scroll-margin-top:64px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbRow b{margin-left:auto!important;font-size:20px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbLogo,html body #modal#modal#modal #modalBody .vipBank .vbFallback{width:35px!important;height:35px!important;flex-shrink:0!important;object-fit:contain!important;display:grid!important;place-items:center!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFallback{background:#e5f4ed!important;border-radius:50%!important;color:#00593c!important;font-weight:800!important}
+html body #modal#modal#modal #modalBody .vipBank .vbTypes [aria-pressed=true]{background:#006345!important;color:white!important}
+html body #modal#modal#modal #modalBody .vipBank .vbNote{font-size:13px!important;text-align:center!important;color:#535f57!important;margin:14px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund{display:grid!important;grid-template-columns:16% 1fr 30%!important;align-items:center!important;gap:8px!important;padding:12px 9px!important;margin-top:11px!important;min-height:78px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund:last-child{background:linear-gradient(100deg,#ffedb6,#fff8e8)!important;border-color:#f3d783!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund strong,html body #modal#modal#modal #modalBody .vipBank .vbFund span{display:block!important;font-size:clamp(13px,3.9vw,17px)!important;line-height:1.3!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund span{color:#006042!important;font-weight:750!important;margin-top:4px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund .vbActive{font-size:12px!important;background:#daf4e3!important;border-radius:15px!important;width:fit-content!important;padding:4px 9px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund .vbAction{font-size:clamp(12px,3.4vw,15px)!important;min-height:39px!important;border-radius:9px!important;padding:6px 3px!important}
+html body #modal#modal#modal #modalBody .vipBank .vbFund img{width:100%!important;max-height:65px!important;object-fit:contain!important;height:auto!important;mix-blend-mode:multiply!important}
+html body #modal#modal#modal #modalBody .vipBank .vbPenalty{margin-top:15px!important;padding:12px!important;background:#fff6dc!important;border:1px solid #ecd697!important;border-radius:11px!important;font-size:12px!important;color:#664421!important}
+html body #modal#modal#modal #modalBody .vipBank .vbPenalty b{display:block!important}
 </style></body>
 </html>

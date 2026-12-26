@@ -242,23 +242,24 @@ public class MainActivity extends Activity {
         }
     }
 
-    private AlertDialog apkDialog;
+    private android.app.Dialog apkDialog;
+    private volatile boolean apkBusy;
     private volatile boolean stopApk;
     private volatile HttpURLConnection activeApk;
     private static final String APK_MIME = "application/vnd.android.package-archive";
 
     private void downloadTirangaPay() {
-        if (isFinishing() || isDestroyed() || activeApk != null || (apkDialog != null && apkDialog.isShowing())) return;
-        apkDialog = new AlertDialog.Builder(this).setTitle("Tiranga Pay.apk")
-            .setMessage("Download the latest Tiranga Pay update?")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Download", (d, i) -> startApkDownload()).show();
+        if (isFinishing() || isDestroyed() || apkBusy || activeApk != null || (apkDialog != null && apkDialog.isShowing())) return;
+        VipUpdateDialog dialog = new VipUpdateDialog(this);
+        apkDialog = dialog;
+        dialog.show();
+        dialog.prompt(() -> startApkDownload(dialog));
     }
 
     private void apkError(String message) {
         if (isDestroyed() || isFinishing()) return;
         apkDialog = new AlertDialog.Builder(this).setTitle("Download failed").setMessage(message)
-            .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,i)->startApkDownload()).show();
+            .setNegativeButton("Cancel",null).setPositiveButton("Download",(d,i)->{apkDialog=null;downloadTirangaPay();}).show();
     }
 
     @SuppressWarnings("deprecation")
@@ -271,15 +272,15 @@ public class MainActivity extends Activity {
             throw new java.io.IOException("APK verification failed. Check the signed release.");
     }
 
-    private void startApkDownload() {
-        stopApk = false;
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle("Tiranga Pay.apk").setMessage("Connecting…")
-            .setCancelable(false).setNegativeButton("Cancel",(d,i)->{
-                stopApk=true;
-                HttpURLConnection c=activeApk;
-                if(c!=null)new Thread(c::disconnect).start();
-            }).show();
-        apkDialog=progress;
+    private void startApkDownload(VipUpdateDialog progress) {
+        if(apkBusy || !progress.isShowing()) return;
+        apkBusy=true;
+        stopApk=false;
+        progress.downloading(()->{
+            stopApk=true;
+            HttpURLConnection c=activeApk;
+            if(c!=null)new Thread(c::disconnect).start();
+        });
         new Thread(()->{
             java.io.File tmp=null;
             try {
@@ -315,14 +316,15 @@ public class MainActivity extends Activity {
                             long tick=android.os.SystemClock.elapsedRealtime();
                             if(tick-last>=250){
                                 last=tick;
-                                String text=(total>0?(100*count/total)+"%  •  ":"")+(count/1024)+" KB downloaded";
-                                runOnUiThread(()->{if(progress.isShowing())progress.setMessage(text);});
+                                final long received=count;
+                                runOnUiThread(()->{if(progress.isShowing()&&!stopApk)progress.report(received,total,false);});
                             }
                         }
                     }
                     if(count==0 || (total>0&&count!=total))throw new java.io.IOException("Incomplete download");
                     if(stopApk)return;
-                    runOnUiThread(()->progress.setMessage("Checking signature…"));
+                    final long finished=count;
+                    runOnUiThread(()->{if(progress.isShowing()&&!stopApk)progress.report(finished,finished,true);});
                     checkApk(tmp);
                     if(stopApk)return;
                     java.io.File file=new java.io.File(dir,"Tiranga Pay.apk");
@@ -330,10 +332,7 @@ public class MainActivity extends Activity {
                     Uri copy=saveDownload(file);
                     runOnUiThread(()->{
                         if(stopApk||isFinishing()||isDestroyed())return;
-                        progress.dismiss();
-                        apkDialog=new AlertDialog.Builder(this).setTitle("Download complete")
-                          .setMessage(copy==null?"Tiranga Pay.apk is ready in the app.":"Tiranga Pay.apk saved in Downloads.")
-                          .setNegativeButton("Later",null).setPositiveButton("Install",(d,i)->installApk(file)).show();
+                        if(progress.isShowing())progress.complete(copy!=null,()->installApk(file));
                     });
                     return;
                 }
@@ -344,6 +343,7 @@ public class MainActivity extends Activity {
                 if(tmp!=null)tmp.delete();
                 if(activeApk!=null)activeApk.disconnect();
                 activeApk=null;
+                apkBusy=false;
             }
         }).start();
     }
