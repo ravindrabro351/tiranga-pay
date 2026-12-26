@@ -5830,6 +5830,7 @@ function __tpRefreshSafeRoute(r, fallback) {
   if (['fundPlan','fundPayment','utrEntry'].includes(r.kind)) return {kind:r.kind,planKey:r.planKey};
   if (r.kind === 'genericModal') {
     const h = r.modalHtml || '';
+    if(h.includes('id="tpReward"'))return {kind:'refreshModal',name:'bonus'};
     const title = h.match(/<h2[^>]*>([^<]+)<\/h2>/i)?.[1];
     const names = {'Personal Information':'personal','Fund Bank Accounts':'accounts','Notifications':'notifications','Commission':'commission','Bonus Claim':'bonus','Withdrawal':'withdrawal'};
     if (names[title]) return {kind:'refreshModal',name:names[title]};
@@ -6086,6 +6087,9 @@ window.__tpNavApi = {
 };
 
 window.addEventListener('popstate', event => {
+  if(__tpPendingRoot?.afterBank){
+    const fn=__tpPendingRoot.afterBank;__tpPendingRoot=null;fn();return;
+  }
   if(document.getElementById('tp70Overlay')) { try{history.pushState(history.state,'',location.href);}catch(_){} return; }
   __tpPendingCloseBack = false;
   if (__tpPendingRoot) {
@@ -6732,7 +6736,7 @@ function render(){
   if(!me || balanceReady.size < 3)return;
   renderReferral();
   if(!me) return;
-  renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
+  renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded();tpMaybeOffer(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
 
 function tpPhoto(u,account){
@@ -6796,11 +6800,81 @@ function tpLinked(){
  return FUND_KEYS.flatMap(k=>accountArray(k).filter(a=>a.bank && a.account).map(a=>({k,a})))
    .sort((l,r)=>(Number(r.a.createdAt)||0)-(Number(l.a.createdAt)||0));
 }
-function tpAccountRow({a,k}){
+function tpSlots(){
+ const rows=tpLinked(), key='tp.home.pins.v1:'+me.uid;
+ let pins=[];
+ try{const data=JSON.parse(localStorage.getItem(key));if(Array.isArray(data))pins=data.slice(0,2)}catch{}
+ const ids=rows.map(({k,a})=>k+':'+a.id);
+ const picked=pins.map(id=>ids.indexOf(id));
+ for(let i=0;i<2;i++){
+  if(!(picked[i]>=0)||picked.indexOf(picked[i])!==i) picked[i]=ids.findIndex((_,j)=>!picked.includes(j));
+ }
+ return {rows,key,ids,picked};
+}
+function tpSetSlot(id,n){
+ const {rows,key,ids,picked}=tpSlots(),j=ids.indexOf(id);
+ if(j<0||![0,1].includes(n))return;
+ if(rows.length<2&&n===1)return toast('Add a second account first.');
+ if(picked[1-n]===j)picked[1-n]=picked[n];
+ picked[n]=j;
+ try{localStorage.setItem(key,JSON.stringify(picked.map(i=>ids[i]||null)))}catch{return toast('Unable to save the order on this device.')}
+ tpHomeAccounts();
+ toast('Home order saved');
+}
+function tpSlotButtons(k,a,data){
+ const id=k+':'+a.id,idx=data.ids.indexOf(id);
+ if(idx<0)return '';
+ return '<div class="slotRow">'+[0,1].map(n=>{
+  const on=data.picked[n]===idx;
+  return '<button type="button" data-slot="'+n+'" data-key="'+esc(id)+'" aria-pressed="'+on+'" '+(n===1&&data.rows.length<2?'disabled':'')+'>'+(on?'✓ ':'')+'Primary '+(n+1)+'</button>';
+ }).join('')+'</div>';
+}
+function tpFillSlots(){
+ const list=$('tpFundSlots'),all=$('tpAllBanks');
+ if(!list&&!all)return;
+ const data=tpSlots();
+ for(const el of [list,all]){
+  if(!el)continue;
+  const entries=data.rows.filter(x=>el===all||x.k===el.dataset.key);
+  const html=entries.map(({a,k})=>'<div class="slotCard">'+(el===all?tpAccountRow({a,k}):
+    '<div class="vbEntry">'+vipLogo(a.bank)+'<div><strong>'+esc(a.holder)+'</strong><br>'+esc(a.bank)+' · '+esc(a.accountType||'Savings')+' · ••••'+esc(String(a.account).slice(-4))+'</div></div>')+tpSlotButtons(k,a,data)+'</div>').join('');
+  const markup=entries.length?'<small>Choose the order shown on Home.</small>'+html:'<div class="vbEmpty">'+tpPicture(10)+'<br>No accounts added yet</div>';
+  if(el.dataset.last!==markup){el.innerHTML=markup;el.dataset.last=markup}
+  el.onclick=e=>{
+   const b=e.target.closest('button[data-slot]');
+   if(b){e.stopPropagation();tpSetSlot(b.dataset.key,Number(b.dataset.slot))}
+  };
+ }
+}
+function tpBindExpiry(){
+ const input=$('atmExpiry');if(!input)return;
+ input.oninput=e=>{
+  const value=input.value,caret=input.selectionStart??value.length;
+  const digits=value.replace(/\D/g,'').slice(0,4);
+  const left=value.slice(0,caret).replace(/\D/g,'').length;
+  const slash=digits.length>2||(digits.length===2&&!String(e.inputType).startsWith('delete'));
+  input.value=slash?digits.slice(0,2)+'/'+digits.slice(2):digits;
+  const pos=left+(slash&&left>=2?1:0);
+  input.setSelectionRange(pos,pos);
+  input.setCustomValidity('');
+ };
+ input.onbeforeinput=e=>{
+  if(e.inputType==='deleteContentBackward'&&input.selectionStart===3&&input.selectionEnd===3&&input.value[2]==='/'){
+   e.preventDefault();input.value=input.value.slice(0,1)+input.value.slice(3);
+   input.setSelectionRange(1,1);input.dispatchEvent(new InputEvent('input',{inputType:'deleteContentBackward'}));
+  }
+ };
+}
+function tpValidMonth(s,date=new Date()){
+ if(!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(s))return false;
+ return (2000+Number(s.slice(3)))*12+Number(s.slice(0,2))>=date.getFullYear()*12+date.getMonth()+1;
+}
+
+function tpAccountRow({a,k},slot){
  const digits=String(a.account).replace(/\D/g,'');
  const tail=digits.length>4?digits.slice(-4):'';
  return '<button type="button" class="tpAcctRow" data-tp-view="'+k+'">'+vipLogo(a.bank)+
- '<span><b>'+esc(a.bank)+'</b><small>'+esc(a.holder||'')+' · '+esc(a.accountType||'Savings')+'</small></span><strong>View ›</strong>'+
+ '<span><b>'+esc(a.bank)+'</b><small>'+esc(a.holder||'')+' · '+esc(a.accountType||'Savings')+'</small></span><strong>'+(slot?'Primary '+slot:'View ›')+'</strong>'+
  '<span class="tpAcctFund">'+tpFundPicture(k)+esc(FUND_INFO[k].name)+'</span><b class="tpTail">•••• '+tail+'</b></button>';
 }
 function tpAddAccount(){
@@ -6828,21 +6902,15 @@ function tpAccountActions(el){
   }
  };
 }
-function tpRefreshAll(){
- const el=$('tpAllBanks');
- if(el){
-  const rows=tpLinked().map(tpAccountRow).join('')||'<p>No bank accounts added yet</p>';
-  if(el.dataset.last!==rows){el.innerHTML=rows;el.dataset.last=rows}
- }
-}
+function tpRefreshAll(){tpFillSlots()}
 function tpHomeAccounts(){
- const box=$('tpRecent'),more=$('tpMore'),all=tpLinked();
+ const box=$('tpRecent'),more=$('tpMore'),{rows:all,picked}=tpSlots();
  more.textContent=all.length?'View all ('+all.length+') ›':'0 added';
  more.disabled=!all.length;more.onclick=tpShowAccounts;
- const content=(all.length?tpAccountRow(all[0]):'<div class="tpNone">'+tpPicture(10)+'<b>No bank accounts added yet</b><small>Select an active fund to add your first account.</small></div>')+
+ const content=(all.length?picked.map((j,i)=>j<0?'':tpAccountRow(all[j],i+1)).join(''):'<div class="tpNone">'+tpPicture(10)+'<b>No bank accounts added yet</b><small>Select an active fund to add your first account.</small></div>')+
  '<button class="tpAdd" type="button" data-tp-add>＋ Add Bank Account</button>';
  if(box.dataset.last!==content){box.innerHTML=content;box.dataset.last=content}
- tpAccountActions(box);tpRefreshAll();
+ tpAccountActions(box);tpRefreshAll();if($('tpReward'))refreshBonusRows();
 }
 
 function renderHome(){
@@ -8610,6 +8678,7 @@ function vipBind(){
   const k=root.dataset.fund;
   root.querySelector('[data-vb-back]').onclick=()=>{closeModal();__tpUnwindOneLevel()};
   if(root.querySelector('[data-tp-add],[data-tp-pick]')){tpAccountActions(root);tpRefreshAll()}
+  tpFillSlots();tpBindRewards();
   const pick=$('vbPicker');
   if(!pick)return;
   const banks=selectableFundBanks(), form=$('vbDetails'),change=$('vbChange');
@@ -8666,7 +8735,8 @@ async function openFund(k){
     <div class="vbBalance"><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/9.png">Total balance<strong>${wdMoney(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</strong></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/7.png">Total commission<strong>${money(liveCommission())}</strong></div><span>Commission rate • ${fundRate(k)}%</span></div>
     <button type="button" id="addFundAccount" data-fund="${k}" class="vbGo" ${arr.length>=10?'disabled':''}>${arr.length>=10?'Account limit reached':'＋ Add Bank Account'}</button>
     ${code?`<div class="vbPanel"><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/13.png"> Permanent Fund Code · <strong>${esc(code)}</strong></div>`:''}
-    <div class="vbPanel"><div class="vbLabel">Bank Accounts <small>${arr.length}/10</small></div>${arr.map(a=>`<div class="vbEntry">${vipLogo(String(a.bank||''))}<div><strong>${esc(a.holder)}</strong><br>${esc(a.bank)} • ${esc(a.accountType||'Savings')} • ****${esc(String(a.account||'').slice(-4))}</div></div>`).join('')||'<div class="vbEmpty"><span><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/10.png"></span>No accounts added yet</div>'}</div>
+    <div class="vbPanel"><div class="vbLabel">Bank Accounts <small>${arr.length}/10</small></div><div id="tpFundSlots" data-key="${k}"></div></div>
+
     <div class="vbPanel"><div class="vbLabel">Credit History</div>${credits.length?credits.slice(0,100).map(t=>`<div class="vbEntry"><strong>+${money(t.amount)}</strong> ${esc(t.title||'Credit')} • ${dt(t.availableAt||t.createdAt)}</div>`).join(''):'<div class="vbEmpty"><span><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/20.png"></span>No credits yet</div>'}</div>
   </section>`);
 }
@@ -8695,7 +8765,7 @@ function fundStep2(k){
   modal(`<h2>${FUND_INFO[k].name} • Step 2</h2><p>Safe ATM details only</p>
     <label>ATM Card Holder Name<input id="atmHolder" placeholder="Card Holder Name"></label>
     <label>Last 4 Digits<input id="atmLast4" inputmode="numeric" maxlength="4" placeholder="1234"></label>
-    <label>Expiry Date<input id="atmExpiry" maxlength="5" placeholder="MM/YY"></label>
+    <label>Expiry Date<input id="atmExpiry" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY"></label>
     <label>Card Type<select id="atmType"><option>Debit Card</option><option>Credit Card</option><option>RuPay Debit Card</option></select></label>
     <div class="danger-box"><b>Security:</b> ATM PIN, CVV, OTP, UPI PIN, full card number aur banking password kabhi collect/store nahi kiya jayega.</div>
     <button class="primary wide" id="fundStep2Next" data-fund="${k}">Continue</button>`);
@@ -8703,6 +8773,7 @@ function fundStep2(k){
 async function fundStep3(k){
   const holder=$('atmHolder').value.trim(),last4=$('atmLast4').value.trim(),expiry=$('atmExpiry').value.trim(),type=$('atmType').value;
   if(!holder||!/^[0-9]{4}$/.test(last4)||!/^(0[1-9]|1[0-2])\/[0-9]{2}$/.test(expiry))return toast('Valid safe ATM details fill karein.');
+  if(!tpValidMonth(expiry)){ $('atmExpiry').focus();return toast('Card expired. Check MM/YY.'); }
   draftAtm={holder,last4,expiry,type};
   let code=state.fundCodes?.[k]; if(!code){ code=randomFundCode(); await set(ref(db,`fundSetupCodes/${me.uid}/${k}`),code); state.fundCodes={...(state.fundCodes||{}),[k]:code}; }
   modal(`<h2>${FUND_INFO[k].name} • Step 3</h2><div class="success-box"><b>Permanent 8-Character Fund Code</b><br><span style="font-size:23px;letter-spacing:4px">${esc(code)}</span></div>
@@ -8710,11 +8781,55 @@ async function fundStep3(k){
     <label>Re-enter Fund Code<input id="fundCodeConfirm" maxlength="8" placeholder="Enter code"></label>
     <button class="primary wide" id="saveFundAccount" data-fund="${k}">Verify & Save Account</button>`);
 }
-async function saveFundAccount(k){
-  const code=($('fundCodeConfirm').value||'').trim().toUpperCase(),expected=(state.fundCodes?.[k]||'').toUpperCase();
-  if(code!==expected)throw Error('Fund code mismatch.'); if(accountArray(k).length>=10)throw Error('Maximum 10 accounts allowed.');
-  const r=push(ref(db,`fundAccounts/${me.uid}/${k}`)); await set(r,{id:r.key,fund:k,...draftBank,atm:draftAtm,status:'active',createdAt:now()}); await addActivity('fund','Fund Bank Account Added',`${FUND_INFO[k].name} • ${draftBank.bank} • ****${draftBank.account.slice(-4)}`); closeModal(); toast('Fund account saved successfully.');
+let tpSavingBank=false;
+function tpAfterBank(){
+ closeModal();
+ const saved=__tpSuppressNavRecord;
+ __tpSuppressNavRecord=true;
+ try{goPage('home')}finally{__tpSuppressNavRecord=saved}
+ draftBank=null;draftAtm=null;
+ const home={kind:'tab',page:'home'};
+ let base=__tpActiveDepth;
+ while(base>0 && __tpRouteStack[base]?.kind!=='tab')base--;
+ const jumps=__tpActiveDepth-base;
+ __tpRouteStack=__tpRouteStack.slice(0,base);
+ __tpRouteStack.push(home);__tpActiveDepth=base;
+ __tpPendingCloseBack=false;__tpRefreshSaved=null;
+ try{sessionStorage.removeItem(__tpRefreshKey)}catch{}
+ function finish(){
+  history.replaceState({__tpNavDepth:base},'',location.href);
+  // Trim completed forward entries and absorb one Android Back press on Home.
+  history.pushState({__tpNavDepth:base+1},'',location.href);
+  __tpRouteStack.push(home);__tpActiveDepth=base+1;
+  __tpBootNavRecorded=true;
+ }
+ if(jumps>0){
+  __tpPendingRoot={afterBank:finish};
+  try{history.go(-jumps)}catch{__tpPendingRoot=null;finish()}
+ }else finish();
+ tpHomeAccounts();
+ $('tpHistory')?.scrollIntoView({block:'nearest'});
 }
+async function saveFundAccount(k){
+ if(tpSavingBank)return;
+ const code=$('fundCodeConfirm').value.trim().toUpperCase(),expected=String(state.fundCodes?.[k]||'').toUpperCase();
+ if(!expected||code!==expected)throw Error('Fund code mismatch.');
+ if(!draftBank||!draftAtm||!FUND_KEYS.includes(k)||!isFundActive(k)||isBlocked())throw Error('Please reopen the active fund.');
+ if(accountArray(k).length>=10)throw Error('Maximum 10 accounts allowed.');
+ const uid=me.uid,button=$('saveFundAccount'),bank=draftBank;
+ tpSavingBank=true;button.disabled=true;
+ try{
+  const r=push(ref(db,'fundAccounts/'+uid+'/'+k));
+  await set(r,{id:r.key,fund:k,...bank,atm:draftAtm,status:'active',createdAt:now()});
+  if(me?.uid!==uid)return;
+  const message=FUND_INFO[k].name+' • '+bank.bank+' • ****'+bank.account.slice(-4);
+  addActivity('fund','Fund Bank Account Added',message).catch(()=>{if(me?.uid===uid)toast('Account saved. Activity log unavailable.')});
+  tpAfterBank();
+  const slots=tpSlots();
+  toast(slots.picked.some(j=>slots.rows[j]?.a.id===r.key)?'Bank account added successfully':'Account saved. Open View all to change Primary 1 or 2.');
+ }finally{button.disabled=false;tpSavingBank=false}
+}
+
 function randomFundCode(){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join(''); }
 
 function commissionModal(){
@@ -8827,47 +8942,43 @@ function getBonusDisplayStatus(active, verified, credited){
   return 'Pending';
 }
 function bonusModal(){
-  const keys=['gaming','mix','stock','political','outside','allFunds'];
-  const names=['Gaming','Mix','Stock','Political','Outside','All'];
-  const icons=[
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M5 10H19L22 18L18 20L14 16H10L6 20L2 18Z M6 13H10M8 11V15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 7H21V19H3Z M8 7V4H16V7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 20V4M3 20H21M6 15L11 10L15 13L21 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 9L12 3L22 9M4 10H20M6 10V19M12 10V19M18 10V19M3 21H21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2M2 12H22M12 2Q3 12 12 22Q21 12 12 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-  ];
-  const rowsHtml = keys.map((k, i) => {
-    const rawActive = k === 'allFunds'
-      ? FUND_KEYS.every(fk => state.user?.fundActivations?.[fk]?.active === true)
-      : state.user?.fundActivations?.[k]?.active === true;
-    const verified = hasVerifiedFundActivation(k);
-    const credited = isBonusActuallyCredited(k);
-    const displayStatus = getBonusDisplayStatus(rawActive, verified, credited);
-    const amount = getAdminFundBonusAmount(k);
-    const bonusText = amount > 0 ? ('Bonus: ' + money(amount)) : 'Admin bonus not set';
-    const condText = k === 'allFunds'
-      ? 'All 5 funds verified activation required'
-      : (verified ? (credited ? 'Bonus credited to account' : 'Automatic credit pending') : 'Requires verified ' + names[i] + ' Fund activation');
-    let actionHtml = '';
-    if(displayStatus === 'Claimed'){
-      actionHtml = '<span class="v12-status tp-claimed-badge">Claimed</span>';
-    }else if(displayStatus === 'Pending'){
-      actionHtml = '<span class="v12-status tp-active-badge">Pending</span>';
-    }else if(displayStatus === 'Pending Verification'){
-      actionHtml = '<span class="v12-status tp-active-badge">Pending Verification</span>';
-    }else{
-      actionHtml = '<button type="button" class="v13-unlock" data-v13-unlock="' + k + '">Unlock ›</button>';
-    }
-    return '<div class="v12-bonus-row" data-bonus-key="' + k + '">' +
-      '<span class="v12-symbol">' + icons[i] + '</span>' +
-      '<div><b>' + names[i] + ' Fund Bonus</b><small>' + bonusText + '</small><span class="v12-bonus-sub">' + condText + '</span></div>' +
-      actionHtml + '</div>';
-  }).join('');
-  modalFullscreen('<section class="v12-bonus"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><h2>Bonus Claim</h2><p>Automatic credit after verified activation</p></div>' + rowsHtml + '<div class="v13-bonusfoot" aria-hidden="true"></div><div class="v12-note">Confirmed credits appear in Total Bonus &amp; Activity.</div></section>');
-  refreshBonusRows();
-  queuePaidBonuses();
+ modal('<section class="vipBank" id="tpReward">'+vipHeader('Bonus Claim')+
+ '<div class="rewardHero">'+tpPicture(6)+'<b>FUND REWARDS</b><p>Bonuses are credited automatically after activation is verified.</p><div id="tpMeter"></div></div>'+
+ '<div class="rewardHeading">Fund bonuses<button type="button" id="tpBonusHistory">Bonus history ›</button></div><div id="tpRewardList"></div><p class="vbNote">Confirmed credits appear in Total Bonus and Activity.</p></section>');
+ refreshBonusRows();queuePaidBonuses();
 }
+function tpBindRewards(){
+ const root=$('tpReward');if(!root)return;
+ $('tpBonusHistory').onclick=()=>{closeModal();txFilter='bonus';goPage('transactions');renderTransactions()};
+ $('tpRewardList').onclick=e=>{
+  const b=e.target.closest('[data-unlock-fund]');if(!b)return;
+  if(isBlocked())return supportBlocked();
+  openActivation(b.dataset.unlockFund);
+ };
+ refreshBonusRows();
+}
+function refreshBonusRows(){
+ const list=$('tpRewardList');if(!list)return;
+ const count=FUND_KEYS.filter(k=>hasVerifiedFundActivation(k)).length;
+ const meter=$('tpMeter');
+ if(meter.dataset.count!==String(count)){
+  meter.dataset.count=String(count);
+  meter.innerHTML='<strong>'+count+' of 5 funds verified</strong><b>'+count*20+'%</b><div>'+FUND_KEYS.map((k,i)=>'<i class="'+(i<count?'on':'')+'"></i>').join('')+'</div>';
+ }
+ const html=['gaming','mix','stock','political','outside','allFunds'].map(k=>{
+  const all=k==='allFunds',amount=getAdminFundBonusAmount(k);
+  const active=all?FUND_KEYS.every(f=>isFundActive(f)):isFundActive(k);
+  const verified=hasVerifiedFundActivation(k),done=isBonusActuallyCredited(k);
+  const retry=bonusRetry.get(k);
+  let status=getBonusDisplayStatus(active,verified,done);
+  if(!done&&verified)status=retry?.partial?'Checking':retry?'Retrying':'Pending';
+  const info=done?'Credited to account':!verified?(all?'Verify all 5 funds':'Requires verified activation'):retry?.partial?'Checking existing bonus records':retry?'Retrying automatic credit':amount?'Automatic credit pending':'Bonus not configured';
+  const action=status==='Unlock'?'<button type="button" data-unlock-fund="'+k+'">Unlock ›</button>':'<span>'+(done?'✓ ':'')+status+'</span>';
+  return '<div class="rewardItem '+(all?'rewardAll ':'')+(done?'rewardDone':'')+'">'+tpFundPicture(k)+'<div><b>'+esc(all?'All Fund Bonus':FUND_INFO[k].name+' Bonus')+'</b><strong>'+(amount>0?money(amount):'Not set')+'</strong><small>'+info+'</small></div>'+action+'</div>';
+ }).join('');
+ if(list.dataset.content!==html){list.innerHTML=html;list.dataset.content=html}
+}
+
 // One atomic RTDB update per fund. Rules check the bank allocation, plan,
 // configured reward, both increments, first credit and matching ledger entry.
 function paidBonusUpdate(uid, key, paymentId, amount){
@@ -8946,24 +9057,7 @@ async function syncPaidBonuses(){
     if(bonusAgain){bonusAgain=false;queuePaidBonuses();}
   }
 }
-function refreshBonusRows(){
-  const box=document.querySelector('#modal .v12-bonus');
-  if(!box) return;
-  for(const row of box.querySelectorAll('[data-bonus-key]')){
-    const k=row.dataset.bonusKey;
-    if(!hasVerifiedFundActivation(k) && !isBonusActuallyCredited(k)) continue;
-    const done=isBonusActuallyCredited(k), retry=bonusRetry.get(k);
-    let badge=row.lastElementChild;
-    if(badge.tagName==='BUTTON'){
-      const span=document.createElement('span');
-      badge.replaceWith(span);
-      badge=span;
-    }
-    badge.className='v12-status '+(done?'tp-claimed-badge':'tp-active-badge');
-    badge.textContent=done?'Claimed':retry?.partial?'Checking':retry?'Retrying':'Pending';
-    row.querySelector('.v12-bonus-sub').textContent=done?'Bonus credited to account':retry?.partial?'Checking existing bonus records':retry?'Retrying automatic credit':getAdminFundBonusAmount(k)?'Automatic credit pending':'Bonus not configured';
-  }
-}
+
 window.addEventListener('online',()=>{bonusRetry.clear();queuePaidBonuses();});
 
 let cryptoQuote={btcUsd:0,btcInr:0,updatedAt:0};
@@ -9506,7 +9600,7 @@ function profileAction(k){
   if(k==='apk'){
     const a=document.createElement('a');
     a.href='https://github.com/ravindrabro351/tiranga-pay/releases/latest/download/TirangaPay.apk';
-    if(!navigator.userAgent.includes('; wv)')){
+    if(!tpInsideApp()&&!navigator.userAgent.includes('; wv)')){
       if(!window.confirm('Download the latest Tiranga Pay.apk?'))return;
       a.download='Tiranga Pay.apk';
     }
@@ -9593,6 +9687,7 @@ function openUpiApp(app,url){
 }
 
 function bindModal(){
+ tpBindExpiry();
  vipBind();
  tpBindLive();
  tpBindInbox();
@@ -10172,6 +10267,7 @@ async function tpFinishRegistration(user,draft,direct=false){
         throw new Error('यह मोबाइल नंबर पहले से रजिस्टर है।');
       throw writeErr;
     }
+    tpMarkSignup(user.uid,referralCode);
     if(direct){
       // Draft cleanup cannot block a completed signup.
       await set(ref(db,'signupDrafts/'+user.uid),null).catch(()=>console.warn('Draft cleanup pending'));
@@ -10206,7 +10302,123 @@ async function tpFinishRegistration(user,draft,direct=false){
 
     sessionStorage.removeItem('tpReferralCode');
 }
+// Each Firebase user and origin has an independent foreground lease.
+const tpAwayLimit=300000;
+let tpOwner='',tpBeat=0,tpAwayAt=0,tpExiting=false,tpStopped=false,tpPageGone=false;
+const tpClockKey=uid=>'tp.foreground.v2.'+uid;
+function tpSeenAt(uid){
+ let t=0;
+ try{t=Number(localStorage.getItem(tpClockKey(uid)))||0}catch{}
+ return Math.max(t,uid===tpOwner?tpAwayAt:0);
+}
+function tpStamp(){
+ if(!tpOwner || tpExiting || auth.currentUser?.uid!==tpOwner)return;
+ tpAwayAt=Date.now();
+ try{localStorage.setItem(tpClockKey(tpOwner),String(tpAwayAt))}catch{}
+}
+function tpIsAway(){return document.hidden||tpPageGone||tpStopped}
+function tpExpired(uid){
+ const last=tpSeenAt(uid);
+ return last>0 && Date.now()-last>=tpAwayLimit;
+}
+function tpStopLease(){
+ clearInterval(tpBeat);clearTimeout(autoLogoutTimer);
+ tpBeat=autoLogoutTimer=0;tpOwner='';tpAwayAt=0;
+}
+async function tpEndLease(uid){
+ if(tpExiting||!uid||auth.currentUser?.uid!==uid)return;
+ tpExiting=true;tpStopLease();
+ document.documentElement.classList.add('tp-session-covered');
+ clearTimeout(render.scheduleTimer);
+ try{sessionStorage.removeItem(__tpRefreshKey)}catch{}
+ try{
+  await signOut(auth);
+  try{localStorage.removeItem(tpClockKey(uid))}catch{}
+  location.reload();
+ }catch{
+  document.documentElement.classList.remove('tp-session-covered');
+  $('appView').classList.add('hidden');
+  const retry=document.createElement('button');
+  retry.textContent='Session expired · Retry sign out';
+  retry.style.cssText='position:fixed;inset:40% 10% auto;z-index:2147483647;padding:18px;background:white';
+  retry.onclick=()=>location.reload();document.body.replaceChildren(retry);
+ }
+}
+function tpLeaseChange(initial=false){
+ if(!tpOwner||tpExiting)return;
+ const wasVisible=!!tpBeat;
+ if(tpIsAway()){
+  if(wasVisible){tpStamp();clearInterval(tpBeat);tpBeat=0}
+  if(!tpSeenAt(tpOwner))tpStamp();
+  if(!autoLogoutTimer){
+   const check=()=>{
+    autoLogoutTimer=0;
+    if(!tpOwner||!tpIsAway())return;
+    if(tpExpired(tpOwner)){tpEndLease(tpOwner);return}
+    autoLogoutTimer=setTimeout(check,Math.max(1000,tpAwayLimit-(Date.now()-tpSeenAt(tpOwner))));
+   };
+   autoLogoutTimer=setTimeout(check,Math.max(1,tpAwayLimit-(Date.now()-tpSeenAt(tpOwner))));
+  }
+  document.documentElement.classList.add('tp-session-covered');
+  return;
+ }
+ if((initial||!wasVisible)&&tpExpired(tpOwner)){tpEndLease(tpOwner);return}
+ clearTimeout(autoLogoutTimer);autoLogoutTimer=0;
+ tpStamp();
+ if(!tpBeat)tpBeat=setInterval(()=>{if(tpIsAway())tpLeaseChange();else tpStamp()},10000);
+ document.documentElement.classList.remove('tp-session-covered');
+}
+function tpBeginLease(uid){
+ tpStopLease();tpOwner=uid;tpLeaseChange(true);
+}
+document.addEventListener('visibilitychange',()=>tpLeaseChange(),true);
+window.addEventListener('pagehide',()=>{tpPageGone=true;tpLeaseChange()});
+window.addEventListener('pageshow',()=>{tpPageGone=false;tpLeaseChange()});
+window.addEventListener('tpAppStop',()=>{tpStopped=true;tpLeaseChange()});
+window.addEventListener('tpAppStart',()=>{tpStopped=false;tpLeaseChange()});
+function tpInsideApp(){return !!window.TirangaLedger || /TirangaPayApp\//.test(navigator.userAgent)}
+function tpReferralSource(){
+ try{
+  const raw=getReferralCodeFromUrl();
+  if(raw)sessionStorage.setItem('tp.invite.link',raw);
+  return raw||sessionStorage.getItem('tp.invite.link')||'';
+ }catch{return ''}
+}
+tpReferralSource();
+function tpMarkSignup(uid,code){
+ if(tpInsideApp()||!code||tpReferralSource()!==code)return;
+ try{localStorage.setItem('tp.offer.'+uid,code);sessionStorage.removeItem('tp.invite.link')}catch{}
+}
+function tpMaybeOffer(){
+ if(!me||tpExiting||tpInsideApp()||tpIsAway()||!$('page-home').classList.contains('active')||
+ !$('modal').classList.contains('hidden')||$('appView').classList.contains('hidden')||
+ !$('loading').classList.contains('hidden')||document.getElementById('tp70Overlay')||document.getElementById('tpOffer'))return;
+ const key='tp.offer.'+me.uid;
+ let code;
+ try{code=localStorage.getItem(key)}catch{return}
+ if(!code||state.user?.referredByCode!==code||state.user?.uid!==me.uid)return;
+ const dialog=document.createElement('dialog');dialog.id='tpOffer';
+ dialog.setAttribute('aria-labelledby','tpOfferTitle');
+ dialog.innerHTML='<div class="offerBrand"><img alt="" src="/user/tp-art/brand.webp"><div><b>TIRANGA PAY</b><h2 id="tpOfferTitle">Get the Android app</h2><small>TirangaPay.apk · Android only</small></div></div><div class="offerActions"><button type="button" autofocus>Not now</button><a rel="noreferrer" href="https://github.com/ravindrabro351/tiranga-pay/releases/latest/download/TirangaPay.apk">Download APK</a></div>';
+ document.body.appendChild(dialog);
+ const close=()=>{if(dialog.open)dialog.close();dialog.remove()};
+ dialog.querySelector('button').onclick=close;
+ dialog.querySelector('a').onclick=()=>setTimeout(close,0);
+ dialog.onclose=()=>dialog.remove();
+ if(!dialog.showModal){dialog.remove();return}
+ dialog.showModal();
+ try{localStorage.removeItem(key)}catch{}
+}
+
 onAuthStateChanged(auth,async user=>{
+  if(!user){
+    if(tpOwner)try{localStorage.removeItem(tpClockKey(tpOwner))}catch{}
+    tpStopLease();
+    document.getElementById('tpOffer')?.remove();
+    if(!tpExiting)document.documentElement.classList.remove('tp-session-covered');
+  }else if(!tpCreating && tpExpired(user.uid)){
+    await tpEndLease(user.uid);return;
+  }
   if(user && tpCreating)return;
   if(!user && tpEditing){location.reload();return;}
   tpClose();
@@ -10265,7 +10477,8 @@ onAuthStateChanged(auth,async user=>{
     }
   }
   if(me) setTimeout(()=>refreshReferralRewardState(),500);
-  clearTimeout(autoLogoutTimer); autoLogoutTimer=null;
+  if(user)tpBeginLease(user.uid);
+  if(tpExiting)return;
   if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();$('authView').classList.remove('hidden');$('appView').classList.add('hidden');try{if(!__tpRestoreAfterRefresh(null))showAuth('welcome');}finally{showLoading(false);}return;}
   noticeDismissed=false;
   $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); showLoading(true);
@@ -11105,5 +11318,59 @@ html body #appView #page-home #tpRecent .tpTail{font-size:13px;white-space:nowra
 html body #appView #page-home .tpAcctRow>.tpAcctFund{grid-column:1/3}
 html body #appView #page-home .tpAcctRow>strong{white-space:nowrap}
 html body #appView #page-home .tpAcctRow>span:nth-child(2){min-width:0}
+</style><style id="bank-order">html body #appView #page-home #tpRecent .tpAcctRow+.tpAcctRow{border-top:1px solid #dfebe5!important!important;padding-top:10px!important!important;margin-top:6px!important}
+html body #appView #page-home #tpRecent .tpAcctRow strong{font-size:11px!important;color:#076849!important;background:#dcf6e8!important;padding:5px 7px!important;border-radius:18px!important}
+html body #appView #page-home #tpRecent .tpAcctRow:nth-child(2) strong{color:#145bad!important;background:#e4efff!important}
+html body #appView #page-home #tpRecent .tpAcctRow .tpTail{justify-self:end!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotCard{margin:10px 0!important;padding:9px!important;border-radius:15px!important;background:white!important;border:1px solid #e6e8ec!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow{display:flex!important;gap:6px!important;margin:5px 0!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow button{flex:1!important;font-size:12px!important;font-weight:700!important;min-height:38px!important;border-radius:22px!important;color:#475363!important;background:white!important;border:1px solid #ccd9e2!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow button[aria-pressed=true]{background:#087453!important;color:white!important;border-color:#087453!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow button[data-slot="1"][aria-pressed=true]{background:#145fb1!important;color:white!important;border-color:#145fb1!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow button:disabled{opacity:.55!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpAllBanks .slotCard button.tpAcctRow{margin:0!important;padding:2px!important;border:0!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHero{background:linear-gradient(110deg,#ffe6ba,#fffdf6 56%,#dcf7e9)!important;padding:15px!important;border-radius:18px!important;border:1px solid #ead3a4!important;margin:12px 0!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHero>img.tpPicture{--art:66px!important;float:right!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHero>b{color:#984809!important;font-size:11px!important;letter-spacing:1.4px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHero p{font-size:13px!important;color:#46586a!important;margin:4px 0 14px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter{clear:both!important;font-size:13px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter b{float:right!important;color:#007454!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter div,html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHeading,html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem{display:flex!important;gap:7px!important;align-items:center!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter div{margin-top:7px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter i{flex:1!important;background:#d8e3df!important;border-radius:8px!important;height:6px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank #tpMeter i.on{background:#008359!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHeading{justify-content:space-between!important;font-size:17px!important;font-weight:750!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardHeading button{font-size:13px!important;min-height:38px!important;font-weight:650!important;color:#00614a!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem{--art:clamp(30px,11vw,46px)!important;padding:12px 9px!important;background:white!important;border:1px solid #e2e8ef!important;border-radius:16px!important;margin:9px 0!important;box-shadow:0 3px 9px #102b4809!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem div{flex:1!important;min-width:0!important;font-size:14px!important;overflow-wrap:anywhere!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem strong{color:#995108!important;display:block!important;font-size:17px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem small{color:#536272!important;display:block!important;font-size:11px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem button,html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem>span{background:linear-gradient(#ffb947,#ff931d)!important;color:#482301!important;font-size:12px!important;font-weight:700!important;border-radius:23px!important;padding:10px 12px!important;text-align:center!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardItem>span{max-width:32%!important;background:#fff0d4!important;color:#744004!important;padding:8px 5px!important;overflow-wrap:anywhere!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardAll{background:linear-gradient(115deg,#fff0c9,white)!important;border-color:#f2d293!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardDone{background:#f1fff6!important;border-color:#b1e4c7!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardDone strong{color:#006444!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardDone>span{background:#d9f6e6!important;color:#036746!important}
+html body #appView #page-home #tpRecent .tpAcctRow{row-gap:1px!important;column-gap:7px!important;padding:2px!important}
+html body #appView #page-home #tpRecent .tpAcctRow .tpAcctFund{--art:21px!important;font-size:12px!important}
+html body #appView #page-home #tpRecent .tpAcctRow+.tpAcctRow{padding-top:6px!important;margin-top:2px!important}
+html body #appView #page-home #tpRecent .tpAcctRow small{margin-top:0!important}
+html body #appView #page-home #tpRecent .tpAcctRow+.tpAdd{min-height:36px!important}
+html body #appView #page-home #tpRecent .tpAcctRow .tpTail{font-size:12px!important}
+@media(min-width:350px) and (max-height:900px){
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow){gap:6px!important}
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow) .royal-actions .quick-grid>.quick-card{padding-block:4px!important;min-height:79px!important}
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow) .summary-grid .metric{min-height:68px!important}
+}</style><style>html.tp-session-covered body{visibility:hidden!important}
+#tpOffer{margin:auto;padding:20px;width:min(92vw,392px);border:1px solid #e4c48b;border-radius:22px;background:linear-gradient(120deg,#ffebca,#fff 56%,#dcf5e9);box-shadow:0 18px 40px #122d3444;color:#12294d}
+#tpOffer::backdrop{background:#0c1e36a0}
+#tpOffer .offerBrand,#tpOffer .offerActions{display:flex;align-items:center;gap:12px}
+#tpOffer img{width:clamp(47px,15vw,67px);border-radius:50%}
+#tpOffer b{color:#ae4c06;letter-spacing:1.5px;font-size:11px}
+#tpOffer h2{font-size:clamp(16px,5vw,21px);margin:3px 0;color:#12294d}
+#tpOffer small{color:#4a6076}
+#tpOffer .offerActions{margin-top:20px}
+#tpOffer button,#tpOffer a{padding:12px 5px;flex:1;background:white;color:#14294e;text-decoration:none;font:650 14px system-ui;border-radius:24px;border:1px solid #d5dadd;text-align:center}
+#tpOffer a{flex:1.6;background:linear-gradient(#ffb949,#ff941c);color:#402307;border-color:#f69922}
 </style></body>
 </html>

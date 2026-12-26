@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
         }
     }
     private void attachLedger(){
-        LedgerAlerts.setup(this);
+
         tpHistory="com.ravanpay.app.HISTORY".equals(getIntent().getAction());
         if(!androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.WEB_MESSAGE_LISTENER))return;
         androidx.webkit.WebViewCompat.addWebMessageListener(webView,"TirangaLedger",
@@ -153,11 +153,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        LedgerAlerts.setup(this);
 
         webView = findViewById(R.id.webView);
         fitSystemBars();
 
         WebSettings settings = webView.getSettings();
+        settings.setUserAgentString(settings.getUserAgentString()+" TirangaPayApp/"+BuildConfig.VERSION_CODE);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(false);
         settings.setJavaScriptEnabled(true);
@@ -229,14 +231,58 @@ public class MainActivity extends Activity {
     private final Runnable poll = this::checkForAppUpdate;
     private final Runnable fallback = this::openPanel;
 
+    private static final int ALERT_PERMISSION = 7610;
+    private boolean waitingForAlerts, alertAttempted, startedPanelCheck;
+
+    @Override protected void onResume(){
+        super.onResume();
+        if(waitingForAlerts)return;
+        if(!alertAttempted && Build.VERSION.SDK_INT>=33 && !LedgerAlerts.allowed(this)
+                && !LedgerAlerts.prefs(this).getBoolean("notificationDecisionV2",false)){
+            alertAttempted=true;
+            waitingForAlerts=true;
+            try{
+                requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},ALERT_PERMISSION);
+                return;
+            }catch(RuntimeException unavailable){
+                waitingForAlerts=false;
+                Log.w("TirangaPay","Notification permission dialog unavailable");
+            }
+        }
+        startPanelCheck();
+    }
+
+    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants){
+        super.onRequestPermissionsResult(code,permissions,grants);
+        if(code!=ALERT_PERMISSION)return;
+        waitingForAlerts=false;
+        if(grants.length>0 && permissions.length>0 &&
+                android.Manifest.permission.POST_NOTIFICATIONS.equals(permissions[0])){
+            LedgerAlerts.prefs(this).edit().putBoolean("notificationDecisionV2",true).apply();
+        }
+        startPanelCheck();
+    }
+
+    private void startPanelCheck(){
+        if(!visible || waitingForAlerts || startedPanelCheck || isFinishing() || isDestroyed())return;
+        startedPanelCheck=true;
+        if(!panelLoaded)updates.postDelayed(fallback,2500);
+        checkForAppUpdate();
+    }
+
     @Override protected void onStart(){
         super.onStart();
         visible=true;
-        if(!panelLoaded) updates.postDelayed(fallback,2500);
-        checkForAppUpdate();
+        if(panelLoaded && isAccountPage()){
+            webView.evaluateJavascript("window.dispatchEvent(new Event('tpAppStart'))",null);
+        }
     }
     @Override protected void onStop(){
+        if(panelLoaded && isAccountPage()){
+            webView.evaluateJavascript("window.dispatchEvent(new Event('tpAppStop'))",null);
+        }
         visible=false;
+        startedPanelCheck=false;
         updates.removeCallbacks(poll);
         updates.removeCallbacks(fallback);
         super.onStop();

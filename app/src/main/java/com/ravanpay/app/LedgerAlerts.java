@@ -25,10 +25,6 @@ final class LedgerAlerts {
             ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
             a.getSystemService(NotificationManager.class).createNotificationChannel(ch);
         }
-        if(Build.VERSION.SDK_INT>=33 && !allowed(a) && !prefs(a).getBoolean("asked",false)){
-            prefs(a).edit().putBoolean("asked",true).apply();
-            a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},7610);
-        }
     }
     static boolean allowed(Context c){
         return Build.VERSION.SDK_INT<33 || c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==0;
