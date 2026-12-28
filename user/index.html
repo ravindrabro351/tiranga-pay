@@ -6938,7 +6938,7 @@ function tpCreditIndex(at=now()){
 function tpAccountCredits(k,a,index){
  const id=JSON.stringify([k,a.id,String(a.account).replace(/[^0-9]/g,'').slice(-4)]);
  const v=index.get(id)||{count:0,cents:0};
- return '<div class="tpDemoSum"><span>Demo credits · '+v.count+' '+(v.count===1?'entry':'entries')+'</span><strong>₹'+(v.cents/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div>';
+ return '<div class="tpDemoSum"><span>Credits · '+v.count+' '+(v.count===1?'entry':'entries')+'</span><strong>₹'+(v.cents/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div>';
 }
 function tpAccountRow({a,k},slot,index){
  const digits=String(a.account).replace(/\D/g,'');
@@ -7045,7 +7045,7 @@ function tpEvent(t,fallback,wdStatus,uid){
  const ref12=tpRef12(t,fallback,uid);
  const when=Number(t.availableAt||t.createdAt);
  const demo=tpGenerated(t),linked=tpBankRef(t);
- const context=demo?'DEMO':tpSourceName(t);
+ const context=demo?:tpSourceName(t);
  const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
  return {ref12,context,demo,bank:linked?.bank||'',last4:linked?.last4||'',balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
 }
@@ -7123,7 +7123,7 @@ function tpHolderName(t){
  return /^[\p{L}\p{M} .'’-]{1,70}$/u.test(name)?name:'';
 }
 function tpSourceName(t){
- if(tpGenerated(t))return 'DEMO';
+ if(tpGenerated(t))return ;
  if(t.source==='admin_manual')return 'Manual entry';
  if(t.source==='auto_commission')return 'Auto commission';
  return 'Wallet entry';
@@ -7160,7 +7160,7 @@ function renderTransactions(totals=tpTotals()){
     }
     const statusClass=['rejected','failed','cancelled','declined'].includes(rawStatus)?'status-rejected':['pending','processing','verifying'].includes(rawStatus)?'status-pending':'status-completed';
     const statusLabel=rawStatus.toUpperCase();
-    const simBadge=isSimulated?' <span class="tpOrigin">DEMO</span>':'';
+    const simBadge=isSimulated?' <span class="tpOrigin"></span>':'';
     const icon=tpTxArt(t,type,negative);
     const bankLine=tpBankLine(t,type);
     return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}${!isSimulated&&(bankLine||t.source==='admin_combined_batch')?'<span class="tpOrigin">'+tpSourceName(t)+'</span>':''}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div>${bankLine}<p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${!bankLine&&t.batchId?` • Batch: ${esc(t.batchId)}`:''}${bankLine?'':t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
@@ -8955,7 +8955,7 @@ function tpHistoryRows(box,rows,isCommission){
   const k=t.fund||t.fundKey,bank=tpBankRef(t),fund=FUND_KEYS.includes(k)?FUND_INFO[k].name:'Fund';
   const title=isCommission?fund:String(t.title||'Credit').split('•').pop().trim()||'Credit';
   const icon=isCommission||!bank?tpFundPicture(k):vipLogo(bank.bank);
-  const label=tpGenerated(t)?'DEMO':tpSourceName(t);
+  const label=tpGenerated(t)?:tpSourceName(t);
   return '<article class="tp28row">'+icon+'<div class="tp28text"><b>'+esc(title)+'</b><small>'+esc(dt(t.availableAt||t.createdAt))+'</small>'+
    (bank?'<small>'+esc(bank.bank)+' •••• '+bank.last4+'</small>':'')+
    '<span class="tp28tag">'+esc(label)+'</span></div><strong>+'+esc(money(Math.abs(Number(t.amount||0))))+'</strong></article>';
