@@ -1800,7 +1800,8 @@ function renderUserSelects(){
   ['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser'].forEach(id=>{const el=$(id);if(!el)return;const prev=el.value;el.innerHTML=(id==='txAdminUser'?'<option value="all">All Users</option>':id==='notifyUser'?'<option value="all">All Users</option>':'')+options.replace('<option value="">Select User</option>','');if([...el.options].some(o=>o.value===prev))el.value=prev;});
   applyUserSelectSearch();tpFillBankOptions('ledger');tpFillBankOptions('combo');
 }
-function applyUserSelectSearch(){['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search'),sel=$(id);if(!input||!sel)return;const q=input.value.trim().toLowerCase();const current=sel.value;[...sel.options].forEach(o=>{if(o.value==='all'||o.value==='')o.hidden=false;else o.hidden=!!q&&!o.textContent.toLowerCase().includes(q);});if([...sel.options].some(o=>o.value===current&&!o.hidden))sel.value=current;});}
+function applyUserSelectSearch(){['overrideUser','ledgerUser','comboUser','txAdminUser','notifyUser','manualUser'].forEach(id=>{const input=$(id+'Search'),sel=$(id);if(!input||!sel)return;const q=input.value.trim().toLowerCase();const current=sel.value;[...sel.options].forEach(o=>{if(o.value==='all'||o.value==='')o.hidden=false;else o.hidden=!!q&&!o.textContent.toLowerCase().includes(q);});if([...sel.options].some(o=>o.value===current&&!o.hidden))sel.value=current;
+ else if(id==='ledgerUser'||id==='comboUser')sel.value=[...sel.options].find(o=>!o.hidden)?.value||'';});}
 function renderDashboard(){
   const ua=Object.values(users||{}),pa=paymentRows(),wa=withdrawalRows(),ta=transactionRows(),fa=fundAccountRows();
   const kpis=[
@@ -2203,7 +2204,38 @@ function tpBankChoices(uid,fund){
  }
  return choices;
 }
+const tpOriginalFunds=new Map();
+function tpActiveFor(uid,k){
+ return !!uid && FUND_KEYS.includes(k) && users[uid]?.fundActivations?.[k]?.active===true;
+}
+function tpFilterFunds(prefix){
+ const select=$(prefix+'Fund'),uid=$(prefix+'User').value;
+ if(!tpOriginalFunds.has(prefix)){
+  tpOriginalFunds.set(prefix,Array.from(select.options,o=>[o.value,o.textContent]));
+ }
+ const active=tpOriginalFunds.get(prefix).filter(([k])=>tpActiveFor(uid,k));
+ const sig=JSON.stringify([uid,active]);
+ if(select.dataset.tpOwner!==sig){
+  const keep=select.dataset.tpUid===uid?select.value:'';
+  select.dataset.tpOwner=sig;select.dataset.tpUid=uid;
+  select.replaceChildren(...active.map(([k,label])=>new Option(label,k)));
+  if(!active.length)select.add(new Option(uid?'No active funds':'Select a user first',''));
+  if(keep&&active.some(([k])=>k===keep))select.value=keep;
+  $(prefix+'BankRef').value='';
+ }
+ select.disabled=!active.length;
+ $(prefix==='ledger'?'addLedgerBtn':'comboCreateBtn').disabled=!active.length;
+ $(prefix+'BankRef').disabled=!active.length;
+}
+function tpCheckActive(prefix,uid,k){
+ if(tpActiveFor(uid,k)&&$(prefix+'User').value===uid&&$(prefix+'Fund').value===k)return true;
+ tpFillBankOptions(prefix);
+ toast('Choose an active fund for this user.');
+ return false;
+}
+
 function tpFillBankOptions(prefix){
+ tpFilterFunds(prefix);
  const box=$(prefix+'BankRef');if(!box)return;
  const uid=$(prefix+'User').value,fund=$(prefix+'Fund').value;
  const options=tpBankChoices(uid,fund);
@@ -2213,7 +2245,7 @@ function tpFillBankOptions(prefix){
  box.required=!skip;if(skip)box.value='';
  if(box.dataset.signature===signature)return;
  box.dataset.signature=signature;
- const placeholder=new Option(options.length?'Choose bank account':'No active account for this fund','',true,true);
+ const placeholder=new Option(!fund?'Select an active fund':options.length?'Choose bank account':'No active account for this fund','',true,true);
  placeholder.disabled=true;placeholder.hidden=true;
  box.replaceChildren(placeholder);
  options.forEach((a,i)=>box.add(new Option(a.bank+' •••• '+a.last4+'  (#'+(i+1)+')',a.key)));
@@ -2253,7 +2285,7 @@ function tpChooseRequired(prefix,uid,fund){
    close();
    const box=$(prefix+'BankRef');
    tpFillBankOptions(prefix);
-   if($(prefix+'User').value!==uid||$(prefix+'Fund').value!==fund||
+   if(!tpActiveFor(uid,fund)||$(prefix+'User').value!==uid||$(prefix+'Fund').value!==fund||
      box.dataset.signature!==signature||JSON.stringify([uid,fund,tpBankChoices(uid,fund)])!==signature||
      (prefix==='ledger'&&$('ledgerType').value==='bonus')){
     box.value='';toast('Account list changed. Choose again.');return;
@@ -2279,7 +2311,8 @@ function tpReadBank(prefix,uid,fund){
 }
 
 async function addLedger(){
-  const uid=$('ledgerUser').value,type=$('ledgerType').value,fund=$('ledgerFund')?.value||'gaming',amount=Number($('ledgerAmount').value),repeat=Math.floor(Number($('ledgerRepeat').value)),rawTitle=$('ledgerTitle').value.trim()||'Ledger Transaction',title=`Admin Manual • ${rawTitle}`;
+  const uid=$('ledgerUser').value,type=$('ledgerType').value,fund=$('ledgerFund').value,amount=Number($('ledgerAmount').value),repeat=Math.floor(Number($('ledgerRepeat').value)),rawTitle=$('ledgerTitle').value.trim()||'Ledger Transaction',title=`Admin Manual • ${rawTitle}`;
+  if(!tpCheckActive('ledger',uid,fund))return;
   if(!uid||!users[uid])return toast('Select a valid user.');if(!['credit','debit','commission','bonus'].includes(type)||!Number.isFinite(amount)||amount<1||amount>100000000)return toast('Amount ₹1 se ₹10 crore tak rakhein.');if(!Number.isInteger(repeat)||repeat<1||repeat>MAX_LEDGER_REPEAT)return toast(`Repeat Count 1 se ${MAX_LEDGER_REPEAT.toLocaleString('en-IN')} tak rakhein.`);
   const total=amount*repeat,u=users[uid],oldBalance=Number(u.balance||0),oldCommission=Number(u.commission||0),rate=fundRate(fund),autoCommission=type==='credit'?Number((total*rate/100).toFixed(2)):0;
   if(type==='debit'&&total>oldBalance)return toast('Total debit user balance se zyada hai.');const linked=type==='bonus'?{}:tpReadBank('ledger',uid,fund);if(!linked)return;if(!confirm(`${linked.bankRef?linked.bankRef.bank+' •••• '+linked.bankRef.last4+' (reference only)\n':''}${userLabel(uid)}\n${type.toUpperCase()} ${money(amount)} × ${repeat} = ${money(total)}${type==='credit'?`\nAuto Commission ${rate}% = ${money(autoCommission)}`:''}`))return;
@@ -2303,6 +2336,7 @@ function splitRandomTotal(total,count){
 }
 async function addCombinedBatch(){
   const uid=$('comboUser').value,fund=$('comboFund').value,total=Number($('comboTotal').value),count=Math.floor(Number($('comboCount').value)),title=$('comboTitle').value.trim()||'Combined Fund Batch';
+  if(!tpCheckActive('combo',uid,fund))return;
   if(!uid||!users[uid])return toast('Select a valid user.'); if(!FUND_INFO[fund]||!Number.isFinite(total)||total<1||total>100000000||!Number.isInteger(count)||count<1||count>500)return toast('Valid fund, total amount and 1-500 transactions enter karein.');
   const parts=splitRandomTotal(total,count);if(!parts)return toast('Total amount transaction count se kam nahi ho sakta.'); const rate=fundRate(fund),commissionTotal=Number(parts.reduce((s,x)=>s+x*rate/100,0).toFixed(2)),u=users[uid],oldBalance=Number(u.balance||0),oldCommission=Number(u.commission||0);
   const linked=tpReadBank('combo',uid,fund);if(!linked)return;if(!confirm(`${linked.bankRef?linked.bankRef.bank+' •••• '+linked.bankRef.last4+' (reference only)\n':''}${userLabel(uid)}\n${FUND_INFO[fund].name}\nDEMO · Credit total ${money(total)} in ${count} random entries\nMatching debit: ${money(total)}\nCommission (${rate}%): ${money(commissionTotal)}`))return;
@@ -2727,7 +2761,7 @@ window.addEventListener('online',()=>schedulePaidScan());
 
 function startAdminSubscriptions(){
   paidSources.clear();
-  subscribe('users',v=>{users=v;schedulePaidScan('users');repairReferralStatsFromUsers();});
+  subscribe('users',v=>{users=v;tpFillBankOptions('ledger');tpFillBankOptions('combo');schedulePaidScan('users');repairReferralStatsFromUsers();});
   subscribe('activationPayments',v=>{activationPayments=v;schedulePaidScan('activationPayments');});
   subscribe('withdrawals',v=>withdrawals=v);
   subscribe('transactions',v=>{transactions=v;schedulePaidScan('transactions');});

@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     private static final int REQUEST_PROFILE_PHOTO = 4512;
     private android.webkit.ValueCallback<Uri[]> pendingPhoto;
 
-    private boolean isAccountPage() {
+    boolean isAccountPage() {
         String current = webView.getUrl();
         if (current == null) return false;
         Uri page = Uri.parse(current);
@@ -139,6 +139,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if(welcome!=null)welcome.pause();
         finishPhoto(null);
         stopApk=true;
         if(apkDialog!=null&&apkDialog.isShowing())apkDialog.dismiss();
@@ -219,17 +220,15 @@ public class MainActivity extends Activity {
             if (latestApkUrl().equals(url) && isAccountPage()) downloadTirangaPay();
         });
         installPhotoPicker();
-        opening = new android.widget.ProgressBar(this);
-        ((android.widget.FrameLayout)webView.getParent()).addView(opening,
-            new android.widget.FrameLayout.LayoutParams(-2,-2,android.view.Gravity.CENTER));
+        welcome=new LaunchWelcome(this,webView,()->webView.loadUrl(USER_PANEL_URL));
     }
 
-    private android.widget.ProgressBar opening;
+    private LaunchWelcome welcome;
     private boolean visible, checkingRelease, panelLoaded;
     private int lastOffered;
     private final Handler updates = new Handler(Looper.getMainLooper());
     private final Runnable poll = this::checkForAppUpdate;
-    private final Runnable fallback = this::openPanel;
+
 
     private static final int ALERT_PERMISSION = 7610;
     private boolean waitingForAlerts, alertAttempted, startedPanelCheck;
@@ -266,14 +265,17 @@ public class MainActivity extends Activity {
     private void startPanelCheck(){
         if(!visible || waitingForAlerts || startedPanelCheck || isFinishing() || isDestroyed())return;
         startedPanelCheck=true;
-        if(!panelLoaded)updates.postDelayed(fallback,2500);
+        openPanel();
         checkForAppUpdate();
     }
 
     @Override protected void onStart(){
         super.onStart();
         visible=true;
-        if(panelLoaded && isAccountPage()){
+        boolean returning=panelLoaded;
+        openPanel();
+        if(welcome!=null)welcome.resume();
+        if(returning && isAccountPage()){
             webView.evaluateJavascript("window.dispatchEvent(new Event('tpAppStart'))",null);
         }
     }
@@ -281,24 +283,25 @@ public class MainActivity extends Activity {
         if(panelLoaded && isAccountPage()){
             webView.evaluateJavascript("window.dispatchEvent(new Event('tpAppStop'))",null);
         }
+        if(welcome!=null)welcome.pause();
         visible=false;
         startedPanelCheck=false;
         updates.removeCallbacks(poll);
-        updates.removeCallbacks(fallback);
+
         super.onStop();
     }
     private void openPanel(){
         if(!visible || panelLoaded || isDestroyed() || isFinishing() ||
            (apkDialog!=null && apkDialog.isShowing())) return;
         panelLoaded=true;
-        opening.setVisibility(android.view.View.GONE);
+
         attachLedger();
         webView.loadUrl(USER_PANEL_URL);
     }
     private void checked(int version){
         checkingRelease=false;
         if(!visible || isDestroyed() || isFinishing())return;
-        updates.removeCallbacks(fallback);
+
         if(version>BuildConfig.VERSION_CODE && version>lastOffered && !apkBusy &&
            activeApk==null && (apkDialog==null || !apkDialog.isShowing())){
             lastOffered=version;
