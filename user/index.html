@@ -5006,8 +5006,9 @@ html body .vbFund .tpRate{display:block!important;font-size:12px!important;color
 html body .vbFund:has(.tpRate){height:auto!important;min-height:90px}
 #loginBox .tpFieldError:not(:empty){display:block;color:#ad2323;font-size:13px;margin:5px 0}
 #loginBox input[aria-invalid=true]{border-color:#b72121!important}
-html.tp-booting #loading .tp-wait-card{background:transparent!important;box-shadow:none!important;border:none!important;animation:none!important;font-size:0!important}
-html.tp-booting #loading .tp-wait-card>*:not(img),html.tp-booting #loading .tp-wait-card:before,html.tp-booting #loading .tp-wait-card:after{display:none!important}
+html.tp-booting body #loading.loading:not(.hidden){background:#aeb3b8!important}
+html.tp-booting body #appView{visibility:hidden!important;pointer-events:none!important}
+#tpLoadRetry{border-radius:20px;padding:10px 18px;background:#066746;color:white;border:0;margin:10px auto}
 </style></head>
 <body>
 
@@ -6127,7 +6128,38 @@ window.addEventListener('popstate', event => {
 window.addEventListener('error', e => console.error('Tiranga Pay:', e.message, e.filename, e.lineno));
 window.addEventListener('unhandledrejection', e => console.error('Tiranga Pay promise:', e.reason));
 
-function showLoading(on){ $('loading').classList.toggle('hidden', !on); if(!on) document.documentElement.classList.remove('tp-booting'); }
+let tpFirstHome=null;
+function tpReleaseHome(){
+ const g=tpFirstHome;
+ if(!g)return;
+ clearTimeout(g.timer);g.retry?.remove();tpFirstHome=null;
+}
+function tpRetryHome(g){
+ if(!g||g!==tpFirstHome||g.retry)return;
+ const b=document.createElement('button');
+ b.type='button';b.id='tpLoadRetry';b.textContent='Slow connection · Retry';
+ b.onclick=()=>location.reload();
+ $('loading').querySelector('.tp-wait-card').appendChild(b);
+ g.retry=b;
+}
+function tpStartHome(uid){
+ tpReleaseHome();
+ const g=tpFirstHome={uid,waiting:new Set(['users','transactions','withdrawals','fundAccounts','settings','activationPayments','userActivationOverrides','bonusClaimRequests','bonusClaims','setup'])};
+ document.documentElement.classList.add('tp-booting');
+ showLoading(true);
+ g.timer=setTimeout(()=>tpRetryHome(g),15000);
+ return g;
+}
+function tpReceived(g,key){
+ if(!g||g!==tpFirstHome||me?.uid!==g.uid||auth.currentUser?.uid!==g.uid||!g.waiting.delete(key)||g.waiting.size)return;
+ if(balanceReady.size<3){tpRetryHome(g);return}
+ render();
+ requestAnimationFrame(()=>{
+   if(g!==tpFirstHome||auth.currentUser?.uid!==g.uid)return;
+   tpReleaseHome();showLoading(false);
+ });
+}
+function showLoading(on){ if(!on&&tpFirstHome)return; $('loading').classList.toggle('hidden', !on); if(!on) document.documentElement.classList.remove('tp-booting'); }
 function toast(message){ const el=$('toast'); el.textContent=message; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.add('hidden'),2800); }
 function showAuth(which){
   const targetKey = ({welcome:'welcomeBox',login:'loginBox',register:'registerBox',forgot:'forgotBox'}[which]) ? which : 'welcome';
@@ -10049,7 +10081,16 @@ async function claimReferralReward(fundKey){
   toast('Referral reward claim submitted for verification.');
 }
 
-function subscribe(path,cb){ const off=onValue(ref(db,path),s=>cb(s.val()||{})); unsubscribers.push(off); }
+function subscribe(path,cb){
+ const g=tpFirstHome,key=path.split('/')[0];
+ const required=g?.waiting.has(key)&&path===(key==='settings'?key:key+'/'+g.uid);
+ const off=onValue(ref(db,path),snap=>{
+   if(required && (g.uid!==auth.currentUser?.uid||me?.uid!==g.uid||(tpFirstHome&&tpFirstHome!==g)))return;
+   cb(snap.val()||{});
+   if(required)tpReceived(g,key);
+ },err=>{if(required)tpRetryHome(g);console.warn('Data unavailable',key,err?.code)});
+ unsubscribers.push(off);
+}
 
 onValue(ref(db,'settings'),s=>{state.settings=s.val()||{}; if(!me){} else render();});
 onValue(ref(db,'bankDirectory'),s=>{state.banks=s.val()||{}; if(me)render();});
@@ -10549,6 +10590,7 @@ onAuthStateChanged(auth,async user=>{
     await tpEndLease(user.uid);return;
   }
   if(user && tpCreating)return;
+  tpReleaseHome();
   if(!user && tpEditing){location.reload();return;}
   tpClose();
   if(user){
@@ -10614,11 +10656,13 @@ onAuthStateChanged(auth,async user=>{
   if(tpExiting)return;
   if(!user){if(appLockUnsubscribe){try{appLockUnsubscribe()}catch{}}appLockUnsubscribe=null;hideAppLockPopup();$('authView').classList.remove('hidden');$('appView').classList.add('hidden');try{if(!__tpRestoreAfterRefresh(null))showAuth('welcome');}finally{showLoading(false);}return;}
   noticeDismissed=false;
+  const gate=tpStartHome(user.uid);
   $('authView').classList.add('hidden'); $('appView').classList.remove('hidden'); showLoading(true);
   try{
     const profileSnap=await get(ref(db,`users/${user.uid}`));
     const deviceId=getDeviceLockId();
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
+    if(tpFirstHome!==gate||auth.currentUser?.uid!==user.uid)return;
     setupAppLock();
     subscribe(`instantReferralClaims/${user.uid}`,v=>{if(me?.uid !== user.uid) return; state.instantReferralClaims=v||{};v68ClaimsReadyUid=user.uid;render();});
     subscribe(`users/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('user');state.user=v;setAvatar($('homeAvatar'));setAvatar($('profileAvatar'));tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();tpLedgerChanged();render()});
@@ -10645,7 +10689,8 @@ onAuthStateChanged(auth,async user=>{
       __tpRestoreAfterRefresh(user);
       renderProfile();
     } else { __tpRefreshSaved=null; }
-  } finally {showLoading(false);}
+    tpReceived(gate,'setup');
+  } catch(err){tpRetryHome(gate);console.warn('Home unavailable',err?.code)}
 });
 
 $(`regReferralCode`)?.addEventListener('input',e=>{

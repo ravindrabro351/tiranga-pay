@@ -36,16 +36,32 @@ final class LaunchWelcome {
     LaunchWelcome(Activity activity,WebView view,Runnable retry){
         owner=activity;web=view;reload=retry;parent=(FrameLayout)view.getParent();
         cover=new ScrollView(owner);cover.setFillViewport(true);cover.setClickable(true);
-        cover.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffffefd1,0xfff8faff,0xffe2f6ee}));
+        cover.setBackgroundColor(0xffaeb3b8);
         LinearLayout body=new LinearLayout(owner);
-        body.setPadding(dp(16),dp(32),dp(16),dp(24));
+        body.setPadding(dp(18),dp(20),dp(18),dp(20));
         body.setOrientation(LinearLayout.VERTICAL);body.setGravity(Gravity.CENTER);
         cover.addView(body,new FrameLayout.LayoutParams(-1,-2));
+        LinearLayout card=new LinearLayout(owner);
+        card.setOrientation(LinearLayout.VERTICAL);card.setGravity(Gravity.CENTER);
+        GradientDrawable bg=paint(24,0xfffffbf7,0xfff5f8ff,0xfffffcf6);
+        bg.setStroke(dp(2),0xffffffff);card.setBackground(bg);card.setClipToOutline(true);
+        card.setElevation(dp(10));card.setPadding(0,0,0,dp(19));
+        body.addView(card,new LinearLayout.LayoutParams(Math.min(dp(288),owner.getResources().getDisplayMetrics().widthPixels-dp(36)),-2));
+        View stripe=new View(owner);stripe.setBackground(paint(0,0xffffa313,0xffffefd3,0xff22b755));card.addView(stripe,-1,dp(14));
         ImageView logo=new ImageView(owner);logo.setImageResource(R.drawable.tp_launch_brand);
-        body.addView(logo,new LinearLayout.LayoutParams(dp(88),dp(88)));
-        text(body,"TIRANGA PAY",26,0xffbd5409,true,6);
-        text(body,"Bharat ka Vishwas, Tirange ke Saath",13,0xff56676b,false,2);
-        hint=text(body,"",13,0xff364c4d,false,15);hint.setMinHeight(dp(36));
+        card.addView(logo,new LinearLayout.LayoutParams(dp(76),dp(76)));
+        text(card,"Please Wait...",21,0xff111829,true,5);
+        text(card,"Processing your request...",13,0xff394151,false,5);
+        LinearLayout dots=new LinearLayout(owner);dots.setGravity(Gravity.CENTER);card.addView(dots,-1,dp(30));
+        int[] colors={0xffff9121,0xffb8c1cb,0xff30ae58};
+        for(int i=0;i<3;i++){
+            View dot=new View(owner);dot.setBackgroundColor(colors[i]);
+            GradientDrawable circle=new GradientDrawable();circle.setShape(GradientDrawable.OVAL);circle.setColor(colors[i]);dot.setBackground(circle);
+            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(9),dp(9));lp.setMargins(dp(6),dp(8),dp(6),0);dots.addView(dot,lp);
+            android.view.animation.AlphaAnimation pulse=new android.view.animation.AlphaAnimation(.35f,1f);
+            pulse.setStartOffset(i*120);pulse.setDuration(500);pulse.setRepeatMode(2);pulse.setRepeatCount(-1);dot.startAnimation(pulse);
+        }
+        hint=text(card,"",13,0xff075d44,true,6);hint.setVisibility(View.GONE);
         hint.setOnClickListener(v->{if(stalled){reload.run();resume();}});
         parent.addView(cover,new FrameLayout.LayoutParams(-1,-1));
         web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
@@ -54,12 +70,12 @@ final class LaunchWelcome {
     void resume(){
         if(finished)return;
         pause();running=true;stalled=false;since=SystemClock.elapsedRealtime();
-        hint.setText("");web.post(probe);
+        hint.setVisibility(View.GONE);web.post(probe);
     }
     private void check(){
         if(!running||finished||owner.isFinishing()||owner.isDestroyed())return;
         if(SystemClock.elapsedRealtime()-since>15000){
-            stalled=true;hint.setText("Check your connection. Tap here to retry.");
+            stalled=true;hint.setVisibility(View.VISIBLE);hint.setText("Check your connection. Tap here to retry.");
         }
         if(!((MainActivity)owner).isAccountPage()){later();return;}
         int token=generation;
