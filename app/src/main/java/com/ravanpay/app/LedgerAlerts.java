@@ -72,10 +72,14 @@ final class LedgerAlerts {
         int mode=c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
         int tint=amountColor(kind,mode==android.content.res.Configuration.UI_MODE_NIGHT_YES);
         if(tint!=0&&!value.isEmpty())title.setSpan(new android.text.style.ForegroundColorSpan(tint),0,value.length(),android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        String wallet=d.optString("wallet"),ref=d.optString("ref12"),context=d.optString("context");
-        if(context.trim().matches("(?i)Admin batch|Admin entry|Batch adjustment|Manual adjustment"))context="Tiranga Pay";
-        String line="Tiranga Pay Wallet"+(wallet.matches("[0-9]{4}")?" X"+wallet:"");
-        if(!context.isEmpty()&&!"Tiranga Pay".equalsIgnoreCase(context))line+=" • "+context;
+        String ref=d.optString("ref12"),context=d.optString("context");
+        boolean demo=d.optBoolean("demo",true);
+        String marker=demo?"DEMO":("Manual entry".equals(context)?"Manual entry":"Tiranga Pay");
+        String bank=d.optString("bank").trim(),tail=d.optString("last4");
+        boolean linked=!bank.isEmpty()&&bank.length()<=128&&tail.matches("[0-9]{4}")&&
+                !java.util.regex.Pattern.compile("[\\p{Cntrl}\\p{Cf}]").matcher(bank).find();
+        String line=linked?bank+"  •••• "+tail:"Tiranga Pay ledger";
+        CharSequence markedTitle=android.text.TextUtils.concat(marker,"  ·  ",title);
         String details=line, time="";
         long stamp=d.optLong("stamp",0);
         if(stamp>0){
@@ -85,27 +89,25 @@ final class LedgerAlerts {
             details+="\n"+time+" IST";
         }
         String balance=money(d.optString("balance")),current=money(d.optString("current"));
-        if(!balance.isEmpty())details+="\nWallet balance "+balance;
-        else if(!current.isEmpty())details+="\nCurrent wallet balance "+current;
+        String shown=balance.isEmpty()?current:balance;
+        if(!shown.isEmpty())details+="\n"+(demo?"Demo balance ":"App balance ")+shown;
         if(ref.matches("[0-9]{12}"))details+="\nRef ID: "+ref;
         int color=!status.equals("completed")?0xff555555:kind.equals("debit")?0xffba2121:kind.equals("commission")?0xff007b77:kind.equals("bonus")?0xff965300:0xff007340;
-        CharSequence shortTitle=android.text.TextUtils.concat(title," • Wallet",wallet.matches("[0-9]{4}")?" X"+wallet:"");
-        String bal=!balance.isEmpty()?"Bal "+balance:!current.isEmpty()?"Now "+current:"";
-        String info=time+(time.isEmpty()||bal.isEmpty()?"":" • ")+bal;
-        String number=ref.matches("[0-9]{12}")?"Ref "+ref:"";
-        if(!context.isEmpty())number+=(number.isEmpty()?"":" • ")+context;
+        CharSequence shortTitle=markedTitle;
+        String info=linked?"•••• "+tail+"  ·  "+bank:line;
+        String number=time+(shown.isEmpty()?"":"  ·  "+(demo?"Demo ":"App ")+shown);
         android.widget.RemoteViews compact=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_compact);
         compact.setTextViewText(R.id.tp_sum,shortTitle);
         compact.setTextViewText(R.id.tp_info,info);
         compact.setTextViewText(R.id.tp_number,number);
         android.widget.RemoteViews full=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_full);
-        full.setTextViewText(R.id.tp_sum,title);
+        full.setTextViewText(R.id.tp_sum,markedTitle);
         full.setTextViewText(R.id.tp_info,details);
         Intent open=new Intent(c,MainActivity.class).setAction("com.ravanpay.app.HISTORY")
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pi=PendingIntent.getActivity(c,7611,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         NotificationCompat.Builder b=new NotificationCompat.Builder(c,CHANNEL)
-            .setSmallIcon(R.drawable.tp_alert).setColor(color).setContentTitle(title)
+            .setSmallIcon(R.drawable.tp_alert).setColor(color).setContentTitle(markedTitle)
             .setContentText(line+(ref.matches("[0-9]{12}")?" • Ref "+ref:""))
             .setStyle(new NotificationCompat.DecoratedCustomViewStyle())
             .setCustomContentView(compact).setCustomBigContentView(full).setCustomHeadsUpContentView(full)

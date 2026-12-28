@@ -6274,16 +6274,14 @@ function tpBindLive(){
 function paymentsArray(){ return Object.entries(state.payments||{}).map(([id,p])=>({id,...p})).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)); }
 function latestPayment(key){ return paymentsArray().find(p=>p.planKey===key); }
 function wdMoney(n){return Number.isFinite(n)?money(n):'INR unavailable'}
-function txArray(){return wdUnique(wdRawTransactions())}
-function wdRawTransactions(){
-  const n=now();
+function txArray(at=now()){return wdUnique(wdRawTransactions(at))}
+function wdRawTransactions(n=now()){
   return Object.entries(state.transactions||{})
     .map(([id,t])=>({id,...t,__tpKey:id}))
     .filter(t=>!t.availableAt||Number(t.availableAt)<=n)
     .sort((a,b)=>(Number(b.availableAt||b.createdAt||0)-Number(a.availableAt||a.createdAt||0)));
 }
-function commissionTransactionTotal(){
-  const n=now();
+function commissionTransactionTotal(n=now()){
   const raw=Object.values(state.transactions||{});
   return raw.filter(t=>
     t?.type==='commission' &&
@@ -6292,18 +6290,17 @@ function commissionTransactionTotal(){
   ).reduce((sum,t)=>sum+Number(t.amount||0),0);
 }
 function liveCombinedCommission(){ return commissionTransactionTotal(); }
-function liveCommission(){
+function liveCommission(at=now()){
   // Only commission transactions whose availableAt has arrived are earned.
   // Do not use the persisted aggregate as a shortcut because older versions
   // stored the whole batch commission immediately.
-  return Math.max(0,commissionTransactionTotal());
+  return Math.max(0,commissionTransactionTotal(at));
 }
-function liveLedgerBalance(){
+function liveLedgerBalance(n=now(),earned=liveCommission(n)){
   // Total Balance follows the transaction timeline. The persisted user.balance
   // contains the aggregate admin credit immediately, so hide future combined
   // credits until their own availableAt time. Combined debits are deducted
   // only when their own transaction becomes available.
-  const n=now();
   const ledger=Object.values(state.transactions||{}).filter(t=>
     t && (t.source==='admin_combined_batch'||t.source==='admin_manual')
   );
@@ -6318,7 +6315,7 @@ function liveLedgerBalance(){
     .reduce((sum,t)=>sum+Number(t.amount||0),0);
 
   // Commission is earned transaction-by-transaction and is part of Total Balance.
-  const commission=Number(liveCommission()||0);
+  const commission=Number(earned||0);
   balance=balance-futureCombinedCredits-visibleCombinedDebits+commission;
   return Math.max(0,Number(balance.toFixed(2)));
 }
@@ -6736,7 +6733,7 @@ function render(){
   if(!me || balanceReady.size < 3)return;
   renderReferral();
   if(!me) return;
-  renderGlobalSettings(); reconcileMaturedCommission(); renderHome(); renderTransactions(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded();tpMaybeOffer(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
+  renderGlobalSettings(); reconcileMaturedCommission(); tpRefreshLedger(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded();tpMaybeOffer(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
 
 function tpPhoto(u,account){
@@ -6913,11 +6910,11 @@ function tpHomeAccounts(){
  tpAccountActions(box);tpRefreshAll();if($('tpReward'))refreshBonusRows();
 }
 
-function renderHome(){
+function renderHome(totals=tpTotals()){
   const u=state.user||{};
   $('homeName').textContent=u.username||'User'; $('homeUserCode').textContent=displayUserCode(u.userCode);
   setAvatar($('homeAvatar'));
-  $('homeBalance').textContent=(typeof balanceReady!=='undefined'&&balanceReady.size<3)?'Loading…':wdMoney(authoritativeAvailableBalance()); $('homeCommission').textContent=money(liveCommission()); $('homeWithdrawal').textContent=wdMoney(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(totalCreditedBonusAmount());
+  $('homeBalance').textContent=(typeof balanceReady!=='undefined'&&balanceReady.size<3)?'Loading…':wdMoney(totals.balance); $('homeCommission').textContent=money(totals.commission); $('homeWithdrawal').textContent=wdMoney(withdrawalArray().filter(w=>['success','paid','completed'].includes(String(w.status).toLowerCase())).reduce((a,w)=>a+withdrawalValueInr(w),0)); $('homeBonus').textContent=money(totalCreditedBonusAmount());
   const unlocked=commonUnlocked();
   $('homeVipBadge').textContent=isBlocked()?'Blocked':unlocked?'VIP Active':'Not Active';
   $('homeVipBadge').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
@@ -6934,7 +6931,7 @@ function renderHome(){
   const activeFundCount = FUND_KEYS.filter(k=>isFundActive(k)).length;
   const cards=[
     ['funds_hub','Fund','🗂️',activeFundCount?`${activeFundCount}/${FUND_KEYS.length} Active`:'5 Funds'],
-    ['commission','Commission','💰',money(liveCommission())],
+    ['commission','Commission','💰',money(totals.commission)],
     ['withdrawal','Withdrawal','🏦','Bank / UPI / USDT'],
     ['bonus','Bonus Claim','🎁',money(totalCreditedBonusAmount())]
   ];
@@ -6960,7 +6957,7 @@ function ledgerIcon(type){
 }
 
 function tpEvent(t,fallback,wdStatus,uid){
- if(!t||t.simulated||t.isSimulated||/real|sim/i.test(t.source||''))return null;
+ if(!t)return null;
  const kind=String(t.type||'').toLowerCase();
  if(kind!=='credit'&&kind!=='debit')return null;
  let status=String(wdStatus||t.status||'completed').toLowerCase().trim();
@@ -6973,11 +6970,10 @@ function tpEvent(t,fallback,wdStatus,uid){
  const amount=Number(w?(t.amountInr??t.amount):t.amount);
  const ref12=tpRef12(t,fallback,uid);
  const when=Number(t.availableAt||t.createdAt);
- const admin=String(t.source||'').startsWith('admin_');
- const context=admin?tpAlertSummary(t):
-  w?'Withdrawal':String(t.title||'').replace(/[\x00-\x1f\u202a-\u202e\u2066-\u2069]/g,' ').slice(0,64);
+ const demo=tpGenerated(t),linked=tpBankRef(t);
+ const context=demo?'DEMO':tpSourceName(t);
  const balance=typeof t.balanceAfter==='number'&&Number.isFinite(t.balanceAfter)?String(t.balanceAfter):'';
- return {ref12,context,balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
+ return {ref12,context,demo,bank:linked?.bank||'',last4:linked?.last4||'',balance,stamp:when>0&&Number.isFinite(when)?String(when):'',key:JSON.stringify([kind,key,status]),kind,status,amount:Number.isFinite(amount)?String(Math.abs(amount)):'',asset:w?String(t.asset||'').toUpperCase():'',units:w?String(t.assetAmount||''):''};
 }
 function tpRef12(t,id,uid){
  const wd=t.type==='withdrawal'&&t.withdrawalId;
@@ -7011,11 +7007,14 @@ function tpSession(uid){
 }
 function tpLedgerChanged(){
  clearTimeout(tpWakeTimer);
- if(!window.TirangaLedger||!tpAlertsUser||me?.uid!==tpAlertsUser||!balanceReady.has('transactions')||!balanceReady.has('withdrawals'))return;
+ if(!tpAlertsUser||me?.uid!==tpAlertsUser||!balanceReady.has('transactions')||!balanceReady.has('withdrawals'))return;
+ if(!balanceReady.has('user'))return;
+ const totals=tpTotals();
+ if(window.TirangaLedger){
  const first=tpAlertsSeen===null;
  if(first)tpAlertsSeen=new Set();
  const map=getWithdrawalRecordsByCanonicalId();
- for(const t of txArray().slice().reverse()){
+ for(const t of txArray(totals.at).slice().reverse()){
   let st;
   if(t.type==='withdrawal'){
    const w=map.get(canonicalWithdrawalId(t));
@@ -7024,16 +7023,16 @@ function tpLedgerChanged(){
   }
   const data=tpEvent(t,t.__tpKey||t.id,st,tpAlertsUser);
   if(data){
-   data.wallet=String(state.user?.userCode||"").slice(-4);
-   if(!data.balance&&state.user&&typeof liveLedgerBalance==="function")data.current=String(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()));
+   if(!data.balance)data.current=String(totals.balance);
   };
   if(!data||tpAlertsSeen.has(data.key))continue;
   tpAlertsSeen.add(data.key);
   if(!first)tpSendAlert({...data,action:'entry',uid:tpAlertsUser});
  }
+ }
  const stamp=now();
- const next=Object.values(state.transactions||{}).reduce((v,t)=>Number(t?.availableAt)>stamp?Math.min(v,Number(t.availableAt)):v,Infinity);
- if(isFinite(next))tpWakeTimer=setTimeout(tpLedgerChanged,Math.min(2147480000,next-stamp+15));
+ const next=Object.values(state.transactions||{}).reduce((v,t)=>Number(t?.availableAt)>totals.at?Math.min(v,Number(t.availableAt)):v,Infinity);
+ if(isFinite(next))tpWakeTimer=setTimeout(()=>{tpLedgerChanged();tpRefreshLedger()},Math.min(2147480000,next-stamp+15));
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpLedgerChanged()});
 window.addEventListener('tpOpenLedger',()=>{if(me)goPage('transactions')});
@@ -7050,16 +7049,11 @@ function tpHolderName(t){
  return /^[\p{L}\p{M} .'’-]{1,70}$/u.test(name)?name:'';
 }
 function tpSourceName(t){
- if(t.source==='admin_combined_batch')return 'company';
+ if(tpGenerated(t))return 'DEMO';
  if(t.source==='admin_manual')return 'Manual entry';
  if(t.source==='auto_commission')return 'Auto commission';
  return 'Wallet entry';
 }
-function tpAlertSummary(t){
- const name=tpHolderName(t).split(' ')[0].slice(0,22);
- return tpSourceName(t)+(name?' · '+name:'');
-}
-
 function tpBankLine(t,type){
  if(!FUND_KEYS.includes(t.fund)||!['credit','debit','commission'].includes(type))return '';
  const r=t.bankRef;
@@ -7070,17 +7064,17 @@ function tpBankLine(t,type){
  return '<div class="tpBankLine">'+vipLogo(r.bank)+'<span>'+(holder?'<b>'+esc(holder)+'</b><small>'+esc(r.bank)+'</small>':'<b>'+esc(r.bank)+'</b>')+'</span><strong>•••• '+r.last4+'</strong></div>';
 }
 
-function renderTransactions(){
+function renderTransactions(totals=tpTotals()){
   const filters=['all','credit','debit','commission','bonus','withdrawal'];
   $('txFilters').innerHTML=filters.map(f=>`<button data-txf="${f}" class="${txFilter===f?'active':''}">${f[0].toUpperCase()+f.slice(1)}</button>`).join('');
   document.querySelectorAll('[data-txf]').forEach(b=>b.onclick=()=>{txFilter=b.dataset.txf;renderTransactions()});
-  let arr=txArray(); if(txFilter!=='all') arr=arr.filter(t=>String(t.type||'credit').toLowerCase()===txFilter);
-  const historyTotals=$('historyLiveTotals'); if(historyTotals) historyTotals.innerHTML=`<div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/9.png"><small>Total Balance</small><b>${wdMoney(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</b></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/7.png"><small>Total Commission</small><b>${money(liveCommission())}</b></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/5.png"><small>Transactions</small><b>${txArray().length.toLocaleString('en-IN')}</b></div>`;
+  let arr=txArray(totals.at); if(txFilter!=='all') arr=arr.filter(t=>String(t.type||'credit').toLowerCase()===txFilter);
+  const historyTotals=$('historyLiveTotals'); if(historyTotals) historyTotals.innerHTML=`<div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/9.png"><small>Total Balance</small><b>${wdMoney(totals.balance)}</b></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/7.png"><small>Total Commission</small><b>${money(totals.commission)}</b></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/5.png"><small>Transactions</small><b>${txArray(totals.at).length.toLocaleString('en-IN')}</b></div>`;
   const wdById = getWithdrawalRecordsByCanonicalId();
   const txMarkup=arr.length?arr.map(t=>{
     const type=String(t.type||'credit').toLowerCase();
     const rawAmt=Number(t.amount||0);
-    const isSimulated=!!(t.simulated||t.isSimulated||String(t.source||'').toLowerCase().includes('sim')||String(t.source||'').toLowerCase().includes('real'));
+    const isSimulated=tpGenerated(t);
     const negative=['debit','withdrawal'].includes(type) || rawAmt < 0;
     let wdAmountText="";const signed=negative?'−':'+';
     let rawStatus=String(t.status||'completed').trim().toLowerCase();
@@ -7092,7 +7086,7 @@ function renderTransactions(){
     }
     const statusClass=['rejected','failed','cancelled','declined'].includes(rawStatus)?'status-rejected':['pending','processing','verifying'].includes(rawStatus)?'status-pending':'status-completed';
     const statusLabel=rawStatus.toUpperCase();
-    const simBadge=isSimulated?' <span class="status-badge gray tx-meta-grey">COMPANY / REAL</span>':'';
+    const simBadge=isSimulated?' <span class="tpOrigin">DEMO</span>':'';
     const icon=tpTxArt(t,type,negative);
     const bankLine=tpBankLine(t,type);
     return `<article class="list-card premium-tx tx-${esc(type)}"><div class="tx-icon">${icon}</div><div class="tx-main"><div class="topline"><div><h4>${esc(t.title||'Transaction')}</h4><span class="tx-pill">${esc(type.toUpperCase())}</span> <span class="done-pill ${statusClass}">${esc(statusLabel)}</span>${simBadge}${!isSimulated&&(bankLine||t.source==='admin_combined_batch')?'<span class="tpOrigin">'+tpSourceName(t)+'</span>':''}</div><div style="${wdAmountText?'white-space:normal;overflow-wrap:anywhere;text-align:right;max-width:49%;font-size:14px':''}" class="amount ${negative?'minus':'plus'}">${signed}${wdAmountText?esc(wdAmountText):money(Math.abs(rawAmt))}</div></div>${bankLine}<p class="tx-meta-grey">${dt(t.availableAt||t.createdAt)}</p><p class="tx-meta tx-meta-grey">Ref ID: ${tpRef12(t,t.__tpKey||t.id,me?.uid)}${!bankLine&&t.batchId?` • Batch: ${esc(t.batchId)}`:''}${bankLine?'':t.sequenceText?` • ${esc(t.sequenceText)}`:t.sequence?` • ${esc(t.sequence)}`:''}</p></div></article>`;
@@ -8763,14 +8757,14 @@ function vipBind(){
 async function openFund(k){
   if(k!=='performance'&&!isFundActive(k))return openActivation(k); if(k==='performance'&&!commonUnlocked())return commonGate(()=>{});
   const arr=accountArray(k),code=state.fundCodes?.[k];
-  const credits=txArray().filter(t=>t.type==='credit'&&t.fund===k);
+  const totals=tpTotals();
   modal(`<section class="vipBank">${vipHeader(FUND_INFO[k].name)}
-    <div class="vbBalance"><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/9.png">Total balance<strong>${wdMoney(Math.max(0,liveLedgerBalance()-totalWithdrawnOrHeld()))}</strong></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/7.png">Total commission<strong>${money(liveCommission())}</strong></div><span>Commission rate • ${fundRate(k)}%</span></div>
+    <div class="vbBalance"><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/9.png">Total balance<strong>${wdMoney(totals.balance)}</strong></div><div><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/7.png">Total commission<strong>${money(totals.commission)}</strong></div><span>Commission rate • ${fundRate(k)}%</span></div>
     <button type="button" id="addFundAccount" data-fund="${k}" class="vbGo" ${arr.length>=10?'disabled':''}>${arr.length>=10?'Account limit reached':'＋ Add Bank Account'}</button>
     ${code?`<div class="vbPanel"><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/13.png"> Permanent Fund Code · <strong>${esc(code)}</strong></div>`:''}
     <div class="vbPanel"><div class="vbLabel">Bank Accounts <small>${arr.length}/10</small></div><div id="tpFundSlots" data-key="${k}"></div></div>
 
-    <div class="vbPanel"><div class="vbLabel">Credit History</div>${credits.length?credits.slice(0,100).map(t=>`<div class="vbEntry"><strong>+${money(t.amount)}</strong> ${esc(t.title||'Credit')} • ${dt(t.availableAt||t.createdAt)}</div>`).join(''):'<div class="vbEmpty"><span><img class="tpPicture" aria-hidden="true" alt="" src="/user/tp-art/20.png"></span>No credits yet</div>'}</div>
+    <div class="vbPanel"><div class="vbLabel">Credit History</div><div id="tp28Credits" data-fund="${esc(k)}"></div></div>
   </section>`);
 }
 function fundStep1(k,bank){
@@ -8865,10 +8859,68 @@ async function saveFundAccount(k){
 
 function randomFundCode(){ const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return Array.from({length:8},()=>chars[Math.floor(Math.random()*chars.length)]).join(''); }
 
+function tpTotals(){
+ const at=now(),commission=liveCommission(at);
+ return {at,commission,balance:Math.max(0,Number((liveLedgerBalance(at,commission)-totalWithdrawnOrHeld()).toFixed(2)))};
+}
+function tpBankRef(t){
+ const r=t?.bankRef;
+ if(!me?.uid||!r||r.uid!==me.uid||r.fund!==t.fund||!FUND_KEYS.includes(r.fund)||
+ typeof r.key!=='string'||!r.key||typeof r.bank!=='string'||!r.bank.trim()||r.bank.length>128||
+ /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(r.bank)||typeof r.last4!=='string'||!/^\d{4}$/.test(r.last4))return null;
+ return {bank:r.bank.trim(),last4:r.last4};
+}
+function tpGenerated(t){
+ return t.source==='admin_combined_batch'||!!t.simulated||!!t.isSimulated||/demo|sim/i.test(t.source||'');
+}
+function tpHistoryRows(box,rows,isCommission){
+ if(!box)return;
+ const html=rows.map(t=>{
+  const k=t.fund||t.fundKey,bank=tpBankRef(t),fund=FUND_KEYS.includes(k)?FUND_INFO[k].name:'Fund';
+  const title=isCommission?fund:String(t.title||'Credit').split('•').pop().trim()||'Credit';
+  const icon=isCommission||!bank?tpFundPicture(k):vipLogo(bank.bank);
+  const label=tpGenerated(t)?'DEMO':tpSourceName(t);
+  return '<article class="tp28row">'+icon+'<div class="tp28text"><b>'+esc(title)+'</b><small>'+esc(dt(t.availableAt||t.createdAt))+'</small>'+
+   (bank?'<small>'+esc(bank.bank)+' •••• '+bank.last4+'</small>':'')+
+   '<span class="tp28tag">'+esc(label)+'</span></div><strong>+'+esc(money(Math.abs(Number(t.amount||0))))+'</strong></article>';
+ }).join('')||'<div class="tp28empty">'+tpPicture(isCommission?7:20)+'<p>'+(isCommission?'No commission entries yet':'No credits yet')+'</p></div>';
+ if(box._tp28!==html){box.innerHTML=html;box._tp28=html}
+}
+function tpRefreshPanels(s=tpTotals()){
+ const pane=$('tp28Commission'),credits=$('tp28Credits');
+ if((!pane&&!credits)||!me||$('modal').classList.contains('hidden'))return;
+ const rows=txArray(s.at);
+ if(pane){
+  const selected=pane.dataset.filter||'all';
+  $('tp28Total').textContent=money(s.commission);
+  tpHistoryRows($('tp28List'),rows.filter(t=>t.type==='commission'&&(selected==='all'||(t.fund||t.fundKey)===selected)),true);
+ }
+ if(credits){
+  const amounts=$('modalBody').querySelectorAll('.vbBalance strong');
+  if(amounts[0])amounts[0].textContent=wdMoney(s.balance);
+  if(amounts[1])amounts[1].textContent=money(s.commission);
+  tpHistoryRows(credits,rows.filter(t=>t.type==='credit'&&t.fund===credits.dataset.fund),false);
+ }
+}
+function tpRefreshLedger(){
+ if(!me||balanceReady.size<3)return;
+ const s=tpTotals();
+ renderHome(s);renderTransactions(s);tpRefreshPanels(s);
+}
+function tpBind28(){
+ const pane=$('tp28Commission');
+ if(pane)pane.querySelectorAll('[data-tp28]').forEach(b=>b.onclick=()=>{
+  pane.dataset.filter=b.dataset.tp28;
+  pane.querySelectorAll('[data-tp28]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  tpRefreshPanels();
+ });
+ if(pane||$('tp28Credits'))tpRefreshPanels();
+}
 function commissionModal(){
  const keys=['all','gaming','mix','stock','political','outside'];
- const arr=txArray().filter(t=>t.type==='commission');
- modalFullscreen(`<section class="v12-ledger"><div class="v13-brand">TIRANGA&nbsp;<em>PAY</em></div><div class="v12-heading"><svg class="v13-art" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#ffd45b" stroke="#ad7115" stroke-width="2"><ellipse cx="38" cy="49" rx="25" ry="8"/><ellipse cx="38" cy="42" rx="25" ry="8"/><ellipse cx="38" cy="35" rx="25" ry="8"/><circle cx="78" cy="29" r="25"/><circle cx="78" cy="29" r="20" fill="#ffe99a"/></g><text x="78" y="38" text-anchor="middle" font-size="27" fill="#976013" font-weight="bold">₹</text></svg><h2>Commission</h2><p>Your Total Earning from All Funds</p></div><div class="v12-gold"><b>Total Commission</b><strong>${money(liveCommission())}</strong></div><h3 class="v12-strip">Commission History</h3><div class="v12-filters">${keys.map((k,i)=>`<button data-v12-filter="${k}" class="${i===0?'selected':''}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><div class="v12-history">${arr.map(t=>`<div class="account-entry" data-v12-entry="${esc(String(t.fund||t.fundKey||'').toLowerCase())}"><b>+ ${money(t.amount)}</b><br><small>${esc(t.title||'Commission')} • ${dt(t.availableAt||t.createdAt)}</small></div>`).join('')}<div class="v12-empty" ${arr.length?'hidden':''}><svg class="" viewBox="0 0 120 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="32" y="7" width="56" height="50" rx="7" fill="#fff5d8" stroke="#c89438" stroke-width="2"/><path d="M43 20H77M43 30H77M43 40H66" stroke="#b28a45" stroke-width="3" stroke-linecap="round"/></svg><b>No commission entries yet.</b><p>Your commission history will appear here.</p></div></div></section>`);
+ modal('<section id="tp28Commission" class="vipBank">'+vipHeader('Commission')+
+ '<div class="tp28hero"><div>Total Commission <span class="tp28live">LIVE</span><strong id="tp28Total"></strong><small>All funds</small></div>'+tpPicture(7)+'</div>'+
+ '<div class="vbPanel"><div class="vbLabel">Commission History</div><div class="tp28filters">'+keys.map(k=>'<button type="button" data-tp28="'+k+'" aria-pressed="'+(k==='all')+'">'+k[0].toUpperCase()+k.slice(1)+'</button>').join('')+'</div><div id="tp28List"></div></div></section>');
 }
 function getAdminFundBonusAmount(k){
   const fAmt = Number(state.settings?.fundBonusAmounts?.[k]);
@@ -9721,7 +9773,7 @@ function openUpiApp(app,url){
 
 function bindModal(){
  tpBindExpiry();
- vipBind();
+ vipBind();tpBind28();
  tpBindLive();
  tpBindInbox();
  document.querySelectorAll('[data-v13-unlock]').forEach(b=>b.onclick=()=>{if(isBlocked())return supportBlocked();const k=b.dataset.v13Unlock;openActivation(k);});
@@ -10521,7 +10573,7 @@ onAuthStateChanged(auth,async user=>{
     if(profileSnap.exists()){await set(ref(db,`users/${user.uid}/lastLoginAt`),now()).catch(()=>{});await set(ref(db,`users/${user.uid}/lastDevice`),currentDevice()).catch(()=>{});await set(ref(db,`users/${user.uid}/deviceId`),deviceId).catch(()=>{});}
     setupAppLock();
     subscribe(`instantReferralClaims/${user.uid}`,v=>{if(me?.uid !== user.uid) return; state.instantReferralClaims=v||{};v68ClaimsReadyUid=user.uid;render();});
-    subscribe(`users/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('user');state.user=v;setAvatar($('homeAvatar'));setAvatar($('profileAvatar'));tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();render()});
+    subscribe(`users/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('user');state.user=v;setAvatar($('homeAvatar'));setAvatar($('profileAvatar'));tp70Observe(user.uid,'profile',v);withdrawalReady.user=true;balanceReady.add('user');ensureOwnReferralCode();tpLedgerChanged();render()});
     subscribe(`activationPayments/${user.uid}`,v=>{queuePaidBonuses('pay');state.payments=v;render()});
     subscribe(`transactions/${user.uid}`,v=>{if(me?.uid!==user.uid)return;queuePaidBonuses('tx');state.transactions=v;tp70Observe(user.uid,'tx',v);withdrawalReady.transactions=true;balanceReady.add('transactions');tpLedgerChanged();render()});
     subscribe(`activityLogs/${user.uid}`,v=>{state.activities=v;render()});
@@ -10677,7 +10729,7 @@ document.addEventListener('click', function (event) {
 
 refreshCaptcha();
 
-setInterval(()=>{if(me && balanceReady.size===3){renderTransactions();renderHome();}},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpRefreshLedger()});
 
 
 // Dedicated referral page launcher (isolated; existing referral logic remains intact)
@@ -11415,5 +11467,23 @@ html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctR
 .tpBankLine small{color:#645337;font-size:10px}
 .tpBankLine strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 .tpBankLine .vbLogo,.tpBankLine .vbFallback{display:grid;place-items:center;width:25px!important;height:25px!important;object-fit:contain;border-radius:6px}
+</style><style>.tp28hero{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:20px;border-radius:19px;border:1px solid #e9cd91;background:linear-gradient(110deg,#ffebc6,#fff,#d7f8eb);color:#73480b}
+.tp28hero strong{display:block;color:#065d48;font-size:clamp(21px,7vw,34px);overflow-wrap:anywhere;margin:8px 0}
+.tp28hero img{width:17vw!important;max-width:76px;height:auto!important}
+.tp28live,.tp28tag{display:inline-block;font:700 10px/1.5 system-ui;border-radius:9px;background:#d7f8e6;color:#086246;padding:2px 7px}
+.tp28tag{background:#fff0cb;color:#7b4300;margin-top:5px}
+.tp28filters{display:flex;flex-wrap:wrap;gap:5px;padding:10px 0}
+html body #modal#modal#modal#modal#modal#modal #modalBody .tp28filters button{width:auto!important;min-width:0!important;min-height:34px!important;padding:7px 11px!important;font-size:12px!important;border-radius:20px!important;background:white!important;color:#67411a!important;border:1px solid #eadcbc!important;box-shadow:none!important}
+html body #modal#modal#modal#modal#modal#modal #modalBody .tp28filters button[aria-pressed=true]{color:white!important;background:#076148!important}
+.tp28row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;background:linear-gradient(125deg,#fff,#f6fcfb);border:1px solid #e5eceb;border-radius:16px;margin:9px 0;padding:12px 9px;box-shadow:0 3px 9px #243e5510}
+.tp28row img,.tp28row .vbFallback,.tp28empty img{width:34px!important;height:34px!important;object-fit:contain}
+.tp28text{flex:1;min-width:100px;overflow-wrap:anywhere;color:#192f36;font-size:14px}
+.tp28text small{display:block;color:#50616c;font-size:11px;line-height:1.4;margin-top:3px}
+.tp28row strong{margin-left:auto;color:#00704d;font-size:16px;white-space:nowrap}
+.tp28empty{text-align:center;padding:18px;color:#52616c}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .tp28hero img.tpPicture{--art:62px!important}
+html body #modal#modal#modal#modal#modal#modal#modal #modalBody .tp28row img.tpPicture{--art:33px!important}
+.tp28live:before{content:'';background:#0d946a;border-radius:50%;display:inline-block;width:6px;height:6px;margin-right:4px}
+.tp28filters{gap:7px!important}
 </style></body>
 </html>
