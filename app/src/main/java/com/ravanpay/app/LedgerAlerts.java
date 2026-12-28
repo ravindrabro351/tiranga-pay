@@ -94,8 +94,8 @@ final class LedgerAlerts {
         if(ref.matches("[0-9]{12}"))details+="\nRef ID: "+ref;
         int color=!status.equals("completed")?0xff555555:kind.equals("debit")?0xffba2121:kind.equals("commission")?0xff007b77:kind.equals("bonus")?0xff965300:0xff007340;
         CharSequence shortTitle=markedTitle;
-        String info=linked?"•••• "+tail+"  ·  "+bank:line;
-        String number=time+(shown.isEmpty()?"":"  ·  "+(demo?"Demo ":"App ")+shown);
+        String info=line;
+        String number=time.isEmpty()?"":time+" IST";
         android.widget.RemoteViews compact=new android.widget.RemoteViews(c.getPackageName(),R.layout.tp_compact);
         compact.setTextViewText(R.id.tp_sum,shortTitle);
         compact.setTextViewText(R.id.tp_info,info);

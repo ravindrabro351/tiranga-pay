@@ -4998,6 +4998,16 @@ html body #modal #modalBody #tpLiveUpi [hidden]{display:none!important}
 #tpLiveUpi{min-width:0;width:100%;flex:none}
 #tpLiveUpi #tpUpiSeconds{color:#086939;font-variant-numeric:tabular-nums}
 #tpLiveUpi #tpLastCopied{display:block;overflow-wrap:anywhere;font-size:13px;padding:8px;color:#395445}
+</style><style>
+.tpDemoSum,.tpPlanNote{background:linear-gradient(105deg,#fff3d4,#dff8ed);color:#075d44;border-radius:13px;padding:11px 13px;margin:5px 0 11px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.tpDemoSum{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:13px}
+.tpDemoSum strong{font-size:15px;color:#075d44}
+html body .vbFund .tpRate{display:block!important;font-size:12px!important;color:#056342!important;font-weight:700;margin-top:4px}
+html body .vbFund:has(.tpRate){height:auto!important;min-height:90px}
+#loginBox .tpFieldError:not(:empty){display:block;color:#ad2323;font-size:13px;margin:5px 0}
+#loginBox input[aria-invalid=true]{border-color:#b72121!important}
+html.tp-booting #loading .tp-wait-card{background:transparent!important;box-shadow:none!important;border:none!important;animation:none!important;font-size:0!important}
+html.tp-booting #loading .tp-wait-card>*:not(img),html.tp-booting #loading .tp-wait-card:before,html.tp-booting #loading .tp-wait-card:after{display:none!important}
 </style></head>
 <body>
 
@@ -5122,12 +5132,12 @@ html:has(#tpMailGate:not(.hidden)),body:has(#tpMailGate:not(.hidden)){overflow:h
       <button class="back-link" data-auth="welcome">← Back</button>
       <h2>Welcome Back</h2>
       <p class="muted">Login to continue</p>
-      <label>Email<input id="loginEmail" type="email" autocomplete="email" placeholder="Enter email"></label>
-      <label>Password<input id="loginPassword" type="password" autocomplete="current-password" placeholder="Enter password"></label>
+      <label>Email<input id="loginEmail" aria-describedby="errEmail" type="email" autocomplete="email" placeholder="Enter email"></label><span id="errEmail" role="alert" class="tpFieldError"></span>
+      <label>Password<input id="loginPassword" aria-describedby="errPassword" type="password" autocomplete="current-password" placeholder="Enter password"></label><span id="errPassword" role="alert" class="tpFieldError"></span>
       <button class="primary wide" id="loginBtn">Login</button>
       <button class="link-btn" data-auth="forgot">Forgot Password?</button>
       <button class="soft wide" data-auth="register">Create New Account</button>
-      <div id="loginMsg" class="form-msg"></div>
+      <div id="loginMsg" role="alert" class="form-msg"></div>
     </section>
 
     <section id="forgotBox" class="auth-card hidden" role="dialog" aria-modal="true" aria-label="Forgot Password">
@@ -6130,6 +6140,7 @@ function showAuth(which){
   });
 }
 
+let tpLoginOpening=false;
 window.showAuth = showAuth;
 window.goPage = goPage;
 window.modal = modal;
@@ -6142,7 +6153,15 @@ if (!window.__tpAuthDelegateBound) {
     if (authBtn) {
       e.preventDefault();
       const targetView = authBtn.getAttribute('data-auth') || 'welcome';
-      if (typeof window.showAuth === 'function') window.showAuth(targetView);
+      if(targetView==='login' && !$('welcomeBox').classList.contains('hidden')){
+        if(tpLoginOpening)return;
+        tpLoginOpening=true;showLoading(true);
+        setTimeout(()=>{
+          tpLoginOpening=false;
+          if(auth.currentUser||$('authView').classList.contains('hidden'))return;
+          try{if(!$('welcomeBox').classList.contains('hidden'))showAuth('login')}finally{showLoading(false)}
+        },240);
+      }else showAuth(targetView);
       return;
     }
     const supBtn = e.target.closest('#supportBeforeLogin');
@@ -6733,6 +6752,10 @@ function render(){
   if(!me || balanceReady.size < 3)return;
   renderReferral();
   if(!me) return;
+  document.querySelectorAll('#modal [data-rate],#modal [data-detail-rate]').forEach(el=>{
+    const k=el.dataset.rate||el.dataset.detailRate;
+    if(FUND_KEYS.includes(k))el.textContent=(el.dataset.rate?'Commission · ':'')+fundRate(k)+'%';
+  });
   renderGlobalSettings(); reconcileMaturedCommission(); tpRefreshLedger(); renderActivity(); renderRunStatus(); renderProfile(); renderNotificationsBadge(); refreshReferralLive(); refreshWithdrawalLive(); showWithdrawalSuccessPopupIfNeeded();tpMaybeOffer(); clearTimeout(render.scheduleTimer); render.scheduleTimer=setTimeout(()=>{if(me)render();},1000);
 }
 
@@ -6826,15 +6849,16 @@ function tpSlotButtons(k,a,data){
   return '<button type="button" data-slot="'+n+'" data-key="'+esc(id)+'" aria-pressed="'+on+'" '+(n===1&&data.rows.length<2?'disabled':'')+'>'+(on?'✓ ':'')+'Primary '+(n+1)+'</button>';
  }).join('')+'</div>';
 }
-function tpFillSlots(){
+function tpFillSlots(index){
  const list=$('tpFundSlots'),all=$('tpAllBanks');
  if(!list&&!all)return;
+ index=index||tpCreditIndex();
  const data=tpSlots();
  for(const el of [list,all]){
   if(!el)continue;
   const entries=data.rows.filter(x=>el===all||x.k===el.dataset.key);
-  const html=entries.map(({a,k})=>'<div class="slotCard">'+(el===all?tpAccountRow({a,k}):
-    '<div class="vbEntry">'+vipLogo(a.bank)+'<div><strong>'+esc(a.holder)+'</strong><br>'+esc(a.bank)+' · '+esc(a.accountType||'Savings')+' · ••••'+esc(String(a.account).slice(-4))+'</div></div>')+tpSlotButtons(k,a,data)+'</div>').join('');
+  const html=entries.map(({a,k})=>'<div class="slotCard">'+(el===all?tpAccountRow({a,k},null,index):
+    '<div class="vbEntry">'+vipLogo(a.bank)+'<div><strong>'+esc(a.holder)+'</strong><br>'+esc(a.bank)+' · '+esc(a.accountType||'Savings')+' · ••••'+esc(String(a.account).slice(-4))+'</div></div>'+tpAccountCredits(k,a,index))+tpSlotButtons(k,a,data)+'</div>').join('');
   const markup=entries.length?'<small>Choose the order shown on Home.</small>'+html:'<div class="vbEmpty">'+tpPicture(10)+'<br>No accounts added yet</div>';
   if(el.dataset.last!==markup){el.innerHTML=markup;el.dataset.last=markup}
   el.onclick=e=>{
@@ -6867,12 +6891,29 @@ function tpValidMonth(s,date=new Date()){
  return (2000+Number(s.slice(3)))*12+Number(s.slice(0,2))>=date.getFullYear()*12+date.getMonth()+1;
 }
 
-function tpAccountRow({a,k},slot){
+function tpCreditIndex(at=now()){
+ const index=new Map();
+ for(const t of txArray(at)){
+  if(t.type!=='credit'||t.status!=='completed'||!['admin_manual','admin_combined_batch'].includes(t.source)||!tpBankRef(t))continue;
+  const cents=Math.round(Number(t.amount)*100);
+  if(!Number.isSafeInteger(cents)||cents<=0)continue;
+  const id=JSON.stringify([t.fund,t.bankRef.key,t.bankRef.last4]);
+  const entry=index.get(id)||{count:0,cents:0};
+  entry.count++;entry.cents+=cents;index.set(id,entry);
+ }
+ return index;
+}
+function tpAccountCredits(k,a,index){
+ const id=JSON.stringify([k,a.id,String(a.account).replace(/[^0-9]/g,'').slice(-4)]);
+ const v=index.get(id)||{count:0,cents:0};
+ return '<div class="tpDemoSum"><span>Demo credits · '+v.count+' '+(v.count===1?'entry':'entries')+'</span><strong>₹'+(v.cents/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+'</strong></div>';
+}
+function tpAccountRow({a,k},slot,index){
  const digits=String(a.account).replace(/\D/g,'');
  const tail=digits.length>4?digits.slice(-4):'';
  return '<button type="button" class="tpAcctRow" data-tp-view="'+k+'">'+vipLogo(a.bank)+
  '<span><b>'+esc(a.bank)+'</b><small>'+esc(a.holder||'')+' · '+esc(a.accountType||'Savings')+'</small></span><strong>'+(slot?'Primary '+slot:'View ›')+'</strong>'+
- '<span class="tpAcctFund">'+tpFundPicture(k)+esc(FUND_INFO[k].name)+'</span><b class="tpTail">•••• '+tail+'</b></button>';
+ '<span class="tpAcctFund">'+tpFundPicture(k)+esc(FUND_INFO[k].name)+'</span><b class="tpTail">•••• '+tail+'</b></button>'+tpAccountCredits(k,a,index);
 }
 function tpAddAccount(){
  if(isBlocked())return supportBlocked();
@@ -6900,14 +6941,15 @@ function tpAccountActions(el){
  };
 }
 function tpRefreshAll(){tpFillSlots()}
-function tpHomeAccounts(){
+function tpHomeAccounts(at=now()){
+ const index=tpCreditIndex(at);
  const box=$('tpRecent'),more=$('tpMore'),{rows:all,picked}=tpSlots();
  more.textContent=all.length?'View all ('+all.length+') ›':'0 added';
  more.disabled=!all.length;more.onclick=tpShowAccounts;
- const content=(all.length?picked.map((j,i)=>j<0?'':tpAccountRow(all[j],i+1)).join(''):'<div class="tpNone">'+tpPicture(10)+'<b>No bank accounts added yet</b><small>Select an active fund to add your first account.</small></div>')+
+ const content=(all.length?picked.map((j,i)=>j<0?'':tpAccountRow(all[j],i+1,index)).join(''):'<div class="tpNone">'+tpPicture(10)+'<b>No bank accounts added yet</b><small>Select an active fund to add your first account.</small></div>')+
  '<button class="tpAdd" type="button" data-tp-add>＋ Add Bank Account</button>';
  if(box.dataset.last!==content){box.innerHTML=content;box.dataset.last=content}
- tpAccountActions(box);tpRefreshAll();if($('tpReward'))refreshBonusRows();
+ tpAccountActions(box);tpFillSlots(index);if($('tpReward'))refreshBonusRows();
 }
 
 function renderHome(totals=tpTotals()){
@@ -6927,7 +6969,7 @@ function renderHome(totals=tpTotals()){
   $('quickState').textContent=isBlocked()?'Blocked':unlocked?'Common Features Unlocked':'Locked';
   $('quickState').className='status-badge '+(isBlocked()?'red':unlocked?'green':'gray');
 
-  tpHomeAccounts();
+  tpHomeAccounts(totals.at);
   const activeFundCount = FUND_KEYS.filter(k=>isFundActive(k)).length;
   const cards=[
     ['funds_hub','Fund','🗂️',activeFundCount?`${activeFundCount}/${FUND_KEYS.length} Active`:'5 Funds'],
@@ -7820,6 +7862,7 @@ function openActivation(preselect=null){
     return `<article class="vbFund"><img alt="" src="${art[k]}"><div>
       <strong>${esc(k==='allFunds'?'Activate all funds':FUND_INFO[k].name)}</strong>
       ${active?'<span class="vbActive">✓ Active</span>':'<span>'+ (cfg.enabled===false?'Disabled':money(Number(cfg.amount||0)+fundPenalty(k)))+'</span>'}
+      <small class="tpRate" data-rate="${k}">${k==='allFunds'?'All 5 together':'Commission · '+fundRate(k)+'%'}</small>
       </div><button type="button" class="vbAction" data-plan="${k}">${esc(status)}</button></article>`;
   }).join('');
   tpResetFundLayout();
@@ -7852,6 +7895,7 @@ function openPlan(key){ return __tpRunRecordedAction(() => ({ kind: 'fundPlan', 
       <div class="fund-activate-head"><div class="fund-title-wrap"><div class="fund-title-icon v82-fund-icon" aria-hidden="true" style="background-image:url(${v82FundArt[key]})!important"></div><div><h2>${esc(p.name)}</h2><p>Activate this fund to start using its benefits</p></div></div><button class="fund-close-btn" id="fundCloseBtn" type="button">×</button></div>
       <div class="fund-potential"><span class="v94-art v94-potential" aria-hidden="true"></span><b>High Earning Potential</b></div>
       <div class="fund-volume-card"><span class="v94-art v94-volume" aria-hidden="true"></span><div class="fund-info-copy"><small>DAILY TRANSACTION VOLUME</small><strong>${volume}</strong><span>Estimated daily transaction volume for this fund.</span></div><div class="fund-required">Required for activation</div></div>
+      ${key==='allFunds'?'<div class="tpPlanNote"><b>One activation for all 5 funds</b><br>After payment verification, Gaming, Stock, Mix, Political and Outside funds will all be active together.</div>':'<div class="tpPlanNote"><b>Commission rate · <span data-detail-rate="'+esc(key)+'">'+fundRate(key)+'%</span></b></div>'}
       ${bonusHtml}
       <div class="fund-detail-grid">
         <div class="fund-detail-card"><span class="v94-art v94-fee" aria-hidden="true"></span><small>Activation Fee</small><strong>${money(base)}</strong><em>One-time payment</em></div>
@@ -10542,6 +10586,10 @@ onAuthStateChanged(auth,async user=>{
     else { localStorage.removeItem('tpLoggedInFlag'); localStorage.removeItem('tp_user_session_v1'); }
   }catch(_){}
   clearUserListeners(); tpInboxStop(); balanceReady.clear();
+  for(const id of ['homeBalance','homeCommission','homeWithdrawal','homeBonus','homeName','homeUserCode']){
+    if($(id))$(id).textContent='—';
+  }
+
   state.fundAccounts={};
   for(const key of ['tpRecent','tpAllBanks']){
     const box=$(key);if(box){box.replaceChildren();delete box.dataset.last;}
@@ -10600,7 +10648,6 @@ onAuthStateChanged(auth,async user=>{
   } finally {showLoading(false);}
 });
 
-document.querySelectorAll('[data-auth]').forEach(b=>b.onclick=()=>showAuth(b.dataset.auth));
 $(`regReferralCode`)?.addEventListener('input',e=>{
   const v=String(e.target.value||'').trim().toUpperCase();
   e.target.value=v;
@@ -10612,20 +10659,34 @@ $(`regReferralCode`)?.addEventListener('input',e=>{
 const initialRegRef=(getReferralCodeFromUrl()||sessionStorage.getItem('tpReferralCode')||'').trim().toUpperCase();
 if(initialRegRef && $('regReferralCode')){ $('regReferralCode').value=initialRegRef; window.__referralCode=initialRegRef; }
 $('refreshCaptcha').onclick=refreshCaptcha;
+function tpLoginError(field,msg){
+ const input=$('login'+field);
+ $('err'+field).textContent=msg;
+ input.setAttribute('aria-invalid',String(!!msg));
+}
+for(const field of ['Email','Password'])$('login'+field).addEventListener('input',()=>{
+ tpLoginError(field,'');$('loginMsg').textContent='';
+});
 $('loginBtn').onclick=async()=>{
-  $('loginMsg').textContent='';
-  const em=($('loginEmail')?.value||'').trim(), pw=$('loginPassword')?.value||'';
-  if(!em) return ($('loginMsg').textContent='Email enter karein.');
-  if(!pw) return ($('loginMsg').textContent='Password enter karein.');
-  try{
-    showLoading(true);
-    await signInWithEmailAndPassword(auth,em,pw);
-  }catch(e){
-    console.error('Login error:',e);
-    $('loginMsg').textContent=e.code==='auth/invalid-credential'?'Check email and password. If signup failed, tap Create New Account or use Forgot Password.':(e?.code?e.code+': ':'')+(e?.message||'Login failed.');
-  }finally{
-    showLoading(false);
-  }
+ const btn=$('loginBtn');if(btn.disabled)return;
+ const em=$('loginEmail').value.trim(),pw=$('loginPassword').value;
+ $('loginMsg').textContent='';
+ const invalid=!em||$('loginEmail').validity.typeMismatch;
+ tpLoginError('Email',!em?'Please enter your email.':invalid?'Please enter a valid email.':'');
+ tpLoginError('Password',pw?'':'Please enter your password.');
+ if(invalid||!pw){$(invalid?'loginEmail':'loginPassword').focus();return}
+ btn.disabled=true;showLoading(true);
+ try{
+  await signInWithEmailAndPassword(auth,em,pw);
+  $('loginPassword').value='';
+ }catch(e){
+  const code=e?.code;
+  $('loginMsg').textContent=code==='auth/network-request-failed'||!navigator.onLine?'Please check your internet connection.':
+   code==='auth/too-many-requests'?'Too many attempts. Please try again later.':
+   code==='auth/invalid-email'?'Please enter a valid email.':
+   ['auth/invalid-credential','auth/user-not-found','auth/wrong-password','auth/invalid-login-credentials'].includes(code)?'Incorrect email or password.':'Unable to sign in. Please try again.';
+  showLoading(false);
+ }finally{btn.disabled=false}
 };
 $('forgotCancel').onclick=()=>__tpUnwindOneLevel();
 $('forgotBtn').onclick=async()=>{const email=$('forgotEmail').value.trim();if(!email)return $('forgotMsg').textContent='Email enter karein.';try{await sendPasswordResetEmail(auth,email);$('forgotMsg').style.color='#138808';$('forgotMsg').textContent='Password reset email sent.'}catch(e){$('forgotMsg').textContent=e.message}};
@@ -10896,6 +10957,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpRefreshL
   }
 
   window.tpShowErrorReason = function(title, errOrMsg) {
+    if(!document.getElementById('authView')?.classList.contains('hidden'))return;
     try {
       var code = (errOrMsg && errOrMsg.code) ? String(errOrMsg.code) : '';
       var detail = (errOrMsg && errOrMsg.message) ? String(errOrMsg.message) : String(errOrMsg || 'Unknown error');
@@ -10939,18 +11001,6 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)tpRefreshL
     window.tpShowErrorReason('Async / Firebase Error', e && (e.reason || 'Unhandled promise rejection'));
   });
 
-  // Also hook login button click so if login takes too long or fails silently, user gets clear feedback
-  document.addEventListener('click', function(e) {
-    var lb = e.target.closest('#loginBtn');
-    if (!lb) return;
-    setTimeout(function() {
-      var lm = document.getElementById('loginMsg');
-      if (lm && lm.textContent && lm.textContent.trim() && !lm.dataset.diagShown) {
-        lm.dataset.diagShown = '1';
-        window.tpShowErrorReason('Login Problem', lm.textContent.trim());
-      }
-    }, 350);
-  }, true);
 })();
 </script>
 
@@ -11403,9 +11453,9 @@ html body #appView #page-home #tpRecent .tpTail{font-size:13px;white-space:nowra
 html body #appView #page-home .tpAcctRow>.tpAcctFund{grid-column:1/3}
 html body #appView #page-home .tpAcctRow>strong{white-space:nowrap}
 html body #appView #page-home .tpAcctRow>span:nth-child(2){min-width:0}
-</style><style id="bank-order">html body #appView #page-home #tpRecent .tpAcctRow+.tpAcctRow{border-top:1px solid #dfebe5!important!important;padding-top:10px!important!important;margin-top:6px!important}
+</style><style id="bank-order">html body #appView #page-home #tpRecent .tpDemoSum+.tpAcctRow{border-top:1px solid #dfebe5!important!important;padding-top:10px!important!important;margin-top:6px!important}
 html body #appView #page-home #tpRecent .tpAcctRow strong{font-size:11px!important;color:#076849!important;background:#dcf6e8!important;padding:5px 7px!important;border-radius:18px!important}
-html body #appView #page-home #tpRecent .tpAcctRow:nth-child(2) strong{color:#145bad!important;background:#e4efff!important}
+html body #appView #page-home #tpRecent .tpAcctRow:nth-of-type(2) strong{color:#145bad!important;background:#e4efff!important}
 html body #appView #page-home #tpRecent .tpAcctRow .tpTail{justify-self:end!important}
 html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotCard{margin:10px 0!important;padding:9px!important;border-radius:15px!important;background:white!important;border:1px solid #e6e8ec!important}
 html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .slotRow{display:flex!important;gap:6px!important;margin:5px 0!important}
@@ -11438,14 +11488,14 @@ html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .reward
 html body #modal#modal#modal#modal#modal#modal#modal #modalBody .vipBank .rewardDone>span{background:#d9f6e6!important;color:#036746!important}
 html body #appView #page-home #tpRecent .tpAcctRow{row-gap:1px!important;column-gap:7px!important;padding:2px!important}
 html body #appView #page-home #tpRecent .tpAcctRow .tpAcctFund{--art:21px!important;font-size:12px!important}
-html body #appView #page-home #tpRecent .tpAcctRow+.tpAcctRow{padding-top:6px!important;margin-top:2px!important}
+html body #appView #page-home #tpRecent .tpDemoSum+.tpAcctRow{padding-top:6px!important;margin-top:2px!important}
 html body #appView #page-home #tpRecent .tpAcctRow small{margin-top:0!important}
-html body #appView #page-home #tpRecent .tpAcctRow+.tpAdd{min-height:36px!important}
+html body #appView #page-home #tpRecent .tpDemoSum+.tpAdd{min-height:36px!important}
 html body #appView #page-home #tpRecent .tpAcctRow .tpTail{font-size:12px!important}
 @media(min-width:350px) and (max-height:900px){
-html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow){gap:6px!important}
-html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow) .royal-actions .quick-grid>.quick-card{padding-block:4px!important;min-height:79px!important}
-html body #appView #page-home .home-lock-panel:has(#tpRecent .tpAcctRow+.tpAcctRow) .summary-grid .metric{min-height:68px!important}
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpDemoSum+.tpAcctRow){gap:6px!important}
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpDemoSum+.tpAcctRow) .royal-actions .quick-grid>.quick-card{padding-block:4px!important;min-height:79px!important}
+html body #appView #page-home .home-lock-panel:has(#tpRecent .tpDemoSum+.tpAcctRow) .summary-grid .metric{min-height:68px!important}
 }</style><style>html.tp-session-covered body{visibility:hidden!important}
 #tpOffer{margin:auto;padding:20px;width:min(92vw,392px);border:1px solid #e4c48b;border-radius:22px;background:linear-gradient(120deg,#ffebca,#fff 56%,#dcf5e9);box-shadow:0 18px 40px #122d3444;color:#12294d}
 #tpOffer::backdrop{background:#0c1e36a0}
